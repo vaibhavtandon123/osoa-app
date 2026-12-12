@@ -4,9 +4,17 @@
 // Image ids never change content, so caching is safe.
 
 const TIMEOUT_MS = 45000;
-const SAFE = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+function sniff(b) {
+  const c = i => b.charCodeAt(i);
+  if (b.length < 12) return "";
+  if (c(0) === 0xff && c(1) === 0xd8 && c(2) === 0xff) return "image/jpeg";
+  if (c(0) === 0x89 && b.substring(1, 4) === "PNG") return "image/png";
+  if (b.substring(0, 4) === "GIF8") return "image/gif";
+  if (b.substring(0, 4) === "RIFF" && b.substring(8, 12) === "WEBP") return "image/webp";
+  return "";
+}
 // v2.11: cache key changed so photos cached before the safety check are fetched again
-const CACHE_VER = "v2";
+const CACHE_VER = "v3";
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -32,10 +40,11 @@ export async function onRequestGet(context) {
     const dataUrl = data && data.r;
     if (!dataUrl || typeof dataUrl !== "string" || dataUrl.indexOf("base64,") < 0) return new Response("", { status: 404 });
     const comma = dataUrl.indexOf(",");
-    const contentType = (dataUrl.substring(5, comma).split(";")[0] || "").toLowerCase();
-    // Only real photos are served here. Anything else (HTML, SVG, scripts, documents) is refused, so an uploaded file can never run inside the app.
-    if (!SAFE.includes(contentType)) return new Response("", { status: 404 });
     const bin = atob(dataUrl.substring(comma + 1));
+    // v2.11.1: the photo type is read from the file itself (Drive sometimes labels photos as "unknown").
+    // Only real JPEG / PNG / WebP / GIF photos are served; HTML, SVG, scripts or anything else are refused.
+    const contentType = sniff(bin);
+    if (!contentType) return new Response("", { status: 404 });
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     const res = new Response(bytes, {

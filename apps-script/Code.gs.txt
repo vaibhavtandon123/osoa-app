@@ -1,5 +1,5 @@
 /*************************************************************
- * OSOA DESK  —  Code.gs  (backend)   v2.11.0
+ * OSOA DESK  —  Code.gs  (backend)   v2.11.1
  * Google Apps Script web app. Data in a Google Sheet.
  * Drive folder: My Apps / OSOA Desk / ...
  *
@@ -9,7 +9,7 @@
  *   (first time after this update Google asks for permission once — Allow)
  *************************************************************/
 
-var APP_VERSION = '2.11.0';
+var APP_VERSION = '2.11.1';
 var APP_NAME    = 'OSOA Management Desk';
 
 /* ---- Super admin (no password stored here; set it via "Forgot password") ---- */
@@ -34,7 +34,7 @@ var DOC_TYPES=IMG_TYPES.concat(['application/pdf','video/mp4','video/quicktime',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation']);
 var SS_NAME='OSOA Desk — Database';
 var TOKEN_DAYS=30, DEVICE_DAYS=30, BACKUP_KEEP=14;
-var SCHEMA_VERSION='15';
+var SCHEMA_VERSION='16';
 
 var DEFAULT_PROGRAMS=[
   {programId:'p-osoa', name:'One State One Artist', short:'OSOA', deskName:'OSOA Desk', color:'#D4A017'},
@@ -64,7 +64,7 @@ var BADGE_CATALOG=[
 /* ============================================================
  *  WEB ENTRY  (JSON API via the Cloudflare /api proxy)
  * ========================================================== */
-var READ_ONLY={api_alerts:1,api_readableInfo:1,api_calendar:1,api_calAcks:1,api_publicArtist:1,api_artistProfile:1,api_publicInit:1,api_eventPublic:1,api_me:1,api_eventData:1,api_image:1,api_findUsers:1,api_allUsers:1,api_profile:1,api_privateFile:1,api_taskDetail:1,api_stageHistory:1,api_artistsDb:1,api_mySessions:1,api_taskFile:1};
+var READ_ONLY={api_alertStamp:1,api_alerts:1,api_readableInfo:1,api_calendar:1,api_calAcks:1,api_publicArtist:1,api_artistProfile:1,api_publicInit:1,api_eventPublic:1,api_me:1,api_eventData:1,api_image:1,api_findUsers:1,api_allUsers:1,api_profile:1,api_privateFile:1,api_taskDetail:1,api_stageHistory:1,api_artistsDb:1,api_mySessions:1,api_taskFile:1};
 
 function doGet(){ return json_({ok:true,app:APP_NAME,version:APP_VERSION}); }
 function req0(){ return ''; }
@@ -109,7 +109,7 @@ var SCHEMA={
          'isMinor','parentName','parentPhone','parentEmail','parentConsentAt','publicOk','publicHidden','deletedAt'],
   Sessions:['id','userId','tokenHash','exp','createdAt','device'],
   Programs:['programId','name','short','deskName','color','logoId','sort'],
-  Events:['eventId','programId','name','startDate','endDate','time','venue','city','state','mapUrl','contactName','contactPhone','about','coverId','status','isPublic','regOpen','createdBy','createdAt','budgetTotal','budgetJSON','approvalLimit','selectionTeamId','selGroupsJSON','ivQuestionsJSON','materialOptionsJSON','certFileId','certLayoutJSON','certReleased'],
+  Events:['eventId','programId','name','startDate','endDate','time','venue','city','state','mapUrl','contactName','contactPhone','about','coverId','status','isPublic','regOpen','createdBy','createdAt','budgetTotal','budgetJSON','approvalLimit','selectionTeamId','selGroupsJSON','ivQuestionsJSON','materialOptionsJSON','certFileId','certLayoutJSON','certReleased','finVisJSON'],
   Roles:['roleId','eventId','userId','role','status','category','bio','artworkJSON','artTitle','checkedIn','checkedInAt','checkedInBy','note','createdAt','decidedBy','decidedAt','preferredTeamId','stage','stagePending','stagePendingBy','stageAt','stageBy','interviewAt','interviewNotes','interviewScore','travelJSON','emailedStage','source','artworkLinks',
          'screenLink','photosRequested','screenNote','screenBy','screenAt','workPhotosJSON','specialistId','rankOrder','expClaimed','expVerified','ivAnswersJSON','materialsJSON'],
   StageLog:['id','eventId','roleId','userId','fromStage','toStage','byUser','verifiedBy','note','at'],
@@ -128,7 +128,7 @@ var SCHEMA={
   Reports:['id','userId','reason','detail','contact','status','at','handledBy'],
   Ratings:['id','eventId','roleId','userId','stars','at'],
   Badges:['id','eventId','userId','badgeKey','label','icon','tone','note','givenBy','at'],
-  Notifications:['id','eventId','userId','text','taskId','isRead','at','kind','link'],
+  Notifications:['id','eventId','userId','text','taskId','isRead','at','kind','link','ref','fromId','done'],
   Teams:['teamId','eventId','name','headId','sort','createdBy','createdAt','requireVerify'],
   TeamMembers:['id','teamId','eventId','userId','addedBy','addedAt','position'],
   Announcements:['annId','eventId','title','body','audience','createdBy','createdAt'],
@@ -542,11 +542,19 @@ function api_image(id){
   try{
     var f=DriveApp.getFileById(id), app=appFolder_().getId(), ok=false, ps=f.getParents();
     while(ps.hasNext()){ var p=ps.next(); if(PUBLIC_IMAGE_FOLDERS.indexOf(p.getName())<0) continue; var pp=p.getParents(); if(pp.hasNext() && pp.next().getId()===app){ ok=true; break; } }
-    if(!ok || IMG_TYPES.indexOf(String(f.getMimeType()).toLowerCase())<0) return '';
-    return fileData_(id);
+    if(!ok) return '';
+    // v2.11.1: decide by the file's own bytes (Drive can label WebP photos as "unknown"); only real photos are served
+    var bl=f.getBlob(), by=bl.getBytes(), t=imgSniff_(by); if(!t) return '';
+    return 'data:'+t+';base64,'+Utilities.base64Encode(by);
   }catch(e){ return ''; }
 }
 // Task files and travel tickets (v2.11: private — only people who can see the task, or the artist and the selection team)
+function imgSniff_(by){ var u=function(i){return (by[i]+256)%256;}; if(!by||by.length<12) return '';
+  if(u(0)===0xff&&u(1)===0xd8&&u(2)===0xff) return 'image/jpeg';
+  if(u(0)===0x89&&u(1)===0x50&&u(2)===0x4e&&u(3)===0x47) return 'image/png';
+  if(u(0)===0x47&&u(1)===0x49&&u(2)===0x46) return 'image/gif';
+  if(u(0)===0x52&&u(1)===0x49&&u(2)===0x46&&u(3)===0x46&&u(8)===0x57&&u(9)===0x45&&u(10)===0x42&&u(11)===0x50) return 'image/webp';
+  return ''; }
 function api_taskFile(p){
   var me=userByToken_(p.token), id=String(p.fileId||''); if(!id) throw 'Not found.';
   var ok=false, name='', type='';
@@ -713,10 +721,24 @@ function api_eventData(p){
   }
   out.badges=badgesMap_(ev); out.badgeCatalog=BADGE_CATALOG;
   var nt=readAll_('Notifications').filter(function(n){return n.userId===me.userId&&n.eventId===ev;});
-  out.notifications=nt.slice(-40).reverse().map(function(n){return {id:n.id,text:n.text,taskId:n.taskId,isRead:T_(n.isRead),at:n.at,kind:n.kind||'',link:n.link||''};});
+  out.notifications=nt.slice(-40).reverse().map(function(n){return {id:n.id,text:n.text,taskId:n.taskId,isRead:T_(n.isRead),at:n.at,kind:n.kind||'',link:n.link||'',ref:n.ref||'',pinned:pinned_(n)};});
   out.unread=nt.filter(function(n){return !T_(n.isRead);}).length;
-  if(sec.finance){ out.finance=financeOut_(e); out.finance.canSetBudget=(role==='admin'); out.finance.isAdmin=(role==='admin'); }
-  else out.myExpenses=readAll_('Expenses').filter(function(x){return x.eventId===ev&&x.requestedBy===me.userId;}).map(expOut_);
+  var fv=finVis_(e), cfv=canFinVis_(me,ev);
+  if(sec.finance){ out.finance=financeOut_(e); out.finance.canSetBudget=(role==='admin'); out.finance.isAdmin=(role==='admin'); out.finance.vis=fv; out.finance.canVis=cfv; }
+  else if(role==='admin'||role==='volunteer'){
+    out.myExpenses=readAll_('Expenses').filter(function(x){return x.eventId===ev&&x.requestedBy===me.userId;}).map(expOut_);
+    var who=isHead?'pl':'vol', on=fv[who]||{}, any=FINVIS_KEYS.some(function(k){return on[k];});
+    if(any){ var f=financeOut_(e), s=f.summary, v={on:on};
+      if(on.heads) v.heads=f.heads;
+      if(on.totals) v.totals={budget:f.total,income:s.income,spent:s.paid,approvedUnpaid:s.approvedUnpaid,requested:s.requested,balance:s.income-s.paid};
+      if(on.tx) v.tx=f.expenses.map(function(x){return {date:x.date,kind:x.kind,head:x.head,note:x.note,amount:x.amount,status:x.status,teamName:x.teamName};});
+      if(on.vendors) v.vendors=f.vendors.map(function(x){return {name:x.name,service:x.service,contractAmount:x.contractAmount,paid:x.paid,due:x.due};});
+      if(on.income) v.income=f.income.map(function(x){return {receivedOn:x.receivedOn,kind:x.kind,from:x.sourceName||x.artistName||'',amount:x.amount};});
+      out.finView=v; }
+    if(isHead){ var mem={}; readAll_('TeamMembers').forEach(function(m){ if(heads.indexOf(m.teamId)>=0&&m.userId!==me.userId) mem[m.userId]=1; });
+      out.teamExpenses=readAll_('Expenses').filter(function(x){return x.eventId===ev&&mem[x.requestedBy];}).map(function(x){var o=expOut_(x); delete o.billId; delete o.proofId; return o;}); }
+    out.finVis=cfv?fv:null; out.canFinVis=cfv;
+  }
   return out;
 }
 function roleOut_(r,full,sel){
@@ -770,10 +792,11 @@ function api_requestJoin(p){
   if(aadhaarOn_() && !me.aadhaarFileId) throw 'Please complete your profile (including Aadhaar) first.';
   validateVolunteer_(me,false);
   if(ex) updateWhere_('Roles','roleId',ex.roleId,{role:'volunteer',status:'pending',preferredTeamId:p.teamId||'',note:p.note||''});
-  else appendRow_('Roles',{roleId:uid_('r'),eventId:e.eventId,userId:me.userId,role:'volunteer',status:'pending',preferredTeamId:p.teamId||'',note:p.note||'',checkedIn:'FALSE',createdAt:now_(),artworkJSON:'[]'});
+  var jrId=ex?ex.roleId:uid_('r');
+  if(!ex) appendRow_('Roles',{roleId:jrId,eventId:e.eventId,userId:me.userId,role:'volunteer',status:'pending',preferredTeamId:p.teamId||'',note:p.note||'',checkedIn:'FALSE',createdAt:now_(),artworkJSON:'[]'});
   log_(e.eventId,me,'Volunteer request',me.fullName,me.userId);
   var tReq=p.teamId?find_('Teams','teamId',p.teamId):null;
-  alertMany_(e.eventId,eventAdminIds_(e.eventId).concat(teamsOf_(e.eventId).map(function(t){return t.headId;})),'New volunteer request: '+me.fullName+(tReq?' (wants '+tReq.name+')':''),'req_volunteer','requests',me.userId);
+  alertMany_(e.eventId,eventAdminIds_(e.eventId).concat(teamsOf_(e.eventId).map(function(t){return t.headId;})),'New volunteer request: '+me.fullName+(tReq?' (wants '+tReq.name+')':''),'req_volunteer','requests',me.userId,jrId);
   var to={}; readAll_('Users').forEach(function(u){ if(isSuper_(u)&&u.email) to[u.email]=1; });
   rolesOf_(e.eventId).forEach(function(r){ if(r.role==='admin'&&r.status==='approved'){ var u=user_(r.userId); if(u&&u.email) to[u.email]=1; } });
   var t=p.teamId?find_('Teams','teamId',p.teamId):null; if(t&&t.headId){ var h=user_(t.headId); if(h&&h.email) to[h.email]=1; }
@@ -798,6 +821,7 @@ function api_decideMember(p){
   if(p.status==='rejected' && !String(p.note||'').trim()) throw 'Please give a reason for rejecting.';
   if(r.role==='artist'){ applyStage_(r,{approved:'level2',rejected:'rejected',pending:'registered'}[p.status],me.userId,'',p.note); updateWhere_('Roles','roleId',r.roleId,{note:p.note||'',emailedStage:{approved:'level2',rejected:'rejected',pending:'registered'}[p.status]}); }
   else updateWhere_('Roles','roleId',r.roleId,{status:p.status,note:p.note||'',decidedBy:me.userId,decidedAt:now_()});
+  if(p.status!=='pending') resolveReq_('req_volunteer',r.roleId);
   var u=user_(r.userId), e=find_('Events','eventId',ev), prog=find_('Programs','programId',e.programId)||{}, mailed=false;
   // a head approving a volunteer adds them to the head's team (or the team they asked for, if the head leads it)
   if(r.role==='volunteer' && p.status==='approved'){
@@ -889,10 +913,10 @@ function api_requestAccess(p){
   if(SECTIONS.indexOf(p.section)<0) throw 'Bad section.';
   if(hasSection_(me,p.eventId,p.section)) throw 'You already have access.';
   if(readAll_('AccessRequests').some(function(r){return r.eventId===p.eventId&&r.userId===me.userId&&r.section===p.section&&r.status==='pending';})) throw 'Request already sent.';
-  appendRow_('AccessRequests',{reqId:uid_('q'),eventId:p.eventId,userId:me.userId,section:p.section,reason:p.reason||'',status:'pending',createdAt:now_()});
+  var rqId=uid_('q'); appendRow_('AccessRequests',{reqId:rqId,eventId:p.eventId,userId:me.userId,section:p.section,reason:p.reason||'',status:'pending',createdAt:now_()});
   log_(p.eventId,me,'Asked access: '+p.section,p.reason||'',me.userId);
   var leads=readAll_('Teams').filter(function(t){return t.eventId===p.eventId&&t.headId&&readAll_('TeamMembers').some(function(m){return m.teamId===t.teamId&&m.userId===me.userId;});}).map(function(t){return t.headId;});
-  alertMany_(p.eventId,eventAdminIds_(p.eventId).concat(leads),me.fullName+' asks for access to '+({artists:'Artists',finance:'Finance',tasks:'Tasks',people:'Teams & People'}[p.section]||p.section)+(p.reason?' — “'+String(p.reason).slice(0,80)+'”':''),'req_access','requests',me.userId);
+  alertMany_(p.eventId,eventAdminIds_(p.eventId).concat(leads),me.fullName+' asks for access to '+({artists:'Artists',finance:'Finance',tasks:'Tasks',people:'Teams & People'}[p.section]||p.section)+(p.reason?' — “'+String(p.reason).slice(0,80)+'”':''),'req_access','requests',me.userId,rqId);
   return api_eventData({token:p.token,eventId:p.eventId});
 }
 function api_decideAccess(p){
@@ -905,6 +929,7 @@ function api_decideAccess(p){
     log_(r.eventId,me,'Gave access: '+r.section,(u?u.fullName:'')+(exp?' until '+exp:' until turned off'),r.userId);
   } else log_(r.eventId,me,'Refused access: '+r.section,u?u.fullName:'',r.userId);
   updateWhere_('AccessRequests','reqId',r.reqId,{status:p.approve?'approved':'rejected',decidedBy:me.userId,decidedAt:now_()});
+  resolveReq_('req_access',r.reqId); notify_(r.eventId,r.userId,'Your access request for '+r.section+' was '+(p.approve?'approved':'refused')+' by '+me.fullName,'','req_done','requests');
   return api_eventData({token:p.token,eventId:r.eventId});
 }
 function api_grantAccess(p){
@@ -1060,16 +1085,32 @@ function taskOut_(t){
   o.createdName=c?c.fullName:''; o.updates=_tuCount[t.taskId]||0;
   return o;
 }
-function notify_(ev,userId,text,taskId,kind,link){ if(!userId) return; try{ appendRow_('Notifications',{id:uid_('n'),eventId:ev||'',userId:userId,text:text,taskId:taskId||'',isRead:'FALSE',at:now_(),kind:kind||'',link:link||''}); }catch(e){} }
+function notify_(ev,userId,text,taskId,kind,link,ref,fromId){ if(!userId) return; try{ appendRow_('Notifications',{id:uid_('n'),eventId:ev||'',userId:userId,text:text,taskId:taskId||'',isRead:'FALSE',at:now_(),kind:kind||'',link:link||'',ref:ref||'',fromId:fromId||'',done:''}); alertStampSet_(userId); }catch(e){} }
+/* ---- v2.11.1: fast alerts. A tiny "something new" stamp per person in CacheService; the app checks it every few seconds (no sheet read). ---- */
+function alertStampSet_(userId){ try{ CacheService.getScriptCache().put('al:'+userId,String(Date.now()),21600); }catch(e){} }
+function api_alertStamp(p){ var me=userByToken_(p.token), v=''; try{ v=CacheService.getScriptCache().get('al:'+me.userId)||''; }catch(e){} return {s:v}; }
+// a request was decided: its alert leaves everyone's bell "pinned" list (it stays in Activity)
+function resolveReq_(kind,ref){ if(!ref) return; var who={};
+  readAll_('Notifications').forEach(function(n){ if(n.kind===kind&&n.ref===ref&&!T_(n.done)) who[n.userId]=1; });
+  if(!Object.keys(who).length) return;
+  updateRowsWhere_('Notifications',function(n){return n.kind===kind&&n.ref===ref&&!T_(n.done);},{done:'TRUE',isRead:'TRUE'});
+  Object.keys(who).forEach(alertStampSet_); }
+function pinned_(n){ return /^req_/.test(n.kind||'') && n.ref && !T_(n.done); }
 /* ---- Request alerts (v2.8): popup + bell for people who can approve ---- */
 function eventAdminIds_(ev){ var ids={}; readAll_('Users').forEach(function(u){ if(isSuper_(u)) ids[u.userId]=1; });
   rolesOf_(ev).forEach(function(r){ if(r.role==='admin'&&r.status==='approved') ids[r.userId]=1; }); return Object.keys(ids); }
-function alertMany_(ev,ids,text,kind,link,exceptId){ var seen={}; ids.forEach(function(u){ if(!u||seen[u]||u===exceptId) return; seen[u]=1; notify_(ev,u,text,'',kind,link); }); }
+function alertMany_(ev,ids,text,kind,link,exceptId,ref){ var seen={}; ids.forEach(function(u){ if(!u||seen[u]||u===exceptId) return; seen[u]=1; notify_(ev,u,text,'',kind,link,ref,exceptId); }); }
 function api_alerts(p){
   var me=userByToken_(p.token), ev=p.eventId;
   var nt=readAll_('Notifications').filter(function(n){return n.userId===me.userId&&n.eventId===ev;});
+  var role=roleOf_(me,ev), heads=headTeamIds_(me,ev), fin=hasSection_(me,ev,'finance'), e=find_('Events','eventId',ev)||{}, limit=num_(e.approvalLimit)||25000;
+  var can=function(n){ if(!n.ref) return false;
+    if(n.kind==='req_expense'){ var x=find_('Expenses','expId',n.ref); return !!x&&x.status==='requested'&&fin&&x.requestedBy!==me.userId&&(num_(x.amount)<=limit||role==='admin'); }
+    if(n.kind==='req_volunteer'){ var r=find_('Roles','roleId',n.ref); return !!r&&r.status==='pending'&&(role==='admin'||heads.length>0); }
+    return false; };
   return {unread:nt.filter(function(n){return !T_(n.isRead);}).length,
-    requests:nt.filter(function(n){return !T_(n.isRead)&&/^req_/.test(n.kind||'');}).slice(-20).map(function(n){return {id:n.id,text:n.text,kind:n.kind,link:n.link,at:n.at};})};
+    requests:nt.filter(function(n){return /^req_/.test(n.kind||'')&&(n.ref?!T_(n.done):!T_(n.isRead));}).slice(-20).map(function(n){ var f=n.fromId?user_(n.fromId):null;
+      return {id:n.id,text:n.text,kind:n.kind,link:n.link,at:n.at,ref:n.ref,canDecide:can(n),from:f?{fullName:f.fullName,photoId:f.photoId}:null}; })};
 }
 function taskPeople_(t){ // who should hear about changes: creator + assignee (or team head)
   var ids={}; if(t.createdBy) ids[t.createdBy]=1; if(t.assignedTo) ids[t.assignedTo]=1;
@@ -1177,7 +1218,7 @@ function api_moveArtist(p){
   var t=selTeam_(r.eventId), u=user_(r.userId)||{};
   if(!selHead_(me,r.eventId) && t && T_(t.requireVerify)){
     updateWhere_('Roles','roleId',r.roleId,{stagePending:p.stage,stagePendingBy:me.userId,note:p.note||r.note||''});
-    alertMany_(r.eventId,[t.headId].concat(eventAdminIds_(r.eventId)),'Level change to verify: '+me.fullName+' wants to move '+u.fullName+' to '+STAGE_NAME[p.stage],'req_level','selection',me.userId);
+    alertMany_(r.eventId,[t.headId].concat(eventAdminIds_(r.eventId)),'Level change to verify: '+me.fullName+' wants to move '+u.fullName+' to '+STAGE_NAME[p.stage],'req_level','selection',me.userId,r.roleId);
     log_(r.eventId,me,'Stage proposed',u.fullName+' → '+STAGE_NAME[p.stage],r.userId);
   } else {
     if(p.note) updateWhere_('Roles','roleId',r.roleId,{note:p.note});
@@ -2012,7 +2053,7 @@ function retentionCleanup_(){
 /* ---- Notifications ---- */
 function api_markNotificationsRead(p){
   var me=userByToken_(p.token);
-  updateRowsWhere_('Notifications',function(n){return n.userId===me.userId&&n.eventId===p.eventId&&!T_(n.isRead);},{isRead:'TRUE'});
+  updateRowsWhere_('Notifications',function(n){return n.userId===me.userId&&n.eventId===p.eventId&&!T_(n.isRead)&&!pinned_(n);},{isRead:'TRUE'});
   return true;
 }
 
@@ -2124,6 +2165,20 @@ function financeOut_(e){
     expenses:exps,income:inc,vendors:vendors,
     artists:rolesOf_(ev).filter(function(r){return r.role==='artist'&&r.status==='approved';}).map(function(r){var u=user_(r.userId)||{};return {userId:r.userId,name:u.fullName,adoptedBy:adoptersOf_(ev,r.userId)};})};
 }
+/* ---- v2.11.1: "Who sees what" in Finance, per event. Everything off by default. ---- */
+var FINVIS_KEYS=['heads','totals','tx','vendors','income'];
+function finVis_(e){ var j=jp_(e&&e.finVisJSON), o={vol:{},pl:{}}; ['vol','pl'].forEach(function(w){ FINVIS_KEYS.forEach(function(k){ o[w][k]=!!(j&&j[w]&&j[w][k]); }); }); return o; }
+function canFinVis_(me,ev){ if(isSuper_(me)||roleOf_(me,ev)==='admin') return true;
+  return teamsOf_(ev).some(function(t){return /financ/i.test(t.name)&&t.headId===me.userId;}); }
+function api_setFinVis(p){
+  var me=userByToken_(p.token), e=find_('Events','eventId',p.eventId); if(!e) throw 'Event not found.';
+  if(!canFinVis_(me,p.eventId)) throw 'Only admins, the developer or the Finance team head can change this.';
+  var old=finVis_(e), nv={vol:{},pl:{}}, ch=[], NAME={heads:'Budget heads',totals:'Totals',tx:'Transactions',vendors:'Vendors',income:'Income sources'};
+  ['vol','pl'].forEach(function(w){ FINVIS_KEYS.forEach(function(k){ nv[w][k]=!!(p.vis&&p.vis[w]&&p.vis[w][k]); if(nv[w][k]!==old[w][k]) ch.push((w==='vol'?'Volunteers':'Project Leads')+' · '+NAME[k]+' '+(nv[w][k]?'ON':'OFF')); }); });
+  updateWhere_('Events','eventId',p.eventId,{finVisJSON:JSON.stringify(nv)});
+  if(ch.length) log_(p.eventId,me,'Finance visibility changed',ch.join(', '));
+  return api_eventData({token:p.token,eventId:p.eventId});
+}
 function api_setBudget(p){
   var me=userByToken_(p.token); need_(me,p.eventId,['admin']);
   var heads=(p.heads||[]).filter(function(h){return h&&String(h.name||'').trim();}).map(function(h){return {name:String(h.name).trim(),alloc:Math.max(0,num_(h.alloc))};});
@@ -2169,7 +2224,8 @@ function api_requestExpense(p){
       teamsOf_(p.eventId).forEach(function(t){ if(ft.indexOf(t.teamId)>=0&&t.headId) fin.push(t.headId); });
       readAll_('TeamMembers').forEach(function(m){ if(ft.indexOf(m.teamId)>=0) fin.push(m.userId); });
       readAll_('SectionAccess').forEach(function(g){ if(g.eventId===p.eventId&&g.section==='finance'&&!g.revokedAt&&(!g.expiresAt||new Date(g.expiresAt)>new Date())) fin.push(g.userId); }); }
-    alertMany_(p.eventId,eventAdminIds_(p.eventId).concat(fin),'Expense to approve: '+me.fullName+' — '+x.head+' ₹'+amt+(amt>limit?' (above limit, admin only)':''),'req_expense','finance',me.userId);
+    var myPL=teamsOf_(p.eventId).filter(function(t){return t.headId&&readAll_('TeamMembers').some(function(m){return m.teamId===t.teamId&&m.userId===me.userId;});}).map(function(t){return t.headId;});
+    alertMany_(p.eventId,eventAdminIds_(p.eventId).concat(fin,myPL),'Payment request: '+me.fullName+' — '+({expense:'Expense',reimbursement:'Reimbursement',advance:'Advance'}[kind])+' · '+x.head+' ₹'+amt+(amt>limit?' (above limit, admin only)':''),'req_expense','finance',me.userId,row.expId);
   }
   var d=api_eventData({token:p.token,eventId:p.eventId}); d.warnings=budgetWarn_(p.eventId,x.head,amt); return d;
 }
@@ -2182,6 +2238,8 @@ function api_decideExpense(p){
   if(x.requestedBy===me.userId && roleOf_(me,x.eventId)!=='admin') throw 'You cannot approve or reject your own request. Another finance member or an admin must do it.';
   if(!p.approve && !String(p.reason||'').trim()) throw 'Please give a reason for rejecting.';
   updateWhere_('Expenses','expId',x.expId,{status:p.approve?'approved':'rejected',approvedBy:me.userId,approvedAt:now_(),rejectReason:p.approve?'':p.reason});
+  resolveReq_('req_expense',x.expId);
+  if(x.requestedBy!==me.userId) notify_(x.eventId,x.requestedBy,'Your request '+x.head+' ₹'+x.amount+' was '+(p.approve?'approved':'rejected')+' by '+me.fullName+(p.approve?'':' — Reason: '+String(p.reason).slice(0,200)),'','exp_done','finance',x.expId);
   log_(x.eventId,me,p.approve?'Expense approved':'Expense rejected',x.head+' ₹'+x.amount+(p.approve?'':' — '+p.reason),x.requestedBy);
   var rq=user_(x.requestedBy); if(rq&&rq.email&&rq.userId!==me.userId) mail_(rq.email,APP_NAME+' — expense '+(p.approve?'approved':'rejected'),'Your request "'+x.head+' ₹'+x.amount+'" for '+e.name+' was '+(p.approve?'approved.':'rejected. Reason: '+p.reason));
   var d=api_eventData({token:p.token,eventId:x.eventId}); d.warnings=p.approve?budgetWarn_(x.eventId,x.head,0):[]; return d;
@@ -2208,6 +2266,7 @@ function api_deleteExpense(p){
   var me=userByToken_(p.token), x=find_('Expenses','expId',p.expId); if(!x) throw 'Not found.';
   if(!(roleOf_(me,x.eventId)==='admin' || (x.requestedBy===me.userId && x.status==='requested'))) throw 'Only admins can delete this.';
   deleteWhere_('Expenses','expId',x.expId); log_(x.eventId,me,'Expense deleted',x.head+' ₹'+x.amount);
+  resolveReq_('req_expense',x.expId);
   return api_eventData({token:p.token,eventId:x.eventId});
 }
 function incRow_(i){ return {kind:String(i.kind||''),sourceName:String(i.sourceName||'').trim(),sourcePhone:String(i.sourcePhone||''),sourceEmail:String(i.sourceEmail||''),amount:num_(i.amount),account:String(i.account||''),mode:String(i.mode||''),
