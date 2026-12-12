@@ -9,6 +9,9 @@ Frontend hosted on **Cloudflare Pages**; backend runs on **Google Apps Script** 
 - `qr.js` — QR code generator (MIT, Kazuhiko Arase) loaded on demand for artist QR codes.
 - `functions/img.js` — cached image endpoint `/img?id=…` (only serves images inside the app's Drive folder).
 - `apps-script/Code.gs.txt` — the Apps Script backend (paste into the Apps Script editor).
+- `sw.js` — offline helper: keeps the app on the device so it opens without internet (newest version whenever online).
+- `version.json` — the current app version. **Change it together with `VERSIONS` in `index.html` on every release**, so open apps update themselves.
+- `fonts/` — the Inter font, served with the app (works offline).
 
 ## Roles
 - **Super admin** — all events, create events, programs (desk name, colour, logo), people.
@@ -19,6 +22,12 @@ Frontend hosted on **Cloudflare Pages**; backend runs on **Google Apps Script** 
 - **Volunteer** — check-in, artist list, own tasks, announcements.
 - **Artist** — registration, status, updates, schedule.
 - **Guest** — public event page, no login.
+
+## Security setting: PROXY_KEY
+The backend only answers calls that come through Cloudflare when both sides know the same secret.
+1. Cloudflare Pages › osoa-app › Settings › Variables and Secrets › add `PROXY_KEY` (type Secret) › Save › Deployments › Retry deployment.
+2. Then Apps Script › Project Settings › Script properties › add `PROXY_KEY` with exactly the same value › Save.
+Always do Cloudflare first, then Apps Script, or the app stops working until both match.
 
 ## Updating
 Push to `main` → Cloudflare Pages auto-deploys the frontend. No copy-paste.
