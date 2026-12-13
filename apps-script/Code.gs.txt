@@ -1,5 +1,5 @@
 /*************************************************************
- * OSOA DESK  —  Code.gs  (backend)   v2.11.3
+ * OSOA DESK  —  Code.gs  (backend)   v2.11.4
  * Google Apps Script web app. Data in a Google Sheet.
  * Drive folder: My Apps / OSOA Desk / ...
  *
@@ -9,7 +9,7 @@
  *   (first time after this update Google asks for permission once — Allow)
  *************************************************************/
 
-var APP_VERSION = '2.11.3';
+var APP_VERSION = '2.11.4';
 var APP_NAME    = 'OSOA Management Desk';
 
 /* ---- Super admin (no password stored here; set it via "Forgot password") ---- */
@@ -64,7 +64,7 @@ var BADGE_CATALOG=[
 /* ============================================================
  *  WEB ENTRY  (JSON API via the Cloudflare /api proxy)
  * ========================================================== */
-var READ_ONLY={api_alertStamp:1,api_matData:1,api_alerts:1,api_readableInfo:1,api_calendar:1,api_calAcks:1,api_publicArtist:1,api_artistProfile:1,api_publicInit:1,api_eventPublic:1,api_me:1,api_eventData:1,api_image:1,api_findUsers:1,api_allUsers:1,api_profile:1,api_privateFile:1,api_taskDetail:1,api_stageHistory:1,api_artistsDb:1,api_mySessions:1,api_taskFile:1};
+var READ_ONLY={api_presence:1,api_alertStamp:1,api_matData:1,api_alerts:1,api_readableInfo:1,api_calendar:1,api_calAcks:1,api_publicArtist:1,api_artistProfile:1,api_publicInit:1,api_eventPublic:1,api_me:1,api_eventData:1,api_image:1,api_findUsers:1,api_allUsers:1,api_profile:1,api_privateFile:1,api_taskDetail:1,api_stageHistory:1,api_artistsDb:1,api_mySessions:1,api_taskFile:1};
 
 function doGet(){ return json_({ok:true,app:APP_NAME,version:APP_VERSION}); }
 function req0(){ return ''; }
@@ -457,7 +457,9 @@ function userByToken_(token){
   if(!s) throw 'Please log in again.';
   if(new Date(s.exp)<new Date()) throw 'Session expired. Please log in again.';
   var u=user_(s.userId); if(!u||T_(u.isDisabled)) throw 'Please log in again.';
-  try{ var c=cacheSvc_(), k='la-'+s.id; if(!c.get(k+'-t')){ c.put(k,now_(),21600); c.put(k+'-t','1',300); } }catch(e){}
+  try{ var c=cacheSvc_(), k='la-'+s.id; if(!c.get(k+'-t')){ c.put(k,now_(),21600); c.put(k+'-t','1',300); }
+    if(!c.get('pu-t:'+u.userId)){ var nw=now_(); c.put('pu:'+u.userId,nw,21600); c.put('pu-t:'+u.userId,'1',60);
+      if(!c.get('ls-t:'+u.userId)){ PropertiesService.getScriptProperties().setProperty('LS_'+u.userId,nw); c.put('ls-t:'+u.userId,'1',1200); } } }catch(e){}
   _sess=s; return u;
 }
 var _sess=null;
@@ -721,7 +723,7 @@ function api_eventData(p){
   out.teams=teamsOut_(ev,role,me);
   var adm={}; readAll_('Users').forEach(function(u){ if(isSuper_(u)) adm[u.userId]=u; });
   roles.forEach(function(r){ if(r.role==='admin'&&r.status==='approved'){ var u=user_(r.userId); if(u) adm[u.userId]=u; } });
-  out.admins=devLast_(Object.keys(adm).map(function(k){var u=adm[k];var o=pubUser_(u);o.mobile=u.mobile;return o;}).sort(function(a,b){ return (isSuper_(user_(b.userId))-isSuper_(user_(a.userId))); }));
+  out.admins=devLast_(Object.keys(adm).filter(function(k){return !isDev_(adm[k]);}).map(function(k){var u=adm[k];var o=pubUser_(u);o.mobile=u.mobile;return o;}).sort(function(a,b){ return (isSuper_(user_(b.userId))-isSuper_(user_(a.userId))); }));
   out.devId=devId_();
   out.myHeadTeams=headTeamIds_(me,ev); out.myTaskTeams=taskTeamIds_(me,ev); out.positions=POSITION_NAME;
   var cs=canSelect_(me,ev);
@@ -906,11 +908,12 @@ function api_checkIn(p){
 
 /* ---- People: add account with a role (admin) ---- */
 function api_findUsers(p){
-  var me=userByToken_(p.token); need_(me,p.eventId,['admin']);
+  var me=userByToken_(p.token), adm=roleOf_(me,p.eventId)==='admin';
+  if(!adm && !headTeamIds_(me,p.eventId).length && !canTask_(me,p.eventId,'')) throw 'You do not have access to search people.';
   var q=String(p.q||'').trim().toLowerCase(), d=digits_(q); if(q.length<2) return [];
   return readAll_('Users').filter(function(u){
     return String(u.username).toLowerCase().indexOf(q)>=0 || String(u.fullName).toLowerCase().indexOf(q)>=0 || (d.length>=4 && String(u.mobile).indexOf(d)>=0);
-  }).slice(0,15).map(function(u){ var o=pubUser_(u); o.mobile=u.mobile; return o; });
+  }).filter(function(u){ return !T_(u.isDisabled); }).slice(0,15).map(function(u){ var o=pubUser_(u); if(adm) o.mobile=u.mobile; return o; });
 }
 function api_setRole(p){
   var me=userByToken_(p.token); need_(me,p.eventId,['admin']);
@@ -1124,6 +1127,17 @@ function taskOut_(t){
 function notify_(ev,userId,text,taskId,kind,link,ref,fromId){ if(!userId) return; try{ appendRow_('Notifications',{id:uid_('n'),eventId:ev||'',userId:userId,text:text,taskId:taskId||'',isRead:'FALSE',at:now_(),kind:kind||'',link:link||'',ref:ref||'',fromId:fromId||'',done:''}); alertStampSet_(userId); }catch(e){} }
 /* ---- v2.11.1: fast alerts. A tiny "something new" stamp per person in CacheService; the app checks it every few seconds (no sheet read). ---- */
 function alertStampSet_(userId){ try{ CacheService.getScriptCache().put('al:'+userId,String(Date.now()),21600); }catch(e){} }
+// v2.11.4: who is online (active in the last 5 minutes) + last login / last used for admins and the developer
+function api_presence(p){
+  var me=userByToken_(p.token), ev=p.eventId, role=roleOf_(me,ev); if(!role) return {on:{}};
+  var ids={}; readAll_('Users').forEach(function(u){ if(isSuper_(u)) ids[u.userId]=1; }); rolesOf_(ev).forEach(function(r){ if(r.status==='approved'||r.role==='artist') ids[r.userId]=1; });
+  var keys=Object.keys(ids), got={}; try{ got=cacheSvc_().getAll(keys.map(function(id){return 'pu:'+id;})); }catch(e){}
+  var lim=Date.now()-5*60000, on={}; keys.forEach(function(id){ var t=got['pu:'+id]; if(t&&new Date(t).getTime()>lim) on[id]=1; });
+  var out={on:on};
+  if(isSuper_(me)||role==='admin'){ var props=PropertiesService.getScriptProperties().getProperties(), seen={};
+    keys.forEach(function(id){ var u=user_(id)||{}, a=got['pu:'+id]||'', b=props['LS_'+id]||''; seen[id]={lastLogin:u.lastLogin||'',lastUsed:(a>b?a:b)||u.lastLogin||''}; }); out.seen=seen; }
+  return out;
+}
 function api_alertStamp(p){ var me=userByToken_(p.token), v=''; try{ v=CacheService.getScriptCache().get('al:'+me.userId)||''; }catch(e){} return {s:v}; }
 // a request was decided: its alert leaves everyone's bell "pinned" list (it stays in Activity)
 function resolveReq_(kind,ref){ if(!ref) return; var who={};
@@ -2318,7 +2332,7 @@ function badgesMap_(ev){
   var m={}, add=function(id,b){ (m[id]=m[id]||[]).push(b); };
   readAll_('Users').forEach(function(u){
     if(isDev_(u)) add(u.userId,{label:'App Developer',icon:'💻',tone:'dark',auto:true});
-    else if(isSuper_(u)) add(u.userId,{label:'Super Admin',icon:'👑',tone:'gold',auto:true});
+    else if(isSuper_(u)) add(u.userId,{label:'Admin',icon:'👑',tone:'gold',auto:true});
   });
   if(ev){
     rolesOf_(ev).forEach(function(r){ if(r.status!=='approved') return; var u=user_(r.userId); if(r.role==='admin'&&!isSuper_(u)&&!isDev_(u)) add(r.userId,{label:'Event Admin',icon:'🛡️',tone:'gold',auto:true});
