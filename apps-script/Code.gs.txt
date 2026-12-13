@@ -1,5 +1,5 @@
 /*************************************************************
- * OSOA DESK  —  Code.gs  (backend)   v2.11.2
+ * OSOA DESK  —  Code.gs  (backend)   v2.11.3
  * Google Apps Script web app. Data in a Google Sheet.
  * Drive folder: My Apps / OSOA Desk / ...
  *
@@ -9,7 +9,7 @@
  *   (first time after this update Google asks for permission once — Allow)
  *************************************************************/
 
-var APP_VERSION = '2.11.2';
+var APP_VERSION = '2.11.3';
 var APP_NAME    = 'OSOA Management Desk';
 
 /* ---- Super admin (no password stored here; set it via "Forgot password") ---- */
@@ -1837,7 +1837,7 @@ function mentionNotify_(ev,me,text,where,taskId,link,canArtists){
     notify_(ev,u.userId,me.fullName+' mentioned you in '+where+': '+String(text).replace(/\s+/g,' ').slice(0,140),taskId||'','mention',link||''); }); }
 /* ---- v2.11.2: Materials (Stationery & Materials team) ---- */
 function matSettings_(e){ var o=jo_(e&&e.matJSON); return {deadline:o.deadline||''}; }
-function matTeams_(ev){ return teamsOf_(ev).filter(function(t){ return /material|stationer/i.test(t.name); }); }
+function matTeams_(ev){ return teamsOf_(ev).filter(function(t){ return /material|stationer|stationar/i.test(t.name); }); }
 function canMat_(me,ev){ if(!me) return false; if(isSuper_(me)||roleOf_(me,ev)==='admin') return true; var ids=matTeams_(ev).map(function(t){return t.teamId;});
   if(matTeams_(ev).some(function(t){return t.headId===me.userId;})) return true;
   return readAll_('TeamMembers').some(function(m){ return m.eventId===ev&&ids.indexOf(m.teamId)>=0&&m.userId===me.userId; }); }

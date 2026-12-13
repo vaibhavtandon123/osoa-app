@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1F2430">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="OSOA Desk">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/1206x2622.png">
@@ -27,6 +27,7 @@
 <link rel="preload" href="/fonts/Inter-Regular.woff" as="font" type="font/woff" crossorigin>
 <script>try{var _t=localStorage.getItem('osoa-theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <style>html{background:#fff}html[data-theme=dark]{background:#0E0E10}</style>
+<script>try{if(document.documentElement.getAttribute('data-theme')==='dark')document.querySelector('meta[name=theme-color]').content='#0E0E10';}catch(e){}</script>
 <style>
 @font-face{font-family:Inter;font-style:normal;font-weight:300;font-display:swap;src:url(/fonts/Inter-Light.woff) format("woff")}
 @font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/Inter-Regular.woff) format("woff")}
@@ -361,6 +362,13 @@ body.side .netpill{left:calc(50% + 118px)}
 
 
 
+
+/* v2.11.3: page headings get the full line on phones; buttons go below */
+@media(max-width:600px){.row>.grow:has(>h1),.row>.grow:has(>.hello){flex:1 1 100%!important;min-width:100%}
+  .mcard>.row{flex-wrap:wrap}}
+.afc .li{flex-wrap:wrap}.afc .li>.grow{flex:1 1 130px}
+h1,h2,h3,.hello{overflow-wrap:normal;word-break:normal;hyphens:manual}
+.stat b.long{font-size:16px;line-height:1.25;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:2px}
 /* v2.11.2 features */
 .chkl{display:flex!important;gap:10px;align-items:flex-start;font-weight:500!important;color:var(--txt)!important;margin-top:16px;cursor:pointer;line-height:1.4}.chkl input{width:18px;height:18px;flex:none;margin-top:1px}
 .prevpop{text-align:center;padding:4px 4px 14px}.prevpop p{color:var(--sub);line-height:1.55;margin:8px 0}.previc{width:62px;height:62px;border-radius:50%;margin:4px auto 6px;display:grid;place-items:center;font-size:28px;background:color-mix(in srgb,var(--acc) 15%,transparent)}
@@ -448,7 +456,7 @@ main.wrap{padding-bottom:calc(110px + var(--safe-b))}
 .dgrid>*,.grid>*,.stats>*,.two>*,.three>*{min-width:0}
 .stat .row>.grow,.stat .row>div:last-child{min-width:0}.stat b{display:block;overflow:hidden;text-overflow:ellipsis}
 .li>.grow,.mem>.grow,.head>.grow{min-width:0}
-.li .grow>.mut,.li .grow>span.mut{display:block;overflow-wrap:anywhere}
+.li .grow>.mut,.li .grow>span.mut{display:block;overflow-wrap:break-word}
 .mem>.grow{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:3px}
 .mem .nm{overflow-wrap:anywhere}.bdg{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .mem>.ib,.mem>a,.mem>.cbtn,.head>.ib,.head>a{flex:none}
@@ -471,7 +479,7 @@ svg.tlines .tl2{stroke:var(--line);stroke-width:1.6}
 @media(max-width:600px){
   main .row{flex-wrap:wrap}
   .ftrow{flex-wrap:nowrap}.live{font-size:0;gap:0}.live i{margin:0}
-  .hello{font-size:28px!important;overflow-wrap:anywhere}
+  .hello{font-size:28px!important;overflow-wrap:normal}
   .three{grid-template-columns:1fr 1fr}.three>:first-child{grid-column:1/-1}
   .vrow .vbtns{flex:1 1 100%;margin-left:0;padding-left:52px;box-sizing:border-box}.vrow .vbtns .btn{flex:1}
   .ftrow .ftabs{flex-wrap:wrap;max-width:none}.ftrow .ftabs button{flex:1 1 auto}
@@ -568,6 +576,7 @@ img[data-tf]:not([src]){background:var(--card2)}
 <script>
 /* ===================== OSOA Desk — frontend ===================== */
 var VERSIONS=[
+  {v:'2.11.3',d:'13 Dec 2026',s:'Solid top strip on new iPhones and iPads, headings fixed on phones',p:['The top strip is solid dark again on the newest iOS (no grey blur) — remove the app icon once and add it again','Selection and Finance headings no longer break into pieces on phones; buttons sit below the heading','Long team names show in full on the Home card','Stationery / Stationary & Materials team always gets the Materials page']},
   {v:'2.11.2',d:'13 Dec 2026',s:'Materials page, selection tools, @mentions and a clearer Activity',p:['New Stationery & Materials page: artists send their list early, the team sees totals, stock, what to buy, kit hand-over, loans, damage reports, budget, vendors, print and Excel','Selection: one artist per art form, backups, score sheet, interview slots that artists book themselves, duplicate and “previously participated” warnings, reject reason templates and a report','OSOA: an artist can take part only once — they can apply as a volunteer instead','Type @ to mention someone in tasks, comments, notes and announcements — they get a notification','Activity is compact, grouped by day, with filters and full details (what changed, when, which device)','Tasks with a date now show in the calendar (Everyone tasks too); overdue tasks are red','Teams map is a clean org chart; tap a team to open it','Requests pop up faster, with a backup check','New settings icon, simpler footer, round Android icon, calendar keeps one size, no sideways movement in pop-ups, date boxes fit on iPhone']},
   {v:'2.11.1',d:'12 Dec 2026',s:'Fast request popups, finance for everyone, cleaner look',p:['Requests now pop up within seconds, with photo, sound and Approve / Reject right there. They wait in the 🔔 until someone decides','Finance: everyone can send a payment request; it goes to Finance and your Project Lead. Only Finance decides; rejecting needs a reason, sent to the person','New “Who sees what” in Finance: admins and the Finance head choose what Volunteers and Project Leads can see','Settings button next to your photo; smaller footer with Refresh · Privacy · Terms','Solid top strip, no see-through blur; no black flash at start','Teams map has curved branch lines','Calendar no longer blinks; no grey box stuck after a tap','Profile photos show again on iPad, and many screen-size fixes on phone and iPad']},
   {v:'2.11.0',d:'12 Dec 2026 · 2:11 PM',s:'New calendar, works offline, safer app',p:['New calendar: Coming up cards, month pills, Day / Week / Month views and a new entry form; full screen on phones','Works offline: opens without internet and shows saved data; task updates, check-ins, personal calendar entries and expense requests wait on the phone and sync later','Pull down or tap Refresh to update; the app refreshes when you come back to it and always updates itself to the newest version','The same entry is saved only once, and if two people change the same thing the app asks which to keep; new Settings with sounds, vibration, sync and logged-in devices','Security: uploads are checked, task files and tickets are private, a password change logs out every other device, and finance and admin permissions are tighter']},
@@ -847,7 +856,7 @@ shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',download:'<path 
 function ic(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(IC[n]||'')+'</svg>';}
 
 /* ---- theme ---- */
-function applyTheme(){var t=localStorage.getItem('osoa-theme')||'light';var dark=t==='dark'||(t==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',dark?'dark':'light');}
+function applyTheme(){var t=localStorage.getItem('osoa-theme')||'light';var dark=t==='dark'||(t==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',dark?'dark':'light');var m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#0E0E10':'#1F2430';}
 function cycleTheme(){var t=localStorage.getItem('osoa-theme')||'light';var n={light:'dark',dark:'auto',auto:'light'}[t];localStorage.setItem('osoa-theme',n);applyTheme();toast('Theme: '+{auto:'Auto (phone setting)',light:'Light',dark:'Dark'}[n]);var b=document.querySelector('.top .themebtn');if(b)b.innerHTML=ic(themeIcon());}
 function themeIcon(){return document.documentElement.getAttribute('data-theme')==='dark'?'moon':'sun';}
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
@@ -1511,7 +1520,7 @@ function delTask(id){if(!confirmBox('Delete this task?'))return;A('api_deleteTas
 
 /* ---- DASHBOARD pieces ---- */
 function greet(){var h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening';}
-function statCard(label,val,icon,tone,tab){return '<div class="stat'+(tab?' click':'')+'" '+(tab?'onclick="setTab(\''+tab+'\')"':'')+'><div class="row" style="gap:10px;align-items:flex-start"><div class="si t-'+tone+'">'+ic(icon)+'</div><div class="grow"><b>'+val+'</b><small>'+label+'</small></div></div></div>';}
+function statCard(label,val,icon,tone,tab){var lg=String(val).replace(/<[^>]*>/g,'').length>12&&!/^[₹\d.,\s\/%-]+$/.test(String(val));return '<div class="stat'+(tab?' click':'')+'" '+(tab?'onclick="setTab(\''+tab+'\')"':'')+'><div class="row" style="gap:10px;align-items:flex-start"><div class="si t-'+tone+'">'+ic(icon)+'</div><div class="grow"><b'+(lg?' class="long" title="'+String(val).replace(/"/g,'&quot;')+'"':'')+'>'+val+'</b><small>'+label+'</small></div></div></div>';}
 function miniCal(e){var s=new Date((e.startDate||ymd(new Date()))+'T00:00:00'),en=new Date((e.endDate||e.startDate||'')+'T00:00:00');if(isNaN(en))en=s;
   var key=S.sub.calm||(new Date().getFullYear()*12+new Date().getMonth()),y=Math.floor(key/12),m=key%12,first=new Date(y,m,1),start=first.getDay(),days=new Date(y,m+1,0).getDate(),td=ymd(new Date());
   if(!CAL.data||CAL.ev!==S.ev)calLoadStored();var items=CAL.data&&CAL.ev===S.ev?calItems(first,new Date(y,m,days,23,59)):((S.data&&S.data.tasks)||[]).filter(function(t){return t.due&&t.status!=='done';}).map(function(t){return {e:{kind:'task',title:t.title,start:String(t.due).slice(0,10),allDay:true},d:pdt(String(t.due).slice(0,10))};});
