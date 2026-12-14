@@ -1540,7 +1540,7 @@ function drawPeopleGrid(){var d=S.data,admin=d.role==='admin',ppl=d.people||[],t
       avatar({userId:x.userId,fullName:x.name,photoId:x.photoId})+
       '<div class="pname">'+esc(x.name)+'</div>'+
       '<div class="pmeta">'+(x.role==='admin'&&!x.isDev?'Admin':(tms||'@'+esc(x.username)))+'</div>'+
-      (x.isDev?'<span class="bdg t-dark" style="margin:2px auto 0">App Developer</span>':'')+
+      (x.isDev&&!((S.data&&S.data.badges&&S.data.badges[x.userId])||[]).some(function(b){return b.label==='App Developer';})?'<span class="bdg t-dark" style="margin:2px auto 0">App Developer</span>':'')+
       bdgs(x.userId,1)+sl+
       (x.mobile?'<div class="pacts"><a href="tel:'+esc(x.mobile)+'" onclick="event.stopPropagation()">'+ic('phone')+'Call</a><a target="_blank" rel="noopener" href="'+waLink(x.mobile,'')+'" onclick="event.stopPropagation()">'+ic('wa')+'Chat</a></div>':'')+
     '</div>';}).join('')+'</div>';}
