@@ -1,8 +1,8 @@
 // OSOA Desk offline helper (v2.11): keeps the app itself on the device so it opens without internet.
 // Event data is kept by the app; changes made offline wait on the phone and are sent to the server later.
-const APP = "osoa-app-2.11.4";
+const APP = "osoa-app-2.11.5";
 const IMG = "osoa-img-1";
-const SHELL = ["/", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png",
+const SHELL = ["/", "/manifest.json", "/icons/round-192.png", "/icons/round-512.png",
   "/fonts/Inter-Light.woff", "/fonts/Inter-Regular.woff", "/fonts/Inter-Medium.woff", "/fonts/Inter-SemiBold.woff", "/fonts/Inter-Bold.woff", "/fonts/Inter-ExtraBold.woff"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(APP).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: "reload" })).catch(() => {})))).then(() => self.skipWaiting()));
@@ -25,7 +25,7 @@ self.addEventListener("fetch", e => {
       const net = fetch("/", { cache: "no-store" }).then(res => { if (res.ok) c.put("/", res.clone()); return res; });
       try {
         const res = await Promise.race([net, new Promise(ok => setTimeout(() => ok(null), 4000))]);
-        if (res) return res;
+        if (res && res.ok) return res;
       } catch (_) {}
       const hit = await c.match("/");
       if (hit) return hit;
@@ -37,7 +37,9 @@ self.addEventListener("fetch", e => {
     // photos never change, so the copy on the device is used first
     e.respondWith(caches.open(IMG).then(async c => {
       const hit = await c.match(r); if (hit) return hit;
-      const res = await fetch(r); if (res.ok) { c.put(r, res.clone()); trimImages(); } return res;
+      const res = await fetch(r).catch(() => null);
+      if (res && res.ok) { c.put(r, res.clone()); trimImages(); return res; }
+      return res || new Response("", { status: 504 });
     }));
     return;
   }
@@ -45,4 +47,9 @@ self.addEventListener("fetch", e => {
     const hit = await c.match(r); if (hit) return hit;
     const res = await fetch(r); if (res.ok && res.type === "basic") c.put(r, res.clone()); return res;
   }));
+});
+self.addEventListener("message", e => {
+  if (e.data && e.data.type === "LOGOUT") {
+    caches.delete(IMG).catch(() => {});
+  }
 });
