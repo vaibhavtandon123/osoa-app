@@ -1,5 +1,5 @@
 /*************************************************************
- * OSOA DESK  —  Code.gs  (backend)   v2.11.5
+ * OSOA DESK  —  Code.gs  (backend)   v2.11.6
  * Google Apps Script web app. Data in a Google Sheet.
  * Drive folder: My Apps / OSOA Desk / ...
  *
@@ -9,7 +9,7 @@
  *   (first time after this update Google asks for permission once — Allow)
  *************************************************************/
 
-var APP_VERSION = '2.11.5';
+var APP_VERSION = '2.11.6';
 var APP_NAME    = 'OSOA Management Desk';
 
 /* ---- Super admin (no password stored here; set it via "Forgot password") ---- */
@@ -52,13 +52,13 @@ var INCOME_KINDS=['sponsor','donation','registration','grant','adopt'];
 var PAY_MODES=['Cash','UPI','Bank','Cheque'];
 var TASK_STATUSES=['todo','progress','partial','blocked','cant','done'];
 var TASK_PRIORITIES=['low','medium','high','urgent'];
-/* Badges an admin can give (key, label, emoji, tone) — admins can also type a custom one */
+/* Badges an admin can give (key, label, icon, tone) — admins can also type a custom one */
 var BADGE_CATALOG=[
-  {key:'creative',label:'Creative Mind',icon:'🎨',tone:'purple'},{key:'hardworker',label:'Hard Worker',icon:'💪',tone:'orange'},
-  {key:'star',label:'Star Volunteer',icon:'⭐',tone:'gold'},{key:'solver',label:'Problem Solver',icon:'🧩',tone:'blue'},
-  {key:'teamplayer',label:'Team Player',icon:'🤝',tone:'green'},{key:'earlybird',label:'Early Bird',icon:'🌅',tone:'peach'},
-  {key:'leader',label:'Leader in Making',icon:'🚀',tone:'blue'},{key:'crowd',label:'Crowd Favourite',icon:'💖',tone:'pink'},
-  {key:'rising',label:'Rising Talent',icon:'🌱',tone:'green'},{key:'reliable',label:'Most Reliable',icon:'🛡️',tone:'gray'}
+  {key:'creative',label:'Creative Mind',icon:'',tone:'purple'},{key:'hardworker',label:'Hard Worker',icon:'',tone:'orange'},
+  {key:'star',label:'Star Volunteer',icon:'',tone:'gold'},{key:'solver',label:'Problem Solver',icon:'',tone:'blue'},
+  {key:'teamplayer',label:'Team Player',icon:'',tone:'green'},{key:'earlybird',label:'Early Bird',icon:'',tone:'peach'},
+  {key:'leader',label:'Leader in Making',icon:'',tone:'blue'},{key:'crowd',label:'Crowd Favourite',icon:'',tone:'pink'},
+  {key:'rising',label:'Rising Talent',icon:'',tone:'green'},{key:'reliable',label:'Most Reliable',icon:'',tone:'gray'}
 ];
 
 /* ============================================================
@@ -391,20 +391,23 @@ function api_signup(p){
   var minor=age<18;
   if(minor){ if(!String(p.parentName||'').trim()||digits_(p.parentPhone).length<10||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(p.parentEmail||'').trim())) throw 'You are under 18, so we need your parent or guardian\'s name, 10-digit mobile number and email.';
     if(!p.parentConsent) throw 'Your parent or guardian needs to give consent (tick the box).'; }
-  var users=readAll_('Users');
-  if(users.some(function(x){return String(x.username).toLowerCase()===u;})) throw 'That username is already taken.';
-  if(users.some(function(x){return x.mobile && digits_(x.mobile)===digits_(p.mobile);})) throw 'That mobile number is already registered. Try logging in.';
-  if(users.some(function(x){return String(x.email).toLowerCase()===String(p.email).trim().toLowerCase();})) throw 'That email is already registered.';
-  var salt=Utilities.getUuid(), id=uid_('u'), row={userId:id,fullName:String(p.fullName).trim(),username:u,passHash:pwHash_(p.password,salt),salt:salt,
-    email:String(p.email).trim(),mobile:digits_(p.mobile),state:p.state||'',city:p.city||'',accountType:type,createdAt:now_(),
-    photoId:p.photo?saveFile_(SUB_PHOTOS,p.photo,'profile-'+id+'.jpg'):'',dob:String(p.dob||'').slice(0,10)};
-  if(minor){ row.isMinor='TRUE'; row.parentName=String(p.parentName).trim().slice(0,80); row.parentPhone=digits_(p.parentPhone); row.parentEmail=String(p.parentEmail).trim().slice(0,120); row.parentConsentAt=now_(); row.publicOk=p.parentPublic?'TRUE':'FALSE'; }
-  if(type==='volunteer'){
-    ['dob','address','bloodGroup','tshirt','skills','emName','emRelation'].forEach(function(k){ row[k]=String(p[k]).trim(); });
-    row.emMobile=digits_(p.emMobile);
-    if(aadhaarOn_()){ row.aadhaarNumber=String(p.aadhaarNumber).replace(/\D/g,''); row.aadhaarFileId=saveFile_(SUB_AADHAAR,p.aadhaarImage,'aadhaar-'+id+'.jpg'); row.consentAt=now_(); }
-  }
-  appendRow_('Users',row); log_('',{userId:id,fullName:row.fullName},'Account created',type+(minor?' (under 18, parent consent)':''),id);
+  var lock=LockService.getScriptLock(); lock.waitLock(15000);
+  try{
+    var users=readAll_('Users').filter(function(x){return !T_(x.deletedAt);});
+    if(users.some(function(x){return String(x.username).toLowerCase()===u;})) throw 'That username is already taken.';
+    if(users.some(function(x){return x.mobile && digits_(x.mobile)===digits_(p.mobile);})) throw 'That mobile number is already registered. Try logging in.';
+    if(users.some(function(x){return String(x.email).toLowerCase()===String(p.email).trim().toLowerCase();})) throw 'That email is already registered.';
+    var salt=Utilities.getUuid(), id=uid_('u'), row={userId:id,fullName:String(p.fullName).trim(),username:u,passHash:pwHash_(p.password,salt),salt:salt,
+      email:String(p.email).trim(),mobile:digits_(p.mobile),state:p.state||'',city:p.city||'',accountType:type,createdAt:now_(),
+      photoId:p.photo?saveFile_(SUB_PHOTOS,p.photo,'profile-'+id+'.jpg'):'',dob:String(p.dob||'').slice(0,10)};
+    if(minor){ row.isMinor='TRUE'; row.parentName=String(p.parentName).trim().slice(0,80); row.parentPhone=digits_(p.parentPhone); row.parentEmail=String(p.parentEmail).trim().slice(0,120); row.parentConsentAt=now_(); row.publicOk=p.parentPublic?'TRUE':'FALSE'; }
+    if(type==='volunteer'){
+      ['dob','address','bloodGroup','tshirt','skills','emName','emRelation'].forEach(function(k){ row[k]=String(p[k]).trim(); });
+      row.emMobile=digits_(p.emMobile);
+      if(aadhaarOn_()){ row.aadhaarNumber=String(p.aadhaarNumber).replace(/\D/g,''); row.aadhaarFileId=saveFile_(SUB_AADHAAR,p.aadhaarImage,'aadhaar-'+id+'.jpg'); row.consentAt=now_(); }
+    }
+    appendRow_('Users',row); log_('',{userId:id,fullName:row.fullName},'Account created',type+(minor?' (under 18, parent consent)':''),id);
+  } finally { lock.releaseLock(); }
   if(minor) mail_(row.parentEmail,APP_NAME+' — consent recorded for '+row.fullName,'Hello '+row.parentName+',\n\n'+row.fullName+' has created an account on '+APP_NAME+' (One State One Artist) and named you as their parent or guardian. Your consent was recorded on '+Utilities.formatDate(new Date(),'Asia/Kolkata','d MMM yyyy, h:mm a')+'.\n\nPublic artist page: '+(row.publicOk==='TRUE'?'allowed':'not allowed')+'.\n\nIf you did not give this consent, reply to this email or contact the organisers and we will delete the account.\n\n— '+APP_NAME);
   return api_login({username:u,password:p.password,deviceName:p.deviceName});
 }
@@ -490,7 +493,7 @@ function endSessions_(user,keepId,why){
 function optUser_(token){ if(!token) return null; try{ return userByToken_(token); }catch(e){ return null; } }
 function pubUser_(x){ if(!x) return null; return {userId:x.userId,fullName:x.fullName,username:x.username,photoId:x.photoId,state:x.state,city:x.city,category:x.category,instagram:x.instagram,accountType:x.accountType||'volunteer'}; }
 function meInfo_(x){
-  var o=pubUser_(x); o.email=x.email; o.mobile=x.mobile; o.bio=x.bio; o.isSuper=isSuper_(x);
+  var o=pubUser_(x); o.email=x.email; o.mobile=x.mobile; o.bio=x.bio; o.isSuper=isSuper_(x); o.isDev=isDev_(x);
   ['dob','address','bloodGroup','tshirt','skills','emName','emRelation','emMobile'].forEach(function(k){ o[k]=x[k]; });
   o.showBirthday=String(x.showBirthday).toUpperCase()!=='FALSE';
   o.hasAadhaar=!!x.aadhaarFileId; o.aadhaarLast4=String(x.aadhaarNumber||'').slice(-4);
@@ -757,12 +760,13 @@ function api_eventData(p){
   out.teamsPublic=teamsOf_(ev).map(function(t){return {teamId:t.teamId,name:t.name};});
   out.materialOptions=materialOptions_(e); out.matSettings=matSettings_(e); out.canMat=canMat_(me,ev);
   if(myRole&&myRole.role==='artist'&&stageOf_(myRole)==='interview'){ var nw=new Date();
-    out.slots=readAll_('Slots').filter(function(x){ return x.eventId===ev&&(x.roleId===myRole.roleId||(!x.roleId&&new Date(x.start+':00+05:30')>nw)); }).sort(function(a,b){return String(a.start).localeCompare(String(b.start));}).slice(0,80).map(function(x){ var o=slotOut_(x); o.mine=x.roleId===myRole.roleId; o.roleId=''; return o; }); }
-  if(role==='admin'||role==='volunteer'){ var cs0=canSelect_(me,ev), seenM={}, ml=[];
-    var addM=function(u,kind){ if(!u||seenM[u.userId]||T_(u.isDisabled)||(isDev_(u)&&!isDev_(me))) return; seenM[u.userId]=1; ml.push({userId:u.userId,username:u.username,fullName:u.fullName,photoId:u.photoId||'',kind:kind}); };
-    readAll_('Users').forEach(function(u){ if(isSuper_(u)) addM(u,'admin'); });
+    out.slots=readAll_('Slots').filter(function(x){ return x.eventId===ev&&(x.roleId===myRole.roleId||(!x.roleId&&new Date(x.start+':00+05:30')>nw)); }).sort(function(a,b){return String(a.start).localeCompare(String(b.start));}).slice(0,80).map(function(x){ var o=slotOut_(x); o.mine=x.roleId===myRole.roleId; o.roleId=''; return o; });
+    out.slotNote=criteriaMeta_(e).slotNote||''; }
+  if(role==='admin'||role==='volunteer'){ var cs0=canSelect_(me,ev)||isDev_(me), seenM={}, ml=[];
+    var addM=function(u,kind){ if(!u||seenM[u.userId]||T_(u.isDisabled)||T_(u.deletedAt)) return; seenM[u.userId]=1; ml.push({userId:u.userId,username:u.username,fullName:u.fullName,photoId:u.photoId||'',kind:kind}); };
+    readAll_('Users').forEach(function(u){ if(isSuper_(u)) addM(u,isDev_(u)?'dev':'admin'); });
     roles.forEach(function(r){ if(r.status!=='approved'&&r.role!=='artist') return; if(r.role==='artist'&&!(cs0||role==='admin')) return; addM(user_(r.userId),r.role); });
-    out.mentionables=devLast_(ml); }
+    out.mentionables=ml.sort(function(a,b){return String(a.fullName).localeCompare(String(b.fullName));}); }
   out.cert={released:T_(e.certReleased),fileId:e.certFileId||'',layout:jo_(e.certLayoutJSON)};
   if(!(role==='admin') && !(myRole&&myRole.role==='artist'&&myRole.status==='approved'&&out.cert.released)) out.cert={released:out.cert.released};
   if(!role) return out;
@@ -782,23 +786,26 @@ function api_eventData(p){
   out.admins=devLast_(Object.keys(adm).filter(function(k){return !isDev_(adm[k]);}).map(function(k){var u=adm[k];var o=pubUser_(u);o.mobile=u.mobile;return o;}).sort(function(a,b){ return (isSuper_(user_(b.userId))-isSuper_(user_(a.userId))); }));
   out.devId=isDev_(me)?devId_():'';
   out.myHeadTeams=headTeamIds_(me,ev); out.myTaskTeams=taskTeamIds_(me,ev); out.positions=POSITION_NAME;
-  var cs=canSelect_(me,ev)||sec.selection;
-  if(sec.artists||sec.selection) out.artists=roles.filter(function(r){return r.role==='artist' && (cs||r.status==='approved');}).map(function(r){return roleOut_(r,cs,cs);});
-  if(sec.artists||sec.selection){ var st=selTeam_(ev);
-    out.selection={teamId:st?st.teamId:'',teamName:st?st.name:'',requireVerify:!!(st&&T_(st.requireVerify)),canMove:cs,canVerify:selHead_(me,ev),canEmail:cs,canSettings:role==='admin',
-      groups:selGroups_(e),ivQuestions:ivQuestions_(e),committee:cs?committee_(ev):[],me:me.userId,canReplace:selHead_(me,ev),criteria:criteria_(e),isOsoa:isOsoaEvent_(e),
-      slots:cs?readAll_('Slots').filter(function(x){return x.eventId===ev;}).sort(function(a,b){return String(a.start).localeCompare(String(b.start));}).map(function(x){ var o=slotOut_(x); if(x.roleId){ var rr=find_('Roles','roleId',x.roleId), uu=rr?user_(rr.userId)||{}:{}; o.name=uu.fullName||''; } return o; }):[],
+  var cs=canSelect_(me,ev), seeSel=cs||sec.selection||isDev_(me);
+  if(sec.artists||seeSel) out.artists=roles.filter(function(r){return r.role==='artist' && (seeSel||r.status==='approved');}).map(function(r){return roleOut_(r,seeSel,seeSel);});
+  if(sec.artists||seeSel){ var st=selTeam_(ev), cm=criteriaMeta_(e), cMembers=committee_(ev);
+    out.selection={teamId:st?st.teamId:'',teamName:st?st.name:'',requireVerify:!!(st&&T_(st.requireVerify)),canMove:cs,canVerify:selHead_(me,ev),canEmail:cs,canSettings:(!isDev_(me)&&(role==='admin'||selHead_(me,ev))),readOnlyDev:isDev_(me),
+      groups:selGroups_(e),ivQuestions:ivQuestions_(e),committee:seeSel?cMembers:[],committeeCount:cMembers.length,me:me.userId,canReplace:selHead_(me,ev),criteria:cm.criteria,seatTarget:cm.seatTarget,slotNote:cm.slotNote,isOsoa:isOsoaEvent_(e),
+      slots:seeSel?readAll_('Slots').filter(function(x){return x.eventId===ev;}).sort(function(a,b){return String(a.start).localeCompare(String(b.start));}).map(function(x){ var o=slotOut_(x); if(x.roleId){ var rr=find_('Roles','roleId',x.roleId), uu=rr?user_(rr.userId)||{}:{}; o.name=uu.fullName||''; o.mobile=uu.mobile||''; o.category=(rr&&rr.category)||uu.category||''; } return o; }):[],
       stages:STAGES,stageNames:STAGE_NAME,pendingEmails:cs?roles.filter(function(r){var s2=stageOf_(r);return r.role==='artist'&&s2!=='registered'&&s2!=='withdrawn'&&!r.stagePending&&r.emailedStage!==s2;}).length:0}; }
   if(role==='admin'||role==='volunteer'){
     var tasks=readAll_('Tasks').filter(function(t){return t.eventId===ev;}), myT=myTeamIds_(me,ev);
     out.tasks=(sec.tasks?tasks:tasks.filter(function(t){return t.assignedTo===me.userId||(t.teamId&&myT.indexOf(t.teamId)>=0)||(!t.assignedTo&&!t.teamId);})).map(taskOut_);
     var pplSeen={}, pplList=[];
-    roles.forEach(function(r){ if(r.role==='artist'||r.status!=='approved') return; var u=user_(r.userId); if(!u||T_(u.isDisabled)||isDev_(u)||pplSeen[u.userId]) return; pplSeen[u.userId]=1;
-      var o=roleOut_(r,role==='admin'); o.mobile=u.mobile; o.email=u.email; o.skills=u.skills||''; o.instagram=u.instagram||'';
+    roles.forEach(function(r){ if(r.role==='artist'||r.status!=='approved') return; var u=user_(r.userId); if(!u||T_(u.isDisabled)||T_(u.deletedAt)||pplSeen[u.userId]) return; pplSeen[u.userId]=1;
+      var o=roleOut_(r,role==='admin'); o.mobile=u.mobile; o.email=u.email; o.skills=u.skills||''; o.instagram=u.instagram||''; o.isDev=isDev_(u); if(isDev_(u)) o.role='volunteer'; if(isDev_(u)) o.role='volunteer';
       if(u.dob&&u.dob.length>=10&&(String(u.showBirthday).toUpperCase()!=='FALSE'||role==='admin'||u.userId===me.userId)) o.mmdd=u.dob.slice(5,10);
       pplList.push(o);
     });
-    out.people=pplList;
+    readAll_('Teams').forEach(function(t){ if(t.eventId!==ev||!t.headId||pplSeen[t.headId]) return; var u=user_(t.headId); if(!u||T_(u.isDisabled)||T_(u.deletedAt)) return; pplSeen[t.headId]=1;
+      var o=pubUser_(u); o.name=u.fullName; o.role=isDev_(u)?'volunteer':'admin'; o.status='approved'; o.mobile=u.mobile; o.email=u.email; o.isDev=isDev_(u); pplList.push(o);
+    });
+    out.people=pplList.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});
   }
   out.birthdays=eventBirthdays_(ev,me,role);
   out.profileAccessRequests=readAll_('ProfileAccess').filter(function(x){return x.eventId===ev&&x.status==='pending'&&(x.ownerId===me.userId||role==='admin');}).map(function(x){
@@ -864,7 +871,7 @@ function roleOut_(r,full,sel){
 function eventBirthdays_(ev,me,role){
   var seen={}, list=[];
   rolesOf_(ev).forEach(function(r){ if(r.status!=='approved') return; var u=user_(r.userId);
-    if(!u||T_(u.isDisabled)||seen[u.userId]||(isDev_(u)&&!isDev_(me))) return;
+    if(!u||T_(u.isDisabled)||T_(u.deletedAt)||seen[u.userId]) return;
     if(!u.dob||String(u.dob).length<10) return;
     var vis=String(u.showBirthday).toUpperCase()!=='FALSE';
     if(!vis && role!=='admin' && u.userId!==me.userId) return;
@@ -1419,10 +1426,12 @@ var STAGES=['registered','level1','interview','level2','level3','waitlist','reje
 var STAGE_NAME={registered:'Registered',level1:'Level 1 – Shortlisted',interview:'Interview',level2:'Level 2 – Final',level3:'Level 3 – Confirmed',waitlist:'Waitlist',rejected:'Not selected',withdrawn:'Dropped out'};
 function stageOf_(r){ if(r.stage) return r.stage; return r.status==='approved'?'level2':(r.status==='rejected'?'rejected':'registered'); }
 function statusFor_(st){ return (st==='level2'||st==='level3')?'approved':((st==='rejected'||st==='withdrawn')?'rejected':'pending'); }
-function selTeam_(ev){ var e=find_('Events','eventId',ev); return e&&e.selectionTeamId?find_('Teams','teamId',e.selectionTeamId):null; }
+function selTeam_(ev){ var e=find_('Events','eventId',ev), t=e&&e.selectionTeamId?find_('Teams','teamId',e.selectionTeamId):null;
+  if(t&&t.eventId===ev) return t;
+  return teamsOf_(ev).filter(function(x){ return deptType_(x.name)==='selection'; })[0]||null; }
 function inSelTeam_(me,ev){ var t=selTeam_(ev); if(!t) return false; return t.headId===me.userId || readAll_('TeamMembers').some(function(m){return m.teamId===t.teamId&&m.userId===me.userId;}); }
-function canSelect_(me,ev){ return roleOf_(me,ev)==='admin' || (roleOf_(me,ev)==='volunteer' && inSelTeam_(me,ev)); }
-function selHead_(me,ev){ if(roleOf_(me,ev)==='admin') return true; var t=selTeam_(ev); return !!(t && t.headId===me.userId); }
+function canSelect_(me,ev){ if(isDev_(me)) return false; return roleOf_(me,ev)==='admin' || (roleOf_(me,ev)==='volunteer' && inSelTeam_(me,ev)) || hasSection_(me,ev,'selection'); }
+function selHead_(me,ev){ if(isDev_(me)) return false; if(roleOf_(me,ev)==='admin') return true; var t=selTeam_(ev); return !!(t && t.headId===me.userId); }
 function applyStage_(r,to,byId,verifierId,note){
   var from=stageOf_(r);
   updateWhere_('Roles','roleId',r.roleId,{stage:to,status:statusFor_(to),stagePending:'',stagePendingBy:'',stageAt:now_(),stageBy:byId,decidedBy:verifierId||byId,decidedAt:now_()});
@@ -1439,7 +1448,7 @@ function api_moveArtist(p){
   // v2.11.2: one artist per art form (a state can have more than one artist)
   if((p.stage==='level2'||p.stage==='level3') && !p.force){ var af=artform_(r), tk=af?rolesOf_(r.eventId).filter(function(x){ return x.role==='artist'&&x.roleId!==r.roleId&&artform_(x)===af&&(stageOf_(x)==='level2'||stageOf_(x)==='level3'||x.stagePending==='level2'||x.stagePending==='level3'); })[0]:null;
     if(tk){ var tu=user_(tk.userId)||{}; throw {code:'artform_taken',msg:(r.category||'This art form')+' already has a selected artist: '+(tu.fullName||'another artist')+'. We usually select only one artist per art form.',info:{name:tu.fullName||'',category:r.category||''}}; } }
-  if(!selHead_(me,r.eventId) && t && T_(t.requireVerify)){
+  if(!selHead_(me,r.eventId) && t && (T_(t.requireVerify)||String(t.requireVerify)==='')){
     updateWhere_('Roles','roleId',r.roleId,{stagePending:p.stage,stagePendingBy:me.userId,note:p.note||r.note||''});
     alertMany_(r.eventId,[t.headId].concat(eventAdminIds_(r.eventId)),'Level change to verify: '+me.fullName+' wants to move '+u.fullName+' to '+STAGE_NAME[p.stage],'req_level','selection',me.userId,r.roleId);
     log_(r.eventId,me,'Stage proposed',u.fullName+' → '+STAGE_NAME[p.stage],r.userId);
@@ -1499,15 +1508,16 @@ function api_stageHistory(p){
     return {from:x.fromStage,to:x.toStage,by:b.fullName||'',verifiedBy:v?v.fullName:'',note:x.note,at:x.at}; }).reverse();
 }
 function api_selectionSettings(p){
-  var me=userByToken_(p.token); need_(me,p.eventId,['admin']);
+  var me=userByToken_(p.token); if(isDev_(me)) throw 'Developer has view-only access to Selection.'; need_(me,p.eventId,['admin']);
   if(p.selectionTeamId){ var st0=find_('Teams','teamId',p.selectionTeamId); if(!st0||st0.eventId!==p.eventId) throw 'Team not found.'; }
   updateWhere_('Events','eventId',p.eventId,{selectionTeamId:p.selectionTeamId||''});
   var t=p.selectionTeamId?find_('Teams','teamId',p.selectionTeamId):null;
-  log_(p.eventId,me,'Selection team set',t?t.name:'None');
+  log_(p.eventId,me,'Selection team set',t?t.name:'Default (Selection)');
   return api_eventData({token:p.token,eventId:p.eventId});
 }
 function api_setTeamVerify(p){
   var me=userByToken_(p.token), t=find_('Teams','teamId',p.teamId); if(!t) throw 'Team not found.';
+  if(isDev_(me)) throw 'Developer has view-only access to Selection.';
   if(roleOf_(me,t.eventId)!=='admin' && t.headId!==me.userId) throw 'Only the Project Lead or admins can change this.';
   updateWhere_('Teams','teamId',t.teamId,{requireVerify:p.value?'TRUE':'FALSE'});
   log_(t.eventId,me,p.value?'Lead verification turned on':'Lead verification turned off',t.name);
@@ -1532,12 +1542,12 @@ function selRole_(me,roleId){ var r=find_('Roles','roleId',roleId); if(!r||r.rol
   if(!canSelect_(me,r.eventId)) throw 'Only the selection committee or admins can do this.'; return r; }
 function api_rateArtist(p){
   var me=userByToken_(p.token), r=selRole_(me,p.roleId), s=Math.round(num_(p.stars));
-  if(s<0||s>5) throw 'Rating must be 1 to 5 stars.';
+  if(s<0||s>10) throw 'Rating must be 1 to 10.';
   var ex=readAll_('Ratings').filter(function(x){return x.roleId===r.roleId&&x.userId===me.userId;})[0];
   if(!s){ if(ex) deleteWhere_('Ratings','id',ex.id); }
   else if(ex) updateWhere_('Ratings','id',ex.id,{stars:String(s),at:now_()});
   else appendRow_('Ratings',{id:uid_('rt'),eventId:r.eventId,roleId:r.roleId,userId:me.userId,stars:String(s),at:now_()});
-  _ratings=null; var u=user_(r.userId)||{}; log_(r.eventId,me,'Artist rated',u.fullName+(s?' — '+s+'/5':' — rating removed'),r.userId);
+  _ratings=null; var u=user_(r.userId)||{}; log_(r.eventId,me,'Artist rated',u.fullName+(s?' — '+s+'/10':' — rating removed'),r.userId);
   return api_eventData({token:p.token,eventId:r.eventId});
 }
 function api_saveScreening(p){
@@ -1568,7 +1578,8 @@ function api_setSpecialist(p){
   return api_eventData({token:p.token,eventId:r.eventId});
 }
 function api_saveSelGroups(p){
-  var me=userByToken_(p.token); need_(me,p.eventId,['admin']);
+  var me=userByToken_(p.token); if(isDev_(me)) throw 'Developer has view-only access to Selection.';
+  if(!selHead_(me,p.eventId) && roleOf_(me,p.eventId)!=='admin') throw 'Only the Selection Project Lead or admins can change settings.';
   var g=(p.groups||[]).map(function(x,i){ return {id:String(x.id||('g'+Date.now()+i)),name:String(x.name||'').trim().slice(0,60),cats:(x.cats||[]).map(String)}; }).filter(function(x){return x.name;}).slice(0,12);
   var q=(p.questions||[]).map(function(x){return String(x||'').trim().slice(0,300);}).filter(Boolean).slice(0,15);
   var row={selGroupsJSON:JSON.stringify(g)}; if(p.questions) row.ivQuestionsJSON=JSON.stringify(q);
@@ -1577,7 +1588,8 @@ function api_saveSelGroups(p){
   return api_eventData({token:p.token,eventId:p.eventId});
 }
 function api_saveRanking(p){
-  var me=userByToken_(p.token); need_(me,p.eventId,['admin']);
+  var me=userByToken_(p.token); if(isDev_(me)) throw 'Developer has view-only access to Selection.';
+  if(!selHead_(me,p.eventId) && roleOf_(me,p.eventId)!=='admin') throw 'Only the Selection Project Lead or admins can reorder ranking.';
   var ids=p.order||[];
   if(p.reset){ ids.forEach(function(id){ var r=find_('Roles','roleId',id); if(r&&r.eventId===p.eventId) updateWhere_('Roles','roleId',id,{rankOrder:''}); }); }
   else ids.forEach(function(id,i){ var r=find_('Roles','roleId',id); if(r&&r.eventId===p.eventId&&r.role==='artist') updateWhere_('Roles','roleId',id,{rankOrder:String(i+1)}); });
@@ -1611,10 +1623,10 @@ function api_replaceArtist(p){
 function htmlEsc_(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function stageMail_(r,u,e,prog){
   var st=stageOf_(r), name=(prog.name||APP_NAME), col=prog.color||'#D4A017', tr=jo_(r.travelJSON);
-  var T={level1:['You are shortlisted! 🎉','Congratulations! After reviewing your artwork, you have been shortlisted (Level 1) for '+e.name+'. Our team will contact you about the next step.'],
-    interview:['Interview for '+e.name,'You have been invited for an interview for '+e.name+'.'+(r.interviewAt?' Date & time: '+String(r.interviewAt).replace('T',' ')+'.':' We will share the time with you soon.')],
-    level2:['You are selected for '+e.name+' 🎨','We are happy to tell you that you have been selected in the final list (Level 2) for '+e.name+'. Please keep your dates free: '+e.startDate+(e.endDate&&e.endDate!==e.startDate?' to '+e.endDate:'')+'.'],
-    level3:['Your participation is confirmed ✅','Your participation in '+e.name+' is confirmed (Level 3).'+(tr.mode||tr.number?' Travel: '+[tr.mode,tr.number,tr.pnr?'PNR '+tr.pnr:'',tr.arriveAt?'arriving '+String(tr.arriveAt).replace('T',' '):''].filter(Boolean).join(', ')+'.':'')+(tr.stay?' Stay: '+tr.stay+(tr.room?', room '+tr.room:'')+'.':'')+(tr.pickupAt?' Pickup: '+String(tr.pickupAt).replace('T',' ')+(tr.pickupBy?' by '+tr.pickupBy:'')+'.':'')],
+  var T={level1:['You are shortlisted!','Congratulations! After reviewing your artwork, you have been shortlisted for '+e.name+'. Our team will contact you about the next step.'],
+    interview:['Interview for '+e.name,'You have been invited for an interview for '+e.name+'.'+(r.interviewAt?' Date & time: '+String(r.interviewAt).replace('T',' ')+'.':' Please open the app to choose an interview time slot.')+(criteriaMeta_(e).slotNote?' Instructions: '+criteriaMeta_(e).slotNote:'')],
+    level2:['You are selected for '+e.name,'We are happy to tell you that you have been selected in the final pool for '+e.name+'.'],
+    level3:['Your participation is confirmed','Your participation in '+e.name+' is confirmed. Dates: '+e.startDate+(e.endDate&&e.endDate!==e.startDate?' to '+e.endDate:'')+'.'+(tr.mode||tr.number?' Travel: '+[tr.mode,tr.number,tr.pnr?'PNR '+tr.pnr:'',tr.arriveAt?'arriving '+String(tr.arriveAt).replace('T',' '):''].filter(Boolean).join(', ')+'.':'')+(tr.stay?' Stay: '+tr.stay+(tr.room?', room '+tr.room:'')+'.':'')+(tr.pickupAt?' Pickup: '+String(tr.pickupAt).replace('T',' ')+(tr.pickupBy?' by '+tr.pickupBy:'')+'.':'')],
     waitlist:['You are on the waitlist','Thank you for applying to '+e.name+'. You are on our waitlist — we will inform you if a place opens up.'],
     rejected:['Update on your application','Thank you for applying to '+e.name+'. We received many wonderful entries and unfortunately we cannot include yours this time.'+(r.artistMsg?' '+String(r.artistMsg):'')+' We hope to see you in a future edition.']}[st];
   if(!T) return null;
@@ -1929,7 +1941,8 @@ function api_saveMaterials(p){
 /* ---- v2.11.2: Selection — art form rule, score sheet, interview slots, duplicates, previous OSOA artists ---- */
 function artform_(r){ var u=user_(r.userId)||{}; return String(r.category||u.category||'').trim().toLowerCase(); }
 var DEFAULT_CRITERIA=['Technique','Originality','Story / concept','Presentation'];
-function criteria_(e){ var c=jp_(e&&e.scoreCriteriaJSON); return c.length?c:DEFAULT_CRITERIA; }
+function criteriaMeta_(e){ var raw=e&&e.scoreCriteriaJSON; try{ var p=JSON.parse(raw||'[]'); if(Array.isArray(p)) return {criteria:p.length?p:DEFAULT_CRITERIA,seatTarget:0,slotNote:''}; if(p&&typeof p==='object') return {criteria:(Array.isArray(p.criteria)&&p.criteria.length)?p.criteria:DEFAULT_CRITERIA,seatTarget:num_(p.seatTarget)||0,slotNote:String(p.slotNote||'')}; }catch(x){} return {criteria:DEFAULT_CRITERIA,seatTarget:0,slotNote:''}; }
+function criteria_(e){ return criteriaMeta_(e).criteria; }
 function scoresOf_(roleId){ var k='sc:'+roleId; if(_memo[k]) return _memo[k];
   if(!_memo.scAll){ _memo.scAll={}; readAll_('Scores').forEach(function(x){ (_memo.scAll[x.roleId]=_memo.scAll[x.roleId]||[]).push(x); }); }
   var l=(_memo.scAll[roleId]||[]).map(function(x){ var u=user_(x.userId)||{}; return {userId:x.userId,name:u.fullName||'',scores:jo_(x.scoresJSON),total:num_(x.total),note:x.note||'',at:x.at}; });
@@ -1947,10 +1960,35 @@ function api_saveScore(p){
   return api_eventData({token:p.token,eventId:r.eventId});
 }
 function api_saveCriteria(p){
-  var me=userByToken_(p.token); need_(me,p.eventId,['admin']);
-  var l=(p.criteria||[]).map(function(x){return String(x).trim().slice(0,40);}).filter(Boolean).slice(0,8); if(!l.length) throw 'Add at least one criterion.';
-  updateWhere_('Events','eventId',p.eventId,{scoreCriteriaJSON:JSON.stringify(l)}); log_(p.eventId,me,'Score criteria changed',l.join(', '),'',{kind:'selection'});
+  var me=userByToken_(p.token); if(isDev_(me)) throw 'Developer has view-only access to Selection.';
+  if(!selHead_(me,p.eventId) && roleOf_(me,p.eventId)!=='admin') throw 'Only the Selection Project Lead or admins can change categories.';
+  var m0=criteriaMeta_(find_('Events','eventId',p.eventId));
+  var l=p.criteria?(p.criteria||[]).map(function(x){return String(x).trim().slice(0,40);}).filter(Boolean).slice(0,8):m0.criteria;
+  if(!l.length) throw 'Add at least one criterion.';
+  var meta={criteria:l,seatTarget:p.seatTarget!==undefined?Math.max(0,Math.round(num_(p.seatTarget))):m0.seatTarget,slotNote:p.slotNote!==undefined?String(p.slotNote||'').trim().slice(0,300):m0.slotNote};
+  updateWhere_('Events','eventId',p.eventId,{scoreCriteriaJSON:JSON.stringify(meta)}); log_(p.eventId,me,'Selection settings updated',l.join(', ')+(meta.seatTarget?' · Seats: '+meta.seatTarget:''),'',{kind:'selection'});
   return api_eventData({token:p.token,eventId:p.eventId});
+}
+function api_applySelectionBatch(p){
+  var me=userByToken_(p.token), ev=p.eventId; if(!canSelect_(me,ev)) throw 'Only the selection committee or admins can decide.';
+  var items=Array.isArray(p.items)?p.items:[], head=selHead_(me,ev), t=selTeam_(ev), needVer=!head && t && (T_(t.requireVerify)||String(t.requireVerify)==='');
+  var changed=0;
+  items.forEach(function(it){
+    var r=find_('Roles','roleId',it.roleId); if(!r||r.eventId!==ev||r.role!=='artist') return;
+    if(r.specialistId && r.specialistId!==me.userId && roleOf_(me,ev)!=='admin') return;
+    var ch=String(it.choice||'');
+    if(ch==='discuss'){ updateWhere_('Roles','roleId',r.roleId,{stagePending:'discuss',stagePendingBy:me.userId}); changed++; return; }
+    if(!ch){ if(r.stagePending){ updateWhere_('Roles','roleId',r.roleId,{stagePending:'',stagePendingBy:''}); changed++; } return; }
+    if(STAGES.indexOf(ch)<0) return;
+    if(needVer || p.pendingOnly){
+      updateWhere_('Roles','roleId',r.roleId,{stagePending:ch,stagePendingBy:me.userId});
+    } else {
+      if(stageOf_(r)!==ch || r.stagePending){ applyStage_(r,ch,me.userId,head?me.userId:'','Decision list'); }
+    }
+    changed++;
+  });
+  if(changed) log_(ev,me,needVer?'Selection decisions submitted for verification':'Selection decisions applied',changed+' artist'+(changed===1?'':'s'),'',{kind:'selection'});
+  return api_eventData({token:p.token,eventId:ev});
 }
 // same person registered twice (same phone, same email, or a very similar name from the same state)
 function dupsOf_(r){ var k='dup:'+r.eventId; if(!_memo[k]){ var m={mob:{},em:{},nm:{}};
@@ -1974,13 +2012,23 @@ function prevOsoaOf_(u,ev){ if(!u||!u.userId) return ''; var k='posoa'; if(!_mem
 function slotOut_(x){ return {slotId:x.slotId,start:x.start,mins:num_(x.mins)||15,roleId:x.roleId||'',booked:!!x.roleId}; }
 function api_addSlots(p){
   var me=userByToken_(p.token); if(!canSelect_(me,p.eventId)) throw 'Only the selection team or admins can add slots.';
-  if(!/^\d{4}-\d\d-\d\d$/.test(String(p.date||''))) throw 'Please choose a date.';
+  var d0=String(p.dateFrom||p.date||''), d1=String(p.dateTo||d0);
+  if(!isValidYmd_(d0)||!isValidYmd_(d1)||d1<d0) throw 'Please choose valid start and end dates.';
+  var days=Array.isArray(p.days)&&p.days.length?p.days.map(Number):null;
   var mins=Math.max(5,Math.min(180,num_(p.mins)||15)), a=String(p.from||''), b=String(p.to||''); if(!/^\d\d:\d\d$/.test(a)||!/^\d\d:\d\d$/.test(b)) throw 'Please choose the start and end time.';
-  var t=Number(a.slice(0,2))*60+Number(a.slice(3)), end=Number(b.slice(0,2))*60+Number(b.slice(3)); if(end<=t) throw 'End time must be after the start time.';
+  var tStart=Number(a.slice(0,2))*60+Number(a.slice(3)), end=Number(b.slice(0,2))*60+Number(b.slice(3)); if(end<=tStart) throw 'End time must be after the start time.';
   var have={}, rows=[], at=now_(); readAll_('Slots').forEach(function(x){ if(x.eventId===p.eventId) have[x.start]=1; });
-  for(;t+mins<=end&&rows.length<60;t+=mins){ var st=p.date+'T'+('0'+Math.floor(t/60)).slice(-2)+':'+('0'+(t%60)).slice(-2); if(!have[st]) rows.push({slotId:uid_('sl'),eventId:p.eventId,start:st,mins:String(mins),createdBy:me.userId,createdAt:at}); }
-  if(!rows.length) throw 'These slots already exist.';
-  appendRows_('Slots',rows); ensureCalTrigger_(); log_(p.eventId,me,'Interview slots added',rows.length+' slots on '+p.date,'',{kind:'selection'});
+  var cur=new Date(d0+'T00:00:00Z'), last=new Date(d1+'T00:00:00Z');
+  for(var dC=0;cur<=last&&dC<60&&rows.length<400;dC++){
+    var wd=cur.getUTCDay(), ds=cur.toISOString().slice(0,10);
+    if(!days||days.indexOf(wd)>=0){
+      for(var t=tStart;t+mins<=end&&rows.length<400;t+=mins){ var st=ds+'T'+('0'+Math.floor(t/60)).slice(-2)+':'+('0'+(t%60)).slice(-2); if(!have[st]){ have[st]=1; rows.push({slotId:uid_('sl'),eventId:p.eventId,start:st,mins:String(mins),createdBy:me.userId,createdAt:at}); } }
+    }
+    cur.setUTCDate(cur.getUTCDate()+1);
+  }
+  if(p.slotNote!==undefined){ var m0=criteriaMeta_(find_('Events','eventId',p.eventId)); m0.slotNote=String(p.slotNote||'').trim().slice(0,300); updateWhere_('Events','eventId',p.eventId,{scoreCriteriaJSON:JSON.stringify(m0)}); }
+  if(!rows.length&&p.slotNote===undefined) throw 'No new slots to add (they may already exist or no matching days were chosen).';
+  if(rows.length){ appendRows_('Slots',rows); ensureCalTrigger_(); log_(p.eventId,me,'Interview slots added',rows.length+' slots ('+d0+(d1!==d0?' to '+d1:'')+')','',{kind:'selection'}); }
   return api_eventData({token:p.token,eventId:p.eventId});
 }
 function api_deleteSlot(p){
@@ -2213,11 +2261,11 @@ function api_calendar(p){
       var mine=t.assignedTo===me.userId||(!t.assignedTo&&!t.teamId)||(!t.assignedTo&&t.teamId&&myT.indexOf(t.teamId)>=0)||(t.teamId&&hdT.indexOf(t.teamId)>=0)||(t.assignedTo&&hdM[t.assignedTo]);
       if(!mine&&role!=='admin') return;
       auto.push({id:'t-'+t.taskId,kind:'task',title:t.title,start:day+(t.dueTime?'T'+t.dueTime:''),allDay:!t.dueTime,taskId:t.taskId,done:done,others:!mine}); }); }
-  var cs=canSelect_(me,ev);
+  var cs=canSelect_(me,ev)||isDev_(me);
   rolesOf_(ev).forEach(function(r){ if(r.role!=='artist'||!r.interviewAt) return; if(!(cs||r.userId===me.userId)) return; var u=user_(r.userId)||{};
     auto.push({id:'i-'+r.roleId,kind:'interview',title:(r.userId===me.userId?'Your interview':'Interview: '+u.fullName),start:String(r.interviewAt).slice(0,16),allDay:false,roleId:cs?r.roleId:''}); });
   var curY=Number(todayIST_().slice(0,4)), bdays=eventBirthdays_(ev,me,role);
-  bdays.forEach(function(b){ [curY,curY+1].forEach(function(yr){ var dt=yr+'-'+b.mmdd; if(isValidYmd_(dt)) auto.push({id:'bd-'+b.userId+'-'+yr,kind:'birthday',title:'🎂 '+b.name+"'s Birthday",start:dt,allDay:true,userId:b.userId,mobile:b.mobile}); }); });
+  bdays.forEach(function(b){ [curY,curY+1].forEach(function(yr){ var dt=yr+'-'+b.mmdd; if(isValidYmd_(dt)) auto.push({id:'bd-'+b.userId+'-'+yr,kind:'birthday',title:b.name+"'s Birthday",start:dt,allDay:true,userId:b.userId,mobile:b.mobile}); }); });
   return {entries:entries,auto:auto,canAdmin:role==='admin',colors:CAL_COLORS,gold:ADMIN_GOLD,me:me.userId};
 }
 function api_saveCalEntry(p){
@@ -2253,7 +2301,7 @@ function api_saveCalEntry(p){
     if(dc) dupStop_(me,'cal',dc.id,dc.ownerId,dc.createdAt,false); id=uid_('ce'); row.id=id; row.eventId=ev; row.ownerId=me.userId; row.createdAt=now_(); appendRow_('CalEntries',row); }
   if(x.remind!==undefined) setRemind_(id,me.userId,x.remind);
   if(kind!=='personal'){ log_(ev,me,isNew?'Calendar entry added':'Calendar entry updated',title);
-    if(isNew){ var who=audienceUsers_(ev,aud); who.forEach(function(u){ if(u!==me.userId) notify_(ev,u,(kind==='important'?'⚠️ Important: ':'📅 Reminder: ')+title+' — '+String(x.start).replace('T',' '),''); }); } }
+    if(isNew){ var who=audienceUsers_(ev,aud); who.forEach(function(u){ if(u!==me.userId) notify_(ev,u,(kind==='important'?'Important: ':'Reminder: ')+title+' — '+String(x.start).replace('T',' '),''); }); } }
   return api_calendar({token:p.token,eventId:ev});
 }
 function setRemind_(entryId,userId,mins){
@@ -2515,20 +2563,20 @@ function devLast_(l){ var dv=devId_(); return l.slice().sort(function(a,b){ retu
 function badgesMap_(ev){
   var m={}, add=function(id,b){ (m[id]=m[id]||[]).push(b); };
   readAll_('Users').forEach(function(u){
-    if(isDev_(u)) add(u.userId,{label:'App Developer',icon:'💻',tone:'dark',auto:true});
+    if(isDev_(u)) add(u.userId,{label:'App Developer',icon:'',tone:'dark',auto:true});
     else if(isSuper_(u)) add(u.userId,{label:'Admin',icon:'',tone:'gold',auto:true});
   });
   if(ev){
     rolesOf_(ev).forEach(function(r){ if(r.status!=='approved') return; var u=user_(r.userId); if(r.role==='admin'&&!isSuper_(u)&&!isDev_(u)) add(r.userId,{label:'Event Admin',icon:'',tone:'gold',auto:true});
-      if(r.role==='artist') add(r.userId,{label:'Artist',icon:'🎨',tone:'purple',auto:true}); });
-    var heads={}; teamsOf_(ev).forEach(function(t){ if(t.headId){ heads[t.headId]=1; add(t.headId,{label:'Project Lead · '+t.name,icon:'⭐',tone:'orange',auto:true}); } });
-    var PB={apl:{icon:'🔶',tone:'orange'},coordinator:{icon:'🗂️',tone:'blue'},senior:{icon:'🎖️',tone:'green'}};
+      if(r.role==='artist') add(r.userId,{label:'Artist',icon:'',tone:'purple',auto:true}); });
+    var heads={}; teamsOf_(ev).forEach(function(t){ if(t.headId){ heads[t.headId]=1; add(t.headId,{label:'Project Lead · '+t.name,icon:'',tone:'orange',auto:true}); } });
+    var PB={apl:{icon:'',tone:'orange'},coordinator:{icon:'',tone:'blue'},senior:{icon:'',tone:'green'}};
     var seenTm={};
     readAll_('TeamMembers').forEach(function(x){ if(x.eventId!==ev) return; var t=find_('Teams','teamId',x.teamId); if(!t) return;
       if(t.headId===x.userId || seenTm[x.teamId+'|'+x.userId]) return; seenTm[x.teamId+'|'+x.userId]=1;
-      if(PB[x.position]) add(x.userId,{label:POSITION_NAME[x.position]+' · '+t.name,icon:PB[x.position].icon,tone:PB[x.position].tone,auto:true});
-      else add(x.userId,{label:t.name,icon:'👥',tone:'green',auto:true}); });
-    rolesOf_(ev).forEach(function(r){ if(r.role==='volunteer'&&r.status==='approved'&&!m[r.userId]) add(r.userId,{label:'Volunteer',icon:'🙋',tone:'blue',auto:true}); });
+      if(PB[x.position]) add(x.userId,{label:POSITION_NAME[x.position]+' · '+t.name,icon:'',tone:PB[x.position].tone,auto:true});
+      else add(x.userId,{label:t.name,icon:'',tone:'green',auto:true}); });
+    rolesOf_(ev).forEach(function(r){ if(r.role==='volunteer'&&r.status==='approved'&&!m[r.userId]) add(r.userId,{label:'Volunteer',icon:'',tone:'blue',auto:true}); });
     var seenB={};
     readAll_('Badges').forEach(function(b){ if(b.eventId!==ev) return; var bk=b.userId+'|'+norm_(b.label); if(seenB[bk]) return; seenB[bk]=1; add(b.userId,{id:b.id,label:b.label,icon:b.icon,tone:b.tone,note:b.note,given:true}); });
   }
@@ -2541,7 +2589,7 @@ function api_giveBadge(p){
   var label=c?c.label:String(p.label||'').trim().replace(/\s+/g,' '); if(!label) throw 'Please choose or type a badge.';
   if(label.length>30) throw 'Badge name is too long (max 30 letters).';
   if(readAll_('Badges').some(function(b){return b.eventId===p.eventId&&b.userId===u.userId&&norm_(b.label)===norm_(label);})) throw u.fullName+' already has this badge.';
-  appendRow_('Badges',{id:uid_('b'),eventId:p.eventId,userId:u.userId,badgeKey:c?c.key:'custom',label:label,icon:c?c.icon:(String(p.icon||'').slice(0,4)||'🏅'),tone:c?c.tone:(p.tone||'gold'),note:String(p.note||'').trim(),givenBy:me.userId,at:now_()});
+  appendRow_('Badges',{id:uid_('b'),eventId:p.eventId,userId:u.userId,badgeKey:c?c.key:'custom',label:label,icon:'',tone:c?c.tone:(p.tone||'gold'),note:String(p.note||'').trim(),givenBy:me.userId,at:now_()});
   notify_(p.eventId,u.userId,'You received the "'+label+'" badge from '+me.fullName+'!','');
   log_(p.eventId,me,'Badge given',label+' → '+u.fullName,u.userId);
   return badgesMap_(p.eventId);
@@ -2809,24 +2857,59 @@ function api_contactDeveloper(p){
 /* ---- Super admin: people ---- */
 function api_allUsers(p){
   var me=userByToken_(p.token); needSuper_(me);
-  return readAll_('Users').filter(function(u){return !T_(u.deletedAt)&&(!isDev_(u)||isDev_(me));}).map(function(u){ var o=pubUser_(u); o.mobile=u.mobile; o.email=u.email; o.isSuper=isSuper_(u); o.isDisabled=T_(u.isDisabled); o.lastLogin=u.lastLogin; o.createdAt=u.createdAt; return o; })
-    .sort(function(a,b){return String(a.fullName).localeCompare(String(b.fullName));});
+  var evAdm={}, headU={}, hasArt={};
+  readAll_('Roles').forEach(function(r){ if(r.status==='approved'&&r.role==='admin') evAdm[r.userId]=1; if(r.role==='artist') hasArt[r.userId]=1; });
+  readAll_('Teams').forEach(function(t){ if(t.headId) headU[t.headId]=1; });
+  return readAll_('Users').filter(function(u){return !T_(u.deletedAt);}).map(function(u){
+    var o=pubUser_(u), dev=isDev_(u), sup=isSuper_(u);
+    o.mobile=u.mobile; o.email=u.email; o.isSuper=sup&&!dev; o.isDev=dev; o.self=u.userId===me.userId;
+    o.isDisabled=T_(u.isDisabled); o.lastLogin=u.lastLogin; o.createdAt=u.createdAt;
+    o.displayRole=dev?'App Developer':sup?'Admin':evAdm[u.userId]?'Event Admin':headU[u.userId]?'Project Lead':(u.accountType==='artist'||hasArt[u.userId])?'Artist':'Volunteer';
+    return o;
+  }).sort(function(a,b){return String(a.fullName).localeCompare(String(b.fullName));});
 }
+function activeNonDevAdmins_(){ return readAll_('Users').filter(function(u){return !isDev_(u)&&!T_(u.deletedAt)&&!T_(u.isDisabled)&&isSuper_(u);}); }
 function api_setSuper(p){
   var me=userByToken_(p.token); needSuper_(me);
-  var u=user_(p.userId); if(!u) throw 'Not found.';
-  if(u.userId===me.userId && !p.value) throw 'You cannot remove your own super admin access.';
+  var u=user_(p.userId); if(!u||T_(u.deletedAt)) throw 'Not found.';
+  if(isDev_(u)) throw 'The Developer account is protected.';
+  if(u.userId===me.userId && !p.value) throw 'You cannot remove your own admin access.';
+  if(!p.value && isSuper_(u) && activeNonDevAdmins_().length<=1) throw 'At least 1 Admin must remain.';
   updateWhere_('Users','userId',u.userId,{isSuper:p.value?'TRUE':'FALSE'});
-  log_('',me,p.value?'Made super admin':'Removed super admin',u.fullName,u.userId);
+  log_('',me,p.value?'Made admin':'Removed admin',u.fullName,u.userId);
   return api_allUsers({token:p.token});
 }
 function api_setDisabled(p){
   var me=userByToken_(p.token); needSuper_(me);
-  var u=user_(p.userId); if(!u) throw 'Not found.'; if(u.userId===me.userId) throw 'You cannot disable yourself.';
+  var u=user_(p.userId); if(!u||T_(u.deletedAt)) throw 'Not found.';
+  if(isDev_(u)) throw 'The Developer account is protected.';
+  if(u.userId===me.userId) throw 'You cannot disable yourself.';
+  if(p.value && isSuper_(u) && activeNonDevAdmins_().length<=1) throw 'At least 1 Admin must remain.';
   updateWhere_('Users','userId',u.userId,{isDisabled:p.value?'TRUE':'FALSE'});
   if(p.value) readAll_('Sessions').filter(function(s){return s.userId===u.userId;}).forEach(function(s){ deleteWhere_('Sessions','id',s.id); });
   log_('',me,p.value?'Account disabled':'Account enabled',u.fullName,u.userId);
   return api_allUsers({token:p.token});
+}
+function api_adminUpdateUser(p){
+  var me=userByToken_(p.token);
+  if(!isSuper_(me) && !(p.eventId && roleOf_(me,p.eventId)==='admin')) throw 'Only Admins can edit profiles.';
+  var u=user_(p.userId); if(!u||T_(u.deletedAt)) throw 'User not found.';
+  if(isDev_(u) && u.userId!==me.userId) throw 'The Developer profile can only be edited by the developer.';
+  var f=p.fields||{}, patch={}, ch=[];
+  if(f.fullName!==undefined){ var fn=String(f.fullName||'').trim(); if(!fn) throw 'Name cannot be empty.'; if(fn!==u.fullName){ patch.fullName=fn; ch.push(['Name',u.fullName,fn]); } }
+  if(f.dob!==undefined){ var db=String(f.dob||'').trim().slice(0,10); if(db&&!isValidYmd_(db)) throw 'Invalid date of birth.'; if(db!==u.dob){ patch.dob=db; ch.push(['DOB',u.dob||'',db]); } }
+  if(f.mobile!==undefined){ var mb=digits_(f.mobile); if(mb&&mb.length<10) throw 'Please enter a valid 10-digit mobile number.';
+    if(mb&&readAll_('Users').some(function(x){return x.userId!==u.userId&&!T_(x.deletedAt)&&digits_(x.mobile)===mb;})) throw 'Another account already uses that mobile number.';
+    if(mb!==u.mobile){ patch.mobile=mb; ch.push(['Mobile',u.mobile,mb]); } }
+  if(f.email!==undefined){ var em=String(f.email||'').trim(); if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw 'Please enter a valid email.';
+    if(em&&readAll_('Users').some(function(x){return x.userId!==u.userId&&!T_(x.deletedAt)&&String(x.email||'').trim().toLowerCase()===em.toLowerCase();})) throw 'Another account already uses that email.';
+    if(em!==u.email){ patch.email=em; ch.push(['Email',u.email,em]); } }
+  ['state','city','bio','instagram','bloodGroup','tshirt','skills','address','emName','emRelation','emMobile'].forEach(function(k){
+    if(f[k]!==undefined){ var v=k==='emMobile'?digits_(f[k]):String(f[k]||'').trim(); if(v!==String(u[k]||'')) patch[k]=v; }
+  });
+  if(f.showBirthday!==undefined) patch.showBirthday=f.showBirthday?'TRUE':'FALSE';
+  if(Object.keys(patch).length){ updateWhere_('Users','userId',u.userId,patch); log_(p.eventId||'',me,'Edited user profile',u.fullName,u.userId,{kind:'team',ch:ch}); }
+  return {profile:api_profile({token:p.token,eventId:p.eventId||'',userId:u.userId}),users:isSuper_(me)?api_allUsers({token:p.token}):null};
 }
 
 /* ---- Readable Google Doc report (admin) ---- */
@@ -2893,8 +2976,45 @@ function dailyBackup(){
 /* ============================================================
  *  v2.11.5: DATA HEALTH CHECK + DEDUPE + DEPARTMENT PAGES
  * ========================================================== */
+function mergeDuplicateUsers_(){
+  var users=readAll_('Users').filter(function(u){return !T_(u.deletedAt);});
+  var byUn={}, byMob={}, byEm={}, parent={}, findP=function(i){while(parent[i]!==i)i=parent[i];return i;};
+  var union=function(a,b){a=findP(a);b=findP(b);if(a!==b)parent[b]=a;};
+  users.forEach(function(u){parent[u.userId]=u.userId;});
+  users.forEach(function(u){
+    var un=String(u.username||'').trim().toLowerCase(), mb=digits_(u.mobile), em=String(u.email||'').trim().toLowerCase();
+    if(un){if(byUn[un])union(byUn[un],u.userId);else byUn[un]=u.userId;}
+    if(mb.length===10){if(byMob[mb])union(byMob[mb],u.userId);else byMob[mb]=u.userId;}
+    if(em){if(byEm[em])union(byEm[em],u.userId);else byEm[em]=u.userId;}
+  });
+  var groups={}; users.forEach(function(u){var r=findP(u.userId);(groups[r]=groups[r]||[]).push(u);});
+  var refs=[['Roles','userId'],['TeamMembers','userId'],['Teams','headId'],['Tasks','assignedTo'],['Tasks','createdBy'],['TaskUpdates','userId'],['Badges','userId'],
+    ['Expenses','requestedBy'],['Expenses','approvedBy'],['Expenses','paidByUser'],['Income','createdBy'],['CalEntries','ownerId'],['Notifications','userId'],
+    ['SectionAccess','userId'],['AccessRequests','userId'],['ProfileAccess','ownerId'],['ProfileAccess','requesterId'],['Ratings','userId'],['Scores','userId'],
+    ['Portfolio','userId'],['MatLoans','userId'],['MatIssues','reportedBy'],['ContactLog','userId'],['EventMedia','addedBy'],['Activity','actorId']];
+  var merged=0;
+  Object.keys(groups).forEach(function(k){
+    var g=groups[k]; if(g.length<2) return;
+    g.sort(function(a,b){return (isDev_(b)-isDev_(a))||(isSuper_(b)-isSuper_(a))||(T_(a.isDisabled)-T_(b.isDisabled))||String(a.createdAt||'z').localeCompare(String(b.createdAt||'z'));});
+    var keep=g[0], patch={};
+    g.slice(1).forEach(function(dup){
+      ['fullName','mobile','email','photoId','dob','state','city','bio','instagram','bloodGroup','tshirt','skills','address','emName','emRelation','emMobile','aadhaarNumber','aadhaarFileId'].forEach(function(f){
+        if(!keep[f] && !patch[f] && dup[f]) patch[f]=dup[f];
+      });
+      refs.forEach(function(rf){
+        var sh=rf[0], col=rf[1], obj={}; obj[col]=keep.userId;
+        updateRowsWhere_(sh,function(row){return row[col]===dup.userId;},obj);
+      });
+      deleteRowsWhere_('Sessions',function(s){return s.userId===dup.userId;});
+      deleteWhere_('Users','userId',dup.userId);
+      merged++;
+    });
+    if(Object.keys(patch).length) updateWhere_('Users','userId',keep.userId,patch);
+  });
+  return merged;
+}
 function dedupeAll_(evFilter){
-  var fixed=0, tms=readAll_('Teams'), headMap={};
+  var fixed=mergeDuplicateUsers_(), tms=readAll_('Teams'), headMap={};
   tms.forEach(function(t){ if(!evFilter||t.eventId===evFilter) headMap[t.teamId]=t.headId||''; });
   var seenTm={}, rmTm={};
   readAll_('TeamMembers').forEach(function(m){
@@ -2962,12 +3082,13 @@ function scanHealth_(ev){
     if(seenB[k]) issues.push({kind:'duplicate',fix:true,text:u.fullName+' has duplicate "'+b.label+'" badge.'});
     seenB[k]=1;
   });
-  // 5. Duplicate active users (email / phone)
-  var seenEm={}, seenMob={};
+  // 5. Duplicate active users (username / email / phone)
+  var seenUn={}, seenEm={}, seenMob={};
   readAll_('Users').filter(function(u){return !T_(u.deletedAt)&&!T_(u.isDisabled);}).forEach(function(u){
-    var em=String(u.email||'').trim().toLowerCase(), mb=digits_(u.mobile);
-    if(em){ if(seenEm[em]) issues.push({kind:'duplicate',fix:false,text:'Duplicate email '+em+': '+seenEm[em]+' & '+u.fullName}); else seenEm[em]=u.fullName; }
-    if(mb.length===10){ if(seenMob[mb]) issues.push({kind:'duplicate',fix:false,text:'Duplicate mobile '+mb+': '+seenMob[mb]+' & '+u.fullName}); else seenMob[mb]=u.fullName; }
+    var un=String(u.username||'').trim().toLowerCase(), em=String(u.email||'').trim().toLowerCase(), mb=digits_(u.mobile);
+    if(un){ if(seenUn[un]) issues.push({kind:'duplicate',fix:true,text:'Duplicate username @'+un+': '+seenUn[un]+' & '+u.fullName+' (will merge)'}); else seenUn[un]=u.fullName; }
+    if(em){ if(seenEm[em]) issues.push({kind:'duplicate',fix:true,text:'Duplicate email '+em+': '+seenEm[em]+' & '+u.fullName+' (will merge)'}); else seenEm[em]=u.fullName; }
+    if(mb.length===10){ if(seenMob[mb]) issues.push({kind:'duplicate',fix:true,text:'Duplicate mobile '+mb+': '+seenMob[mb]+' & '+u.fullName+' (will merge)'}); else seenMob[mb]=u.fullName; }
   });
   // 6. Broken tasks / duplicate tasks
   var seenT={};
