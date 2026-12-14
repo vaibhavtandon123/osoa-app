@@ -57,7 +57,7 @@ html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 Inter,-ap
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 a{color:var(--acc)}
 .wrap{max-width:1200px;margin:0 auto;padding:0 16px}
-.top{position:sticky;top:var(--safe-t);z-index:28;background:var(--bg);border-bottom:1px solid var(--line);-webkit-transform:translateZ(0);transform:translateZ(0)}
+.top{position:sticky;top:0;padding-top:var(--safe-t);z-index:28;background:var(--bg);border-bottom:1px solid var(--line);-webkit-transform:translateZ(0);transform:translateZ(0)}
 .topin{display:flex;align-items:center;gap:10px;min-height:60px}
 @media(max-width:440px){.topin{gap:6px;padding:0 10px}.top .ib,.top .logo,.top .av{width:34px;height:34px}.top .ib svg{width:17px;height:17px}}
 .logo{width:38px;height:38px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:10.5px;letter-spacing:.3px;flex:none;overflow:hidden}
@@ -377,7 +377,7 @@ body.side .netpill{left:calc(50% + 118px)}
 .updbar{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);z-index:95;background:var(--txt);color:var(--bg);border-radius:14px;padding:8px 8px 8px 14px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:92vw}
 @media(min-width:900px){.updbar{bottom:24px}}
 .cfopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.cfo{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px}.cfo span{font-weight:600;word-break:break-word}.cfo.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card))}
-.boot .bt{height:60px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 16px;padding-top:var(--safe-t)}
+.boot .bt{min-height:60px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 16px;padding-top:var(--safe-t)}
 .boot .bt i{display:block}.boot .bc{max-width:1200px;margin:18px auto;padding:0 16px}
 [data-tf].fail{opacity:.35}
 
@@ -711,7 +711,7 @@ var VERSIONS=[
   {v:'1.1.0',d:'15 Nov 2026 · 9:16 PM',s:'Teams, Team Map, Budget, desktop layout',p:['Introduced teams with department heads','Added the Team Map and team-level tasks','Added event budgets and expense tracking','Introduced a desktop layout with sidebar navigation']},
   {v:'1.0.0',d:'15 Nov 2026 · 8:02 PM',s:'First version',p:['Launched event selection and the public guest page','Added login and artist registration','Introduced the admin dashboard and volunteer check-in','Added tasks, announcements and the event schedule']}
 ];
-var APPV=VERSIONS[0].v;
+var APPV=VERSIONS[0].v,APPB=4;
 var S={settings:(function(){try{return JSON.parse(localStorage.getItem('osoa-settings')||'null');}catch(x){return null;}})(),token:localStorage.getItem('osoa-token')||'',me:null,programs:[],events:[],cats:[],filter:'all',ev:null,data:null,pub:null,tab:'',sub:{}};
 var $=function(id){return document.getElementById(id);};
 function jsq(s){return esc(String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/[\r\n\u2028\u2029]/g,' ').replace(/</g,'\\x3c'));}
@@ -866,7 +866,7 @@ function refreshCurrent(silent){flushQueue();var p=[],pg=parts()[0];
   else if(S.token&&(pg===''||pg==='browse'))p.push(loadInit().then(function(){if($('main')&&!S.ev)drawHome();}));
   else if(S.token&&S.ev&&!S.data)p.push(Promise.resolve(openEvent(S.ev)));
   else if(S.token){route();}
-  if(typeof CAL!=='undefined'&&S.ev&&CAL.ev===S.ev)p.push(calFetch(true));
+  if(typeof CAL!=='undefined'&&S.ev&&CAL.ev===S.ev){var cf=calFetch(true);if(CAL.showing==='cal')p.push(cf);else cf.catch(function(){});}
   return Promise.all(p).then(function(){S.refreshFail=0;syncUI();if(!silent)toast('Updated');},function(e){S.refreshFail=Date.now();syncUI();if(!silent)toast(e&&e.net?'Offline — showing saved data':errMsg(e),1);});}
 function refreshBtn(b){var i=b&&b.querySelector?b.querySelector('svg'):null;if(i)i.classList.add('spin1');else if(b&&b.tagName==='BUTTON')busy(b,1);checkUpdate(true);refreshCurrent(false).then(function(){if(i)i.classList.remove('spin1');else if(b&&b.tagName==='BUTTON')busy(b,0);});}
 (function(){var x0=0,y0=0,axis=0,mode='',topA=null,botA=null,dyTop=0,on=false,run=false,ind=null,rstT=0;
@@ -881,7 +881,7 @@ function refreshBtn(b){var i=b&&b.querySelector?b.querySelector('svg'):null;if(i
   var reset=function(snap){var m=mn();hidePtr();clearTimeout(rstT);if(m){m.style.transition=snap===false?'none':'transform .44s cubic-bezier(.22,1.28,.36,1)';m.style.transform='';if(snap!==false)rstT=setTimeout(function(){if(!run&&mn())mn().style.transition='';},460);}};
   document.addEventListener('touchstart',function(e){on=false;axis=0;mode='';dyTop=0;topA=null;botA=null;
     if(run||!S.token||$('sheetbg')||$('alertbg')||document.querySelector('.viewer')||e.touches.length>1)return;
-    var tg=e.target;if(tg&&tg.closest&&tg.closest('.rail,#sheetbg,#alertbg,.viewer'))return;
+    var tg=e.target;if(tg&&tg.closest&&tg.closest('.tabs,.top,#sheetbg,#alertbg,.viewer'))return;
     clearTimeout(rstT);x0=e.touches[0].clientX;y0=e.touches[0].clientY;
     if(atTop())topA=y0;if(atBot())botA=y0;on=true;},{passive:true});
   document.addEventListener('touchmove',function(e){if(!on||e.touches.length>1)return;
@@ -910,7 +910,7 @@ function refreshBtn(b){var i=b&&b.querySelector?b.querySelector('svg'):null;if(i
     if(had==='top'&&d>110){run=true;var i=el(),m=mn();i.style.transition='';i.classList.add('go');i.style.opacity=1;i.style.transform='translate(-50%,9px)';
       if(m){m.style.transition='transform .22s cubic-bezier(.22,1.2,.36,1)';m.style.transform='translateY(56px)';}fb('tap');
       var done=false,fin=function(ok){if(done)return;done=true;run=false;reset(true);if(ok)toast('Updated');};
-      setTimeout(function(){fin(false);},10000);checkUpdate(true);refreshCurrent(true).then(function(){fin(true);},function(){fin(false);});
+      setTimeout(function(){fin(false);},4500);checkUpdate(true);refreshCurrent(true).then(function(){fin(true);},function(){fin(false);});
     }else if(had)reset(true);});})();
 var _hidAt=0;
 document.addEventListener('visibilitychange',function(){if(document.hidden){_hidAt=Date.now();return;}onFg();});
@@ -923,13 +923,14 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventLi
 function reloadFresh(){var runReload=function(){location.reload();};
   if(window.caches&&caches.keys){caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf('osoa-app-')===0;}).map(function(k){return caches.delete(k);}));}).then(runReload,runReload);}else runReload();}
 function checkUpdate(manual){if(!navigator.onLine)return;fetch('/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
-  if(!v||!v.v||v.v===APPV){if(manual&&swReg)swReg.update().catch(function(){});return;}
+  var key=v&&v.v?(v.v+(v.b?'.'+v.b:'')):'',cur=APPV+(APPB?'.'+APPB:'');
+  if(!v||!v.v||key===cur){if(manual&&swReg)swReg.update().catch(function(){});return;}
   if(swReg)swReg.update().catch(function(){});
-  var tried=!manual&&sessionStorage.getItem('osoa-upd')===v.v,safe=!$('sheetbg')&&!qGet('q').length;
-  if(safe&&!tried){sessionStorage.setItem('osoa-upd',v.v);reloadFresh();return;}
-  if(!$('updbar')){var d=document.createElement('div');d.id='updbar';d.className='updbar';d.innerHTML='<span>New version '+esc(v.v)+' is ready</span><button class="btn sm p" onclick="sessionStorage.setItem(\'osoa-upd\',\''+esc(v.v)+'\');reloadFresh()">Update</button>';document.body.appendChild(d);}
+  var tried=!manual&&sessionStorage.getItem('osoa-upd')===key,safe=!$('sheetbg')&&!qGet('q').length;
+  if(safe&&!tried){sessionStorage.setItem('osoa-upd',key);reloadFresh();return;}
+  if(!$('updbar')){var d=document.createElement('div');d.id='updbar';d.className='updbar';d.innerHTML='<span>Update ready (V'+esc(v.v)+')</span><button class="btn sm p" onclick="sessionStorage.setItem(\'osoa-upd\',\''+esc(key)+'\');reloadFresh()">Refresh</button>';document.body.appendChild(d);}
 }).catch(function(){});}
-setTimeout(function(){checkUpdate();},6000);setInterval(function(){if(!document.hidden)checkUpdate();},30*60000);
+setTimeout(function(){checkUpdate();},1500);setInterval(function(){if(!document.hidden)checkUpdate();},30*60000);
 
 /* ---- device name, logged-in devices ---- */
 function deviceName(){var u=navigator.userAgent||'',ipad=/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
@@ -1265,8 +1266,9 @@ function drawGuestShell(){refreshShell();document.body.classList.remove('side');
 
 function badgeCount(d){var lead=d.role==='admin'||(d.myHeadTeams||[]).length,pa=(d.profileAccessRequests||[]).length;return (lead?(d.joinRequests||[]).length+(d.accessRequests||[]).length:0)+pa+(d.selection&&d.selection.canVerify?(d.artists||[]).filter(function(a){return a.stagePending;}).length:0);}
 function finBadge(d){return d.finance?d.finance.expenses.filter(function(x){return x.status==='requested'&&(!x.needsAdmin||d.role==='admin');}).length:0;}
-function deptTabFor(t){if(!t)return '';if(t.deptType==='selection')return 'selection';if(t.deptType==='finance')return 'finance';if(t.deptType==='materials')return 'materials';return 'dept:'+t.teamId;}
-function deptIcon(t){return {selection:'star',finance:'wallet',materials:'palette',sponsor:'gift',logistics:'box',social:'ig',media:'eye'}[t&&t.deptType]||'users';}
+function deptKind(t){if(!t)return '';if(t.deptType&&t.deptType!=='general')return t.deptType;var n=String(t.name||'');if(/select/i.test(n))return 'selection';if(/finance|account|budget/i.test(n))return 'finance';if(/material|stationer|stationar/i.test(n))return 'materials';if(/sponsor/i.test(n))return 'sponsor';if(/logistic|travel|stay|venue|transport/i.test(n))return 'logistics';if(/social/i.test(n))return 'social';if(/media|photo|video|docum/i.test(n))return 'media';return 'general';}
+function deptTabFor(t){var k=deptKind(t);if(k==='selection')return 'selection';if(k==='finance')return 'finance';if(k==='materials')return 'materials';return t?'dept:'+t.teamId:'';}
+function deptIcon(t){var k=deptKind(t);return {selection:'star',finance:'wallet',materials:'palette',sponsor:'gift',logistics:'box',social:'ig',media:'eye'}[k]||'users';}
 function tabsFor(d){var role=d.role,heads=(d.myHeadTeams||[]).length,t=[];
   if(role==='admin'){
     t=[['dash','chart','Dashboard','m'],['selection','star','Selection','m'],['artists','check','Check-in','d'],['tasks','list','Tasks','d'],['finance','wallet','Finance','m',finBadge(d)],['teams','sitemap','Teams','m'],['requests','inbox','Requests','d',badgeCount(d)]];
@@ -1274,7 +1276,7 @@ function tabsFor(d){var role=d.role,heads=(d.myHeadTeams||[]).length,t=[];
     t.push(['activity','activity','Activity','d'],['more','more','More','m',badgeCount(d)]);
   }
   else if(role==='volunteer'){
-    var mt=myTeams(),own=mt[0],ownTab=own?deptTabFor(own):'artists',ownLbl=own?(own.deptType==='materials'?'Materials':own.name.split(' ')[0].slice(0,11)):'Check-in',ownIc=own?deptIcon(own):'check';
+    var mt=myTeams(),own=mt[0],ownTab=own?deptTabFor(own):'artists',ownLbl=own?(deptKind(own)==='materials'?'Materials':own.name.split(' ')[0].slice(0,11)):'Check-in',ownIc=own?deptIcon(own):'check';
     t=[['home','home','Dashboard','m']];
     t.push([ownTab,ownIc,ownLbl,'m']);
     if(d.selection&&ownTab!=='selection')t.push(['selection','star','Selection','d']);
@@ -1294,10 +1296,13 @@ function deptNavHtml(d){var teams=d.teams||[];if(!teams.length||d.role==='artist
   var mine=myTeams(),mids={};mine.forEach(function(x){mids[x.teamId]=1;});
   var ord=mine.concat(teams.filter(function(x){return !mids[x.teamId];}));
   return '<div class="side-sec only-desk">Departments</div>'+ord.map(function(x){var tid=deptTabFor(x);
-    return '<button class="tab desk'+(S.tab===tid?' on':'')+'" onclick="setTab(\''+esc(tid)+'\')" title="'+esc(x.name)+'">'+ic(deptIcon(x))+esc(deptShort(x.name))+(mids[x.teamId]?'<span class="dot" style="background:var(--acc);width:8px;height:8px;min-width:0;padding:0" title="Your team"></span>':'')+'</button>';}).join('');}
+    var bd=tid==='finance'?finBadge(d):(tid==='selection'&&d.selection&&d.selection.canVerify?(d.artists||[]).filter(function(a){return a.stagePending;}).length:0);
+    return '<button class="tab desk'+(S.tab===tid?' on':'')+'" onclick="setTab(\''+esc(tid)+'\')" title="'+esc(x.name)+'">'+ic(deptIcon(x))+esc(deptShort(x.name))+
+      (bd?'<span class="dot">'+bd+'</span>':(mids[x.teamId]?'<span class="dot" style="background:var(--acc);width:8px;height:8px;min-width:0;padding:0" title="Your team"></span>':''))+'</button>';}).join('');}
 function backBarHtml(){return '';}
+function clearPtrTransform(){var m=$('main');if(m){m.style.transition='';m.style.transform='';}}
 function goBack(fromPop){if(!$('tabs')||!S._nav||!S._nav.length)return;var prev=S._nav.pop();
-  S.tab=prev.tab;S.sub=prev.sub||{};S._dept=prev.dept||null;
+  S.tab=prev.tab;S.sub=prev.sub||{};S._dept=prev.dept||null;clearPtrTransform();
   if(!fromPop&&history.state&&history.state.tab){_skipPop=true;history.back();}
   drawEvent();setTimeout(function(){window.scrollTo(0,prev.scroll||0);},0);}
 function drawEvent(){if(!$('tabs'))return;var d=S.data,t=tabsFor(d);
@@ -1309,11 +1314,14 @@ function drawEvent(){if(!$('tabs'))return;var d=S.data,t=tabsFor(d);
   if(!S.tab||all.indexOf(S.tab)<0)S.tab=t[0][0];
   try{sessionStorage.setItem('osoa-tab:'+S.ev,S.tab);}catch(x){}
   refreshShell();
+  var deptTabs={};if(d.role!=='artist')(d.teams||[]).forEach(function(x){deptTabs[deptTabFor(x)]=1;});
   var mTabs=t.filter(function(x){return x[3]==='m'&&x[0]!=='more';}).map(function(x){return x[0];});
   var dTabs=t.filter(function(x){return x[0]!=='more';}).map(function(x){return x[0];}).concat((d.teams||[]).map(deptTabFor));
   var mMoreOn=S.tab==='more'||mTabs.indexOf(S.tab)<0, dMoreOn=S.tab==='more'||dTabs.indexOf(S.tab)<0;
   $('tabs').innerHTML='<div class="tabs">'+sideHeadHtml()+'<div class="in">'+t.map(function(x){
-    var cls=x[3]==='d'?' desk':(x[0]==='more'?' phone':'');
+    var hideDesk=(x[0]==='selection'||x[0]==='finance'||x[0]==='materials')&&!!deptTabs[x[0]];
+    if(hideDesk&&x[3]==='d')return '';
+    var cls=hideDesk?' phone':(x[3]==='d'?' desk':(x[0]==='more'?' phone':''));
     var on=x[0]==='more'?mMoreOn:(S.tab===x[0]);
     return '<button class="tab'+cls+(on?' on':'')+'" onclick="setTab(\''+esc(x[0])+'\')">'+ic(x[1])+esc(x[2])+(x[4]?'<span class="dot">'+x[4]+'</span>':'')+'</button>';}).join('')+
     deptNavHtml(d)+
@@ -1329,7 +1337,7 @@ function setTab(t){if(S.data&&S.data.role){
     if(isMainTab(S.data,t)){S._nav=[];}
     else if(S.tab&&S.tab!==t){S._nav=S._nav||[];S._nav.push({tab:S.tab,sub:Object.assign({},S.sub),dept:S._dept,scroll:window.scrollY||0});if(S._nav.length>25)S._nav.shift();try{history.pushState({tab:t},'');}catch(x){}}
   }
-  S.tab=t;drawEvent();window.scrollTo(0,0);}
+  S.tab=t;clearPtrTransform();drawEvent();window.scrollTo(0,0);}
 
 /* ---- access timers ---- */
 function grantBar(){var g=(S.data&&S.data.grants)||[];if(!g.length)return '';
@@ -1460,24 +1468,47 @@ function drawVHome(){var d=S.data,e=d.event,mt=myTeams(),mine=(d.tasks||[]).filt
   $('main').innerHTML='<div class="dgrid"><div class="dmain">'+main+'</div><aside>'+aside+'</aside></div>';}
 
 /* ---- ARTISTS / CHECK-IN (needs 'artists' access) ---- */
+function fmtHm(t){if(!t)return '';var x=new Date(t);return isNaN(x)?'':x.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}).replace(/\s?([ap])\.?m\.?/i,function(_,a){return ' '+a.toUpperCase()+'M';});}
+function chkActionHtml(a){if(a.status!=='approved')return statusBadge(a.status);
+  if(a.checkedOut)return '<span class="bdg t-blue">Checked out'+(a.checkedOutAt?' · '+esc(fmtHm(a.checkedOutAt)):'')+'</span>';
+  if(a.checkedIn)return '<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="bdg t-green">In'+(a.checkedInAt?' · '+esc(fmtHm(a.checkedInAt)):'')+'</span><button class="btn sm" onclick="event.stopPropagation();checkInAction(\''+a.roleId+'\',\'out\',this)">Check out</button></div>';
+  return '<button class="btn sm p" onclick="event.stopPropagation();checkInAction(\''+a.roleId+'\',\'in\',this)">Check in</button>';}
 function drawArtists(){var d=S.data;if(!d.sections.artists){$('main').innerHTML=lockedPage('artists');return;}
-  var admin=d.role==='admin',f=S.sub.af||(admin?'pending':'approved'),all=d.artists||[];
-  var cnt=function(s){return all.filter(function(a){return s==='all'||a.status===s||(s==='in'&&a.checkedIn);}).length;};
-  var tabs=admin?[['all','All'],['pending','Pending'],['approved','Approved'],['in','Checked in'],['rejected','Rejected']]:[['approved','Approved'],['in','Checked in']];
-  $('main').innerHTML='<div class="row"><h1 class="grow">Check-in</h1><span class="mut">'+cnt('in')+' / '+cnt('approved')+' checked in</span></div>'+
+  var admin=d.role==='admin',f=S.sub.af||'approved',all=d.artists||[];
+  var cnt=function(s){return all.filter(function(a){
+    if(s==='all')return true;
+    if(s==='approved')return a.status==='approved';
+    if(s==='in')return a.status==='approved'&&a.checkedIn&&!a.checkedOut;
+    if(s==='out')return a.status==='approved'&&a.checkedOut;
+    return a.status===s;}).length;};
+  var tabs=admin?[['all','All'],['approved','Selected'],['in','Checked in'],['out','Checked out'],['pending','Pending']]:[['all','All'],['approved','Selected'],['in','Checked in'],['out','Checked out']];
+  $('main').innerHTML='<div class="row"><h1 class="grow">Check-in</h1><span class="mut">'+cnt('in')+' in · '+cnt('out')+' out · '+cnt('approved')+' selected</span></div>'+
   '<div class="seg chkseg" style="margin:8px 0 10px">'+tabs.map(function(x){return '<button class="'+(f===x[0]?'on':'')+'" onclick="S.sub.af=\''+x[0]+'\';drawEvent()">'+x[1]+' '+cnt(x[0])+'</button>';}).join('')+'</div>'+
   '<input id="aq" placeholder="Search name, state, category, mobile" oninput="drawArtistList()" value="'+esc(S.sub.aq||'')+'"><div id="alist" style="margin-top:10px"></div>';drawArtistList();}
-function drawArtistList(){var d=S.data,admin=d.role==='admin',f=S.sub.af||(admin?'pending':'approved'),q=($('aq').value||'').toLowerCase();S.sub.aq=$('aq').value;
-  var l=(d.artists||[]).filter(function(a){return (f==='all'||a.status===f||(f==='in'&&a.checkedIn))&&(!q||[a.name,a.state,a.city,a.category,a.username,a.mobile].join(' ').toLowerCase().indexOf(q)>=0);});
+function drawArtistList(){var d=S.data,f=S.sub.af||'approved',q=($('aq').value||'').toLowerCase();S.sub.aq=$('aq').value;
+  var l=(d.artists||[]).filter(function(a){
+    var ok=f==='all'||(f==='approved'?a.status==='approved':(f==='in'?a.status==='approved'&&a.checkedIn&&!a.checkedOut:(f==='out'?a.status==='approved'&&a.checkedOut:a.status===f)));
+    return ok&&(!q||[a.name,a.state,a.city,a.category,a.username,a.mobile].join(' ').toLowerCase().indexOf(q)>=0);});
   if(!l.length){$('alist').innerHTML='<div class="empty">'+ic('palette')+'<p>No artists here.</p></div>';return;}
-  if(window.innerWidth>=900){$('alist').innerHTML='<div class="card" style="padding:0;overflow:auto"><table class="tbl"><tr><th></th><th>Name</th><th>State / City</th><th>Category</th><th>Artwork</th><th>Status</th><th>Check-in</th></tr>'+l.map(function(a){
-    return '<tr class="click" onclick="artistDetail(\''+a.roleId+'\')"><td style="width:50px">'+avatar(a)+'</td><td><b>'+esc(a.name)+'</b>'+bdgs(a.userId,2)+'<div class="mut">@'+esc(a.username)+'</div></td><td>'+esc([a.state,a.city].filter(Boolean).join(' / '))+'</td><td>'+esc(a.category||'')+'</td><td>'+(a.artworks[0]?'<img loading="lazy" src="'+img(a.artworks[0])+'" style="width:44px;height:44px;border-radius:8px;object-fit:cover">':'')+'</td><td>'+statusBadge(a.status)+'</td><td onclick="event.stopPropagation()">'+(a.status==='approved'?'<button class="chk '+(a.checkedIn?'on':'')+'" onclick="toggleCheck(\''+a.roleId+'\',this)">'+ic('check')+'</button>':'')+'</td></tr>';}).join('')+'</table></div>';return;}
-  $('alist').innerHTML='<div class="card" style="padding:2px 14px">'+l.map(function(a){return '<div class="li" onclick="artistDetail(\''+a.roleId+'\')" style="cursor:pointer">'+avatar(a)+'<div class="grow"><b>'+esc(a.name)+'</b><span class="mut">'+esc(a.state||'')+(a.category?' · '+esc(a.category):'')+'</span></div>'+(a.status!=='approved'?statusBadge(a.status):'<button class="chk '+(a.checkedIn?'on':'')+'" onclick="event.stopPropagation();toggleCheck(\''+a.roleId+'\',this)">'+ic('check')+'</button>')+'</div>';}).join('')+'</div>';}
+  if(window.innerWidth>=900){$('alist').innerHTML='<div class="card" style="padding:0;overflow:auto"><table class="tbl"><tr><th></th><th>Name</th><th>State / City</th><th>Category</th><th>Artwork</th><th>Status</th><th>Check-in / Out</th></tr>'+l.map(function(a){
+    return '<tr class="click" onclick="artistDetail(\''+a.roleId+'\')"><td style="width:50px">'+avatar(a)+'</td><td><b>'+esc(a.name)+'</b>'+bdgs(a.userId,2)+'<div class="mut">@'+esc(a.username)+'</div></td><td>'+esc([a.state,a.city].filter(Boolean).join(' / '))+'</td><td>'+esc(a.category||'')+'</td><td>'+(a.artworks[0]?'<img loading="lazy" src="'+img(a.artworks[0])+'" style="width:44px;height:44px;border-radius:8px;object-fit:cover">':'')+'</td><td>'+statusBadge(a.status)+'</td><td onclick="event.stopPropagation()">'+chkActionHtml(a)+'</td></tr>';}).join('')+'</table></div>';return;}
+  $('alist').innerHTML='<div class="card" style="padding:2px 14px">'+l.map(function(a){return '<div class="li" onclick="artistDetail(\''+a.roleId+'\')" style="cursor:pointer">'+avatar(a)+'<div class="grow"><b>'+esc(a.name)+'</b><span class="mut">'+esc(a.state||'')+(a.category?' · '+esc(a.category):'')+(a.checkedInAt?' · In '+esc(fmtHm(a.checkedInAt)):'')+(a.checkedOutAt?' · Out '+esc(fmtHm(a.checkedOutAt)):'')+'</span></div>'+chkActionHtml(a)+'</div>';}).join('')+'</div>';}
 window.addEventListener('resize',function(){clearTimeout(window._rz);window._rz=setTimeout(function(){if(S.tab==='artists'&&$('alist'))drawArtistList();},250);});
 var _chkBusy={};
-function toggleCheck(id,b){if(_chkBusy[id])return;var a=S.data.artists.filter(function(x){return x.roleId===id;})[0];if(!a)return;_chkBusy[id]=1;var v=!a.checkedIn;a.checkedIn=v;if(b&&b.classList)b.classList.toggle('on',v);
-  M('api_checkIn',{roleId:id,value:v},{label:(v?'Check-in: ':'Check-in undone: ')+a.name}).then(function(r){delete _chkBusy[id];if(!r||!r.queued)toast(v?a.name+' checked in':'Check-in undone');cacheSet('ev:'+S.ev,S.data);
-    var mi=(a.materials&&a.materials.items)||[];if(v&&S.data.canMat&&mi.some(function(x){return x.status!=='given';}))sheet('Material kit · '+a.name,'<p class="sub" style="margin-top:0">'+esc(a.name)+' has a material list:</p><div class="mlist">'+mi.map(function(x){return '<div class="row"><span class="grow">'+esc(x.name)+' <span class="mut">× '+esc(x.qty)+' '+esc(x.unit||'')+'</span></span>'+matStPill(x.status)+'</div>';}).join('')+'</div><div class="btns" style="margin-top:14px"><button class="btn" onclick="closeSheet()">Later</button><button class="btn p" onclick="matKit(\''+id+'\',\'given\',this,1)">✓ Give the kit now</button></div>');}).catch(function(e){delete _chkBusy[id];a.checkedIn=!v;if(b&&b.classList)b.classList.toggle('on',!v);toast(errMsg(e),1);});}
+function toggleCheck(id,b){var a=S.data.artists.filter(function(x){return x.roleId===id;})[0];if(!a)return;
+  var act=!a.checkedIn?'in':(!a.checkedOut?'out':'undo');checkInAction(id,act,b);}
+function checkInAction(id,act,b){if(_chkBusy[id])return;var a=S.data.artists.filter(function(x){return x.roleId===id;})[0];if(!a)return;_chkBusy[id]=1;
+  var prev={in:a.checkedIn,inAt:a.checkedInAt,out:a.checkedOut,outAt:a.checkedOutAt},nw=new Date().toISOString();
+  if(act==='in'){a.checkedIn=true;a.checkedInAt=nw;a.checkedOut=false;a.checkedOutAt='';}
+  else if(act==='out'){a.checkedIn=true;a.checkedInAt=a.checkedInAt||nw;a.checkedOut=true;a.checkedOutAt=nw;}
+  else{a.checkedIn=false;a.checkedInAt='';a.checkedOut=false;a.checkedOutAt='';}
+  if(S.tab==='artists'&&$('alist'))drawEvent();
+  var lbl=(act==='in'?'Check-in: ':(act==='out'?'Check-out: ':'Check-in undone: '))+a.name;
+  M('api_checkIn',{roleId:id,action:act,value:act==='in'},{label:lbl}).then(function(r){delete _chkBusy[id];
+    if(!r||!r.queued)toast(act==='in'?a.name+' checked in':(act==='out'?a.name+' checked out':'Check-in undone'));
+    cacheSet('ev:'+S.ev,S.data);if(S.tab==='artists'&&$('alist'))drawEvent();
+    var mi=(a.materials&&a.materials.items)||[];if(act==='in'&&S.data.canMat&&mi.some(function(x){return x.status!=='given';}))sheet('Material kit · '+a.name,'<p class="sub" style="margin-top:0">'+esc(a.name)+' has a material list:</p><div class="mlist">'+mi.map(function(x){return '<div class="row"><span class="grow">'+esc(x.name)+' <span class="mut">× '+esc(x.qty)+' '+esc(x.unit||'')+'</span></span>'+matStPill(x.status)+'</div>';}).join('')+'</div><div class="btns" style="margin-top:14px"><button class="btn" onclick="closeSheet()">Later</button><button class="btn p" onclick="matKit(\''+id+'\',\'given\',this,1)">✓ Give the kit now</button></div>');
+  }).catch(function(e){delete _chkBusy[id];a.checkedIn=prev.in;a.checkedInAt=prev.inAt;a.checkedOut=prev.out;a.checkedOutAt=prev.outAt;if(S.tab==='artists'&&$('alist'))drawEvent();toast(errMsg(e),1);});}
 function artistDetail(id){var a=S.data.artists.filter(function(x){return x.roleId===id;})[0],admin=S.data.role==='admin',e=S.data.event;
   var h='<div class="row" style="margin-bottom:10px">'+avatar(a,'lg')+'<div class="grow"><b style="font-size:17px">'+esc(a.name)+'</b><div class="mut">@'+esc(a.username)+' · '+esc([a.city,a.state].filter(Boolean).join(', '))+'</div><div style="margin-top:4px">'+statusBadge(a.status)+' '+(a.category?'<span class="badge acc">'+esc(a.category)+'</span>':'')+'</div></div></div>';
   if(a.artTitle)h+='<h3>'+esc(a.artTitle)+'</h3>';if(a.bio)h+='<p class="sub" style="white-space:pre-wrap">'+esc(a.bio)+'</p>';
@@ -1486,7 +1517,12 @@ function artistDetail(id){var a=S.data.artists.filter(function(x){return x.roleI
     h+='<label>Note / reason (sent in email; required to reject)</label><input id="a_note" value="'+esc(a.note||'')+'">';
     h+='<div class="btns" style="margin-top:12px">'+(a.status!=='approved'?'<button class="btn p" onclick="decideArtist(\''+id+'\',\'approved\',this)">'+ic('check')+'Approve</button>':'')+(a.status!=='rejected'?'<button class="btn bad" onclick="decideArtist(\''+id+'\',\'rejected\',this)">'+ic('x')+'Reject</button>':'')+(a.status!=='pending'?'<button class="btn" onclick="decideArtist(\''+id+'\',\'pending\',this)">Move to pending</button>':'')+'</div>';
     if(a.mobile&&a.status!=='pending')h+='<a class="btn ok full" style="margin-top:10px" target="_blank" rel="noopener" href="'+waLink(a.mobile,waMsg(a,e))+'">'+ic('wa')+'Send '+(a.status==='approved'?'approval':'update')+' on WhatsApp</a>';}
-  if(a.status==='approved')h+='<button class="btn full" style="margin-top:10px" onclick="toggleCheck(\''+id+'\');closeSheet();setTimeout(drawEvent,200)">'+ic('check')+(a.checkedIn?'Undo check-in':'Check in now')+'</button>';
+  if(a.status==='approved'){
+    if(a.checkedInAt||a.checkedOutAt)h+='<div class="card" style="margin-top:10px"><div class="kv">'+(a.checkedInAt?'<div>Checked in</div><div>'+esc(fmtTime(a.checkedInAt))+'</div>':'')+(a.checkedOutAt?'<div>Checked out</div><div>'+esc(fmtTime(a.checkedOutAt))+'</div>':'')+'</div></div>';
+    if(!a.checkedIn)h+='<button class="btn p full" style="margin-top:10px" onclick="checkInAction(\''+id+'\',\'in\');closeSheet();setTimeout(drawEvent,200)">'+ic('check')+'Check in</button>';
+    else if(!a.checkedOut)h+='<div class="btns" style="margin-top:10px"><button class="btn p grow" onclick="checkInAction(\''+id+'\',\'out\');closeSheet();setTimeout(drawEvent,200)">'+ic('check')+'Check out</button><button class="btn" onclick="checkInAction(\''+id+'\',\'undo\');closeSheet();setTimeout(drawEvent,200)">Undo</button></div>';
+    else h+='<div class="btns" style="margin-top:10px"><button class="btn grow" onclick="checkInAction(\''+id+'\',\'in\');closeSheet();setTimeout(drawEvent,200)">Re-check in</button><button class="btn" onclick="checkInAction(\''+id+'\',\'undo\');closeSheet();setTimeout(drawEvent,200)">Reset</button></div>';
+  }
   if(admin)h+='<button class="btn bad full" style="margin-top:10px" onclick="removeRole(\''+id+'\')">'+ic('trash')+'Remove from event</button>';
   sheet('Artist',h);}
 function waMsg(a,e){var p=prog(e.programId);return a.status==='approved'
@@ -1544,7 +1580,7 @@ function contactBtns(u){return u&&u.mobile?'<a class="ib sm" href="tel:'+esc(u.m
 function drawTeams(){var d=S.data,admin=d.role==='admin',teams=d.teams||[],h='';
   h+='<div class="row"><h1 class="grow">Teams</h1>'+(admin?'<button class="btn p sm" onclick="teamForm()">'+ic('plus')+'Add team</button>':'')+'</div><p class="sub" style="margin:0 0 14px">Who handles what. Tap a name to see the profile.</p>';
   h+='<div class="org"><div class="card" style="margin:0;min-width:260px;max-width:440px;width:100%"><div class="mut" style="font-weight:700;margin-bottom:6px">Organisers</div>'+
-    (noDev(d.admins).length?noDev(d.admins).map(function(a){return '<div class="mem" onclick="openProfile(\''+a.userId+'\')">'+avatar(a)+'<div class="grow"><b class="nm">'+esc(a.fullName)+'</b>'+bdgs(a.userId,2)+'</div>'+contactBtns(a)+'</div>';}).join(''):'<div class="mut">Event admins appear here.</div>')+'</div>'+'</div>';
+    (noDev(d.admins).length?noDev(d.admins).map(function(a){return '<div class="mem" onclick="openProfile(\''+a.userId+'\')">'+avatar(a)+'<div class="grow"><b class="nm">'+esc(a.fullName)+'</b>'+bdgs(a.userId,2)+seenLine(a.userId)+'</div>'+contactBtns(a)+'</div>';}).join(''):'<div class="mut">Event admins appear here.</div>')+'</div>'+'</div>';
   if(!teams.length)h+='<div class="empty">'+ic('sitemap')+'<p>No teams yet.'+(admin?' Tap “Add team” to create departments like Finance, Creative or Hospitality.':'')+'</p></div>';
   else h+='<div class="tchart" id="tchart">'+teams.map(teamMini).join('')+'</div>';
   if(d.people){var ppl=d.people;
@@ -1916,7 +1952,7 @@ function drawMore(){var d=S.data,sup=S.me.isSuper,admin=d.role==='admin',head=(d
   if(d.role==='volunteer')it.push(['wallet','Finance',"setTab('finance')",finBadge(d),'phone']);
   it.push(['inbox','Requests',"setTab('requests')",badgeCount(d),'phone']);
   if(d.canMat)it.push(['palette','Stationery & Materials',"setTab('materials')",0,'phone']);
-  (d.teams||[]).filter(function(t){return ['selection','finance','materials'].indexOf(t.deptType)<0;}).forEach(function(t){it.push([deptIcon(t),t.name+' workspace',"setTab('dept:"+t.teamId+"')",0,'phone']);});
+  (d.teams||[]).filter(function(t){return ['selection','finance','materials'].indexOf(deptKind(t))<0;}).forEach(function(t){it.push([deptIcon(t),t.name+' workspace',"setTab('dept:"+t.teamId+"')",0,'phone']);});
   if(admin||(d.selection&&d.selection.canMove))it.push(['users','Artists Database (all years)',"go('#/artistdb')"]);
   it.push(['bell','Announcements',"setTab('announcements')"],['cal','Schedule',canTasks?'schedPage()':"setTab('schedule')"]);
   if(admin||head)it.push(['activity','Activity',"setTab('activity')",0,'phone']);
@@ -2183,10 +2219,12 @@ function drawPeopleList(){var q=($('pq').value||'').toLowerCase(),l=window._peop
 function toggleSuper(id,v,b){bigConfirm(v?'Make admin':'Remove admin',v?'This person will get full admin access to all events and all data.':'This person will lose admin access.',v?'Give access':'Remove access',function(){busy(b,1);A('api_setSuper',{userId:id,value:v}).then(function(l){window._people=l;drawPeopleList();toast('Updated');}).catch(function(e){busy(b,0);toast(errMsg(e),1);});});}
 function toggleDisabled(id,v,b){var go2=function(){busy(b,1);A('api_setDisabled',{userId:id,value:v}).then(function(l){window._people=l;drawPeopleList();toast('Updated');}).catch(function(e){busy(b,0);toast(errMsg(e),1);});};
   if(v)bigConfirm('Disable account','This account will be disabled and logged out on every device.','Disable',go2);else if(confirmBox('Enable this account?'))go2();}
+function previewEuPhoto(inp){var f=inp&&inp.files&&inp.files[0];if(!f)return;readImg(f,240).then(function(d){var w=$('eu_av');if(w)w.innerHTML='<img src="'+d+'" style="width:68px;height:68px;border-radius:50%;object-fit:cover">';if($('eu_rmphoto'))$('eu_rmphoto').checked=false;});}
 function editUserForm(uid,fromAll){sheet('Edit profile',skel(4));
   var p0=(window._prof&&window._prof.uid===uid&&window._prof.p)?Promise.resolve(window._prof.p):A('api_profile',{userId:uid,eventId:S.ev||''});
   p0.then(function(p){window._eu={uid:uid,fromAll:!!fromAll};
     sheet('Edit · '+p.fullName,
+      '<div class="row" style="gap:12px;margin-bottom:10px"><div id="eu_av">'+avatar(p,'lg')+'</div><div class="grow"><label class="btn sm" style="margin:0;display:inline-flex">Change DP<input type="file" accept="image/*" class="hide" id="eu_photo" onchange="previewEuPhoto(this)"></label>'+(p.photoId?'<label class="row" style="gap:6px;margin:6px 0 0;font-size:12.5px;cursor:pointer;font-weight:400"><input type="checkbox" id="eu_rmphoto" style="width:auto">Remove current DP</label>':'')+'</div></div>'+
       '<label style="margin-top:0" class="req">Full name</label><div class="row" style="gap:6px"><input id="eu_name" value="'+esc(p.fullName)+'"><button type="button" class="btn sm" style="flex:none" onclick="$(\'eu_name\').value=toTitleCase($(\'eu_name\').value)" title="Fix ALL CAPS to Title Case">Aa</button></div>'+
       '<div class="two"><div><label>Date of birth</label><input id="eu_dob" type="date" value="'+esc(String(p.dob||'').slice(0,10))+'"></div><div><label>Blood group</label><select id="eu_bg">'+opts(['','A+','A-','B+','B-','O+','O-','AB+','AB-'],p.bloodGroup)+'</select></div></div>'+
       '<div class="two"><div><label>Mobile</label><input id="eu_mob" inputmode="tel" value="'+esc(p.mobile||'')+'"></div><div><label>Email</label><input id="eu_email" type="email" value="'+esc(p.email||'')+'"></div></div>'+
@@ -2199,10 +2237,13 @@ function editUserForm(uid,fromAll){sheet('Edit profile',skel(4));
   }).catch(function(e){closeSheet();toast(errMsg(e),1);});}
 function saveAdminUser(uid,b){busy(b,1);$('eu_err').textContent='';
   var fields={fullName:$('eu_name').value,dob:$('eu_dob').value,bloodGroup:$('eu_bg').value,mobile:$('eu_mob').value,email:$('eu_email').value,state:$('eu_state').value,city:$('eu_city').value,instagram:$('eu_ig').value,tshirt:$('eu_ts').value,address:$('eu_addr').value,emName:$('eu_emn').value,emMobile:$('eu_emm').value,bio:$('eu_bio').value};
-  A('api_adminUpdateUser',{eventId:S.ev||'',userId:uid,fields:fields}).then(function(r){toast('Profile updated');
+  var rm=$('eu_rmphoto')&&$('eu_rmphoto').checked, f=fileOf('eu_photo');
+  Promise.resolve(f?readImg(f,600):'').then(function(ph){
+    return A('api_adminUpdateUser',{eventId:S.ev||'',userId:uid,fields:fields,photo:ph||undefined,removePhoto:(!ph&&rm)?true:undefined});
+  }).then(function(r){toast('Profile updated');
     if(r&&r.users&&window._people)window._people=r.users;
     if(window._eu&&window._eu.fromAll){closeSheet();drawPeopleList();}else{openProfile(uid);}
-    if(S.me&&S.me.userId===uid&&r.profile){S.me.fullName=r.profile.fullName;setMe(S.me);}
+    if(S.me&&S.me.userId===uid&&r.profile){S.me.fullName=r.profile.fullName;S.me.photoId=r.profile.photoId||'';setMe(S.me);}
     if(S.ev&&S.data)reloadEvent().catch(function(){});
   }).catch(function(e){busy(b,0);$('eu_err').textContent=errMsg(e);});}
 
@@ -2231,7 +2272,7 @@ function selArtists(){var q=(S.sub.sq||'').toLowerCase(),cat=S.sub.sc||'',grp=S.
   return (S.data.artists||[]).filter(function(a){return (!nb||(a.stage==='interview'&&!a.slot))&&(!cat||a.category===cat)&&(!grp||selGroupOf(a.category)===(grp==='_none'?'':grp))&&(!q||[a.name,a.state,a.city,a.category,a.username,a.mobile,a.email].join(' ').toLowerCase().indexOf(q)>=0);});}
 function rankSort(a,b){var x=a.rankOrder,y=b.rankOrder;if(x!=null&&y!=null&&x!==y)return x-y;if(x!=null&&y==null)return -1;if(x==null&&y!=null)return 1;return ((b.scoreAvg||0)-(a.scoreAvg||0))||((b.ratingAvg||0)-(a.ratingAvg||0))||((b.interviewScore||0)-(a.interviewScore||0))||String(a.createdAt).localeCompare(String(b.createdAt));}
 function canMoveA(a){var d=S.data,sel=d.selection;return sel.canMove&&!sel.readOnlyDev&&(!a.specialistId||a.specialistId===sel.me||d.role==='admin');}
-function drawSelection(){var d=S.data;if(!d.sections.artists||!d.selection){$('main').innerHTML=lockedPage('selection');return;}
+function drawSelection(){var d=S.data;if(!d.selection||!(d.sections.selection||d.selection.canMove||d.selection.readOnlyDev)){$('main').innerHTML=lockedPage('selection');return;}
   var sel=d.selection,all=d.artists||[],view=S.sub.sv||'board',pend=all.filter(function(a){return a.stagePending&&a.stagePending!=='discuss';}),groups=sel.groups||[];
   var td=ymd(new Date()),todaySlots=(sel.slots||[]).filter(function(x){return x.booked&&String(x.start).slice(0,10)===td;}),unbooked=all.filter(function(a){return a.stage==='interview'&&!a.slot;}).length;
   var unrated=sel.canMove&&!sel.readOnlyDev?all.filter(function(a){return (a.stage==='registered'||a.stage==='level1')&&!(a.ratings||[]).some(function(r){return r.userId===sel.me;});}):[];
@@ -2448,7 +2489,11 @@ function selDetail(id,pre){var d=S.data,sel=d.selection,a=(d.artists||[]).filter
       '<div class="three"><div><label>Room</label><input id="tv_room" value="'+esc(tv.room)+'"></div><div><label>Pickup time</label><input id="tv_pk" type="datetime-local" value="'+esc(tv.pickupAt)+'"></div><div><label>Pickup by</label><input id="tv_pkb" value="'+esc(tv.pickupBy)+'"></div></div>'+
       '<label>Ticket (optional)</label>'+(tv.ticketId?'<div class="row" style="margin-bottom:6px"><a class="filechip" href="javascript:void 0" onclick="openFile(\''+esc(tv.ticketId)+'\',\'Ticket\',this)">'+ic('doc')+esc(tv.ticketName||'Ticket')+'</a></div>':'')+'<input id="tv_tk" type="file" accept="image/*,application/pdf"><button class="btn sm" style="margin-top:10px" onclick="saveTravel(\''+id+'\',this)">Save travel & stay</button></div>';}
   else if(a.interviewAt)h+='<div class="card"><b>Interview</b><div class="mut">'+esc(String(a.interviewAt||'').replace('T',' '))+'</div></div>';
-  if(canRate&&(a.stage==='level2'||a.stage==='level3'))h+='<button class="btn full" style="margin-top:12px" onclick="toggleCheck(\''+id+'\');closeSheet();setTimeout(drawEvent,200)">'+ic('check')+(a.checkedIn?'Undo check-in':'Check in now')+'</button>';
+  if(canRate&&(a.stage==='level2'||a.stage==='level3')){
+    if(!a.checkedIn)h+='<button class="btn p full" style="margin-top:12px" onclick="checkInAction(\''+id+'\',\'in\');closeSheet();setTimeout(drawEvent,200)">'+ic('check')+'Check in</button>';
+    else if(!a.checkedOut)h+='<div class="btns" style="margin-top:12px"><button class="btn p grow" onclick="checkInAction(\''+id+'\',\'out\');closeSheet();setTimeout(drawEvent,200)">'+ic('check')+'Check out</button><button class="btn" onclick="checkInAction(\''+id+'\',\'undo\');closeSheet();setTimeout(drawEvent,200)">Undo</button></div>';
+    else h+='<div class="btns" style="margin-top:12px"><button class="btn grow" onclick="checkInAction(\''+id+'\',\'in\');closeSheet();setTimeout(drawEvent,200)">Re-check in</button><button class="btn" onclick="checkInAction(\''+id+'\',\'undo\');closeSheet();setTimeout(drawEvent,200)">Reset</button></div>';
+  }
   h+='<h3 style="margin-top:18px">History</h3><div id="sh_hist"><div class="sk" style="height:50px"></div></div>';
   if(admin)h+='<button class="btn bad full" style="margin-top:14px" onclick="removeRole(\''+id+'\')">'+ic('trash')+'Remove from event</button>';
   var keep=$('sheetbg')&&document.querySelector('.sheet')?document.querySelector('.sheet').scrollTop:0;

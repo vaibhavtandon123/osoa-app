@@ -115,7 +115,7 @@ var SCHEMA={
   Sessions:['id','userId','tokenHash','exp','createdAt','device'],
   Programs:['programId','name','short','deskName','color','logoId','sort'],
   Events:['eventId','programId','name','startDate','endDate','time','venue','city','state','mapUrl','contactName','contactPhone','about','coverId','status','isPublic','regOpen','createdBy','createdAt','budgetTotal','budgetJSON','approvalLimit','selectionTeamId','selGroupsJSON','ivQuestionsJSON','materialOptionsJSON','certFileId','certLayoutJSON','certReleased','finVisJSON','scoreCriteriaJSON','matJSON'],
-  Roles:['roleId','eventId','userId','role','status','category','bio','artworkJSON','artTitle','checkedIn','checkedInAt','checkedInBy','note','createdAt','decidedBy','decidedAt','preferredTeamId','stage','stagePending','stagePendingBy','stageAt','stageBy','interviewAt','interviewNotes','interviewScore','travelJSON','emailedStage','source','artworkLinks',
+  Roles:['roleId','eventId','userId','role','status','category','bio','artworkJSON','artTitle','checkedIn','checkedInAt','checkedInBy','checkedOut','checkedOutAt','checkedOutBy','note','createdAt','decidedBy','decidedAt','preferredTeamId','stage','stagePending','stagePendingBy','stageAt','stageBy','interviewAt','interviewNotes','interviewScore','travelJSON','emailedStage','source','artworkLinks',
          'screenLink','photosRequested','screenNote','screenBy','screenAt','workPhotosJSON','specialistId','rankOrder','expClaimed','expVerified','ivAnswersJSON','materialsJSON','artistMsg','kitGivenAt','kitGivenBy'],
   StageLog:['id','eventId','roleId','userId','fromStage','toStage','byUser','verifiedBy','note','at'],
   Tasks:['taskId','eventId','title','detail','assignedTo','due','status','createdBy','createdAt','doneAt','teamId','priority','dueTime','progress','statusNote','checklistJSON','updatedAt','updatedBy'],
@@ -653,6 +653,7 @@ function deptType_(name){
   if(/social/i.test(n)) return 'social';
   if(/media|photo|video|docum/i.test(n)) return 'media';
   if(/select/i.test(n)) return 'selection';
+  if(/finance|account|budget/i.test(n)) return 'finance';
   if(/material|stationer|stationar/i.test(n)) return 'materials';
   return 'general';
 }
@@ -849,7 +850,7 @@ function api_eventData(p){
 function roleOut_(r,full,sel){
   var u=user_(r.userId)||{};
   var o={roleId:r.roleId,userId:r.userId,role:r.role,status:r.status,category:r.category||u.category,bio:r.bio||u.bio,artTitle:r.artTitle,
-    artworks:jp_(r.artworkJSON),checkedIn:T_(r.checkedIn),checkedInAt:r.checkedInAt,createdAt:r.createdAt,
+    artworks:jp_(r.artworkJSON),checkedIn:T_(r.checkedIn),checkedInAt:r.checkedInAt,checkedOut:T_(r.checkedOut),checkedOutAt:r.checkedOutAt||'',createdAt:r.createdAt,
     name:u.fullName,username:u.username,photoId:u.photoId,state:u.state,city:u.city,instagram:u.instagram};
   if(r.role==='artist'){ o.stage=stageOf_(r); o.stagePending=r.stagePending||''; var pb=r.stagePendingBy?user_(r.stagePendingBy):null; o.stagePendingName=pb?pb.fullName:'';
     o.source=r.source||'app'; o.emailed=r.emailedStage===o.stage;
@@ -1046,9 +1047,18 @@ function api_registerArtist(p){
 function api_checkIn(p){
   var me=userByToken_(p.token), r=find_('Roles','roleId',p.roleId); if(!r) throw 'Not found.';
   needSection_(me,r.eventId,'artists');
-  var v=!!p.value;
-  updateWhere_('Roles','roleId',r.roleId,{checkedIn:v?'TRUE':'FALSE',checkedInAt:v?now_():'',checkedInBy:v?me.userId:''});
-  var u=user_(r.userId); log_(r.eventId,me,v?'Checked in':'Check-in undone',u?u.fullName:'',r.userId);
+  var act=p.action||(p.value?'in':'undo'), nw=now_(), u=user_(r.userId);
+  if(act==='out'){
+    var patch={checkedIn:'TRUE',checkedInAt:r.checkedInAt||nw,checkedInBy:r.checkedInBy||me.userId,checkedOut:'TRUE',checkedOutAt:nw,checkedOutBy:me.userId};
+    updateWhere_('Roles','roleId',r.roleId,patch);
+    log_(r.eventId,me,'Checked out',u?u.fullName:'',r.userId);
+  }else if(act==='in'){
+    updateWhere_('Roles','roleId',r.roleId,{checkedIn:'TRUE',checkedInAt:nw,checkedInBy:me.userId,checkedOut:'FALSE',checkedOutAt:'',checkedOutBy:''});
+    log_(r.eventId,me,'Checked in',u?u.fullName:'',r.userId);
+  }else{
+    updateWhere_('Roles','roleId',r.roleId,{checkedIn:'FALSE',checkedInAt:'',checkedInBy:'',checkedOut:'FALSE',checkedOutAt:'',checkedOutBy:''});
+    log_(r.eventId,me,'Check-in undone',u?u.fullName:'',r.userId);
+  }
   return true;
 }
 
@@ -1297,7 +1307,7 @@ function api_presence(p){
   var keys=Object.keys(ids), got={}; try{ got=cacheSvc_().getAll(keys.map(function(id){return 'pu:'+id;})); }catch(e){}
   var lim=Date.now()-5*60000, on={}; keys.forEach(function(id){ var t=got['pu:'+id]; if(t&&new Date(t).getTime()>lim) on[id]=1; });
   var out={on:on};
-  if(isSuper_(me)||role==='admin'){ var props=PropertiesService.getScriptProperties().getProperties(), seen={};
+  if(role){ var props=PropertiesService.getScriptProperties().getProperties(), seen={};
     keys.forEach(function(id){ var u=user_(id)||{}, a=got['pu:'+id]||'', b=props['LS_'+id]||''; seen[id]={lastLogin:u.lastLogin||'',lastUsed:(a>b?a:b)||u.lastLogin||''}; }); out.seen=seen; }
   return out;
 }
@@ -2908,6 +2918,8 @@ function api_adminUpdateUser(p){
     if(f[k]!==undefined){ var v=k==='emMobile'?digits_(f[k]):String(f[k]||'').trim(); if(v!==String(u[k]||'')) patch[k]=v; }
   });
   if(f.showBirthday!==undefined) patch.showBirthday=f.showBirthday?'TRUE':'FALSE';
+  if(p.photo){ if(u.photoId) trash_(u.photoId); patch.photoId=saveFile_(SUB_PHOTOS,p.photo,'profile-'+u.userId+'-'+Date.now()+'.jpg'); ch.push(['Profile photo',u.photoId?'Old':'None','Updated']); }
+  else if(p.removePhoto&&u.photoId){ trash_(u.photoId); patch.photoId=''; ch.push(['Profile photo','Set','Removed']); }
   if(Object.keys(patch).length){ updateWhere_('Users','userId',u.userId,patch); log_(p.eventId||'',me,'Edited user profile',u.fullName,u.userId,{kind:'team',ch:ch}); }
   return {profile:api_profile({token:p.token,eventId:p.eventId||'',userId:u.userId}),users:isSuper_(me)?api_allUsers({token:p.token}):null};
 }
