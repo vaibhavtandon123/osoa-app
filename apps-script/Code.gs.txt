@@ -795,6 +795,12 @@ function api_eventData(p){
   out.myHeadTeams=headTeamIds_(me,ev); out.myTaskTeams=taskTeamIds_(me,ev); out.positions=POSITION_NAME;
   var cs=canSelect_(me,ev), seeSel=cs||sec.selection||isDev_(me);
   if(sec.artists||seeSel) out.artists=roles.filter(function(r){return r.role==='artist' && (seeSel||r.status==='approved');}).map(function(r){return roleOut_(r,seeSel,seeSel);});
+  else if(role==='volunteer') out.artists=roles.filter(function(r){return r.role==='artist'&&r.status==='approved';}).map(function(r){
+    var u=user_(r.userId)||{};
+    return {roleId:r.roleId,userId:r.userId,role:'artist',status:'approved',category:r.category||u.category||'',artworks:[],
+      name:u.fullName||'',username:u.username||'',photoId:u.photoId||'',state:u.state||'',city:u.city||'',
+      checkedIn:T_(r.checkedIn),checkedInAt:r.checkedInAt||'',checkedOut:T_(r.checkedOut),checkedOutAt:r.checkedOutAt||''};
+  });
   if(sec.artists||seeSel){ var st=selTeam_(ev), cm=criteriaMeta_(e), cMembers=committee_(ev);
     out.selection={teamId:st?st.teamId:'',teamName:st?st.name:'',requireVerify:!!(st&&T_(st.requireVerify)),canMove:cs,canVerify:selHead_(me,ev),canEmail:cs,canSettings:(!isDev_(me)&&(role==='admin'||selHead_(me,ev))),readOnlyDev:isDev_(me),
       groups:selGroups_(e),ivQuestions:ivQuestions_(e),committee:seeSel?cMembers:[],committeeCount:cMembers.length,me:me.userId,canReplace:selHead_(me,ev),criteria:cm.criteria,seatTarget:cm.seatTarget,slotNote:cm.slotNote,isOsoa:isOsoaEvent_(e),
@@ -839,14 +845,14 @@ function api_eventData(p){
   if(sec.finance){ out.finance=financeOut_(e); out.finance.canSetBudget=(role==='admin'); out.finance.isAdmin=(role==='admin'); out.finance.vis=fv; out.finance.canVis=cfv; }
   else if(role==='admin'||role==='volunteer'){
     out.myExpenses=readAll_('Expenses').filter(function(x){return x.eventId===ev&&x.requestedBy===me.userId;}).map(expOut_);
-    var who=isHead?'pl':'vol', on=fv[who]||{}, any=FINVIS_KEYS.some(function(k){return on[k];});
-    if(any){ var f=financeOut_(e), s=f.summary, v={on:on};
-      if(on.heads) v.heads=f.heads;
-      if(on.totals) v.totals={budget:f.total,income:s.income,spent:s.paid,approvedUnpaid:s.approvedUnpaid,requested:s.requested,balance:s.income-s.paid};
-      if(on.tx) v.tx=f.expenses.map(function(x){return {date:x.date,kind:x.kind,head:x.head,note:x.note,amount:x.amount,status:x.status,teamName:x.teamName};});
-      if(on.vendors) v.vendors=f.vendors.map(function(x){return {name:x.name,service:x.service,contractAmount:x.contractAmount,paid:x.paid,due:x.due};});
-      if(on.income) v.income=f.income.map(function(x){return {receivedOn:x.receivedOn,kind:x.kind,from:x.sourceName||x.artistName||'',amount:x.amount};});
-      out.finView=v; }
+    var who=isHead?'pl':'vol', on=fv[who]||{}, f=financeOut_(e), s=f.summary;
+    var showPaid=true, v={on:Object.assign({},on,{heads:true,totals:true,tx:true})};
+    v.heads=f.heads;
+    v.totals={budget:f.total,income:s.income,spent:s.paid,approvedUnpaid:s.approvedUnpaid,requested:s.requested,balance:s.income-s.paid};
+    v.tx=f.expenses.filter(function(x){return on.tx||(x.status==='paid'||x.status==='approved');}).map(function(x){return {date:x.date,kind:x.kind,head:x.head,note:x.note,amount:x.amount,status:x.status,teamName:x.teamName};});
+    if(on.vendors) v.vendors=f.vendors.map(function(x){return {name:x.name,service:x.service,contractAmount:x.contractAmount,paid:x.paid,due:x.due};});
+    if(on.income) v.income=f.income.map(function(x){return {receivedOn:x.receivedOn,kind:x.kind,from:x.sourceName||x.artistName||'',amount:x.amount};});
+    out.finView=v;
     if(isHead){ var mem={}; readAll_('TeamMembers').forEach(function(m){ if(heads.indexOf(m.teamId)>=0&&m.userId!==me.userId) mem[m.userId]=1; });
       out.teamExpenses=readAll_('Expenses').filter(function(x){return x.eventId===ev&&mem[x.requestedBy];}).map(function(x){var o=expOut_(x); delete o.billId; delete o.proofId; return o;}); }
     out.finVis=cfv?fv:null; out.canFinVis=cfv;
@@ -2101,20 +2107,22 @@ function matItemOut_(x,loans){ var out=0; (loans||[]).forEach(function(l){ if(l.
 // artist list: items [{id,name,qty,unit,note,status:'needed'|'arranged'|'given'}] + the event's quick options (canvas / colours / tools)
 function matList_(r){ var m=jo_(r.materialsJSON); m.items=Array.isArray(m.items)?m.items:[]; return m; }
 function api_matData(p){
-  var me=userByToken_(p.token), e=find_('Events','eventId',p.eventId); if(!e) throw 'Event not found.'; needMat_(me,e.eventId);
+  var me=userByToken_(p.token), e=find_('Events','eventId',p.eventId); if(!e) throw 'Event not found.';
+  var rl=roleOf_(me,e.eventId), canEdit=canMat_(me,e.eventId);
+  if(!canEdit && rl!=='volunteer') throw 'Only team members and admins can view Materials.';
   var ev=e.eventId, loans=readAll_('MatLoans').filter(function(x){return x.eventId===ev;});
   var items=readAll_('MatItems').filter(function(x){return x.eventId===ev;}).map(function(x){return matItemOut_(x,loans);}).sort(function(a,b){return a.name.localeCompare(b.name);});
   var artists=rolesOf_(ev).filter(function(r){ return r.role==='artist'&&['rejected','withdrawn'].indexOf(stageOf_(r))<0; }).map(function(r){ var u=user_(r.userId)||{}, m=matList_(r);
-    return {roleId:r.roleId,userId:r.userId,name:u.fullName,photoId:u.photoId||'',state:u.state||'',category:r.category||u.category||'',stage:stageOf_(r),checkedIn:T_(r.checkedIn),kitGivenAt:r.kitGivenAt||'',kitGivenBy:(user_(r.kitGivenBy)||{}).fullName||'',materials:m,mobile:u.mobile||''}; })
+    return {roleId:r.roleId,userId:r.userId,name:u.fullName,photoId:u.photoId||'',state:u.state||'',category:r.category||u.category||'',stage:stageOf_(r),checkedIn:T_(r.checkedIn),kitGivenAt:r.kitGivenAt||'',kitGivenBy:(user_(r.kitGivenBy)||{}).fullName||'',materials:m,mobile:canEdit?(u.mobile||''):''}; })
     .sort(function(a,b){ return a.name.localeCompare(b.name); });
   var heads=jp_(e.budgetJSON), hd=heads.filter(function(h){ return /material|stationer/i.test(h.name||h.head||''); })[0], hname=hd?(hd.name||hd.head):'', spent=0, pending=0;
   if(hname) readAll_('Expenses').forEach(function(x){ if(x.eventId===ev&&x.head===hname){ if(x.status==='paid'||x.status==='approved') spent+=num_(x.amount); else if(x.status==='requested') pending+=num_(x.amount); } });
-  var vendors=readAll_('Vendors').filter(function(v){ return v.eventId===ev; }).map(function(v){ return {vendorId:v.vendorId,name:v.name,service:v.service||'',phone:v.phone||'',note:v.note||'',mat:/material|stationer/i.test((v.service||'')+' '+(v.note||''))}; });
-  var prev=readAll_('Events').filter(function(x){ return x.eventId!==ev&&x.programId===e.programId&&readAll_('MatItems').some(function(i){return i.eventId===x.eventId&&num_(i.stock)>0;}); }).map(function(x){return {eventId:x.eventId,name:x.name};});
+  var vendors=canEdit?readAll_('Vendors').filter(function(v){ return v.eventId===ev; }).map(function(v){ return {vendorId:v.vendorId,name:v.name,service:v.service||'',phone:v.phone||'',note:v.note||'',mat:/material|stationer/i.test((v.service||'')+' '+(v.note||''))}; }):[];
+  var prev=canEdit?readAll_('Events').filter(function(x){ return x.eventId!==ev&&x.programId===e.programId&&readAll_('MatItems').some(function(i){return i.eventId===x.eventId&&num_(i.stock)>0;}); }).map(function(x){return {eventId:x.eventId,name:x.name};}):[];
   return {items:items,artists:artists,loans:loans.map(function(l){ return {id:l.id,itemId:l.itemId,itemName:l.itemName,qty:num_(l.qty),toName:l.toName,givenBy:(user_(l.givenBy)||{}).fullName||'',givenAt:l.givenAt,returnedAt:l.returnedAt||'',note:l.note||''}; }).reverse(),
     issues:readAll_('MatIssues').filter(function(x){return x.eventId===ev;}).map(function(x){ return {id:x.id,itemName:x.itemName,qty:num_(x.qty),kind:x.kind,note:x.note,photoId:x.photoId||'',by:(user_(x.byUser)||{}).fullName||'',at:x.at}; }).reverse(),
     budget:{head:hname,alloc:hd?num_(hd.alloc||hd.amount):0,spent:spent,pending:pending},vendors:vendors,settings:matSettings_(e),options:materialOptions_(e),prevEvents:prev,
-    team:matTeams_(ev).map(function(t){return {teamId:t.teamId,name:t.name};}),isAdmin:roleOf_(me,ev)==='admin'||isSuper_(me)};
+    team:matTeams_(ev).map(function(t){return {teamId:t.teamId,name:t.name};}),isAdmin:rl==='admin'||isSuper_(me),canEdit:canEdit};
 }
 function matLowAlert_(ev,me,x){ var it=find_('MatItems','itemId',x.itemId)||x; if(it.minStock===''||it.minStock==null) return; if(num_(it.stock)<num_(it.minStock))
   alertMany_(ev,matTeamIds_(ev),'Low stock: '+it.name+' — '+num_(it.stock)+' '+(it.unit||'')+' left (minimum '+num_(it.minStock)+')','mat_low','materials',me.userId,''); }

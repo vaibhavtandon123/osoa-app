@@ -281,12 +281,14 @@ textarea{min-height:84px;resize:vertical}
   body.side .tab .dot{position:static;margin-left:auto}
   body.side .tab.desk{display:flex}body.side .tab.phone{display:none}
   body.side .sidefoot{display:block;flex:none;padding:12px 14px 16px;border-top:1px solid var(--line)}
-  body.side main,body.side .top .topin{padding-left:252px}
+  body.side .top{border-bottom:0}
+  body.side .top .topin{min-height:46px;padding-left:252px;justify-content:flex-end}
+  body.side main{padding-left:252px}
   body.side .top .wrap{max-width:none}
   body.side .top .dhide{display:none}
-  body.side .top .devbtn{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-weight:600;font-size:13.5px;cursor:pointer;color:var(--txt);margin-right:auto}
-  body.side .top .devbtn .cdot{margin-right:0}
-  body.side main.wrap{max-width:none;padding-right:28px}
+  body.side .top .topback{margin-right:auto}
+  body.side .top .devbtn{display:none!important}
+  body.side main.wrap{max-width:none;padding-top:4px;padding-right:28px}
   main{padding-bottom:40px}
   .only-desk{display:block}.only-phone{display:none}
   .toast{bottom:28px}
@@ -684,6 +686,10 @@ label:has(>a),label:has(>input[type=checkbox]){line-height:1.7}label a{white-spa
 .acgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}@media(max-width:540px){.acgrid{grid-template-columns:1fr}}
 .acg{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--card);border:1px solid var(--line);min-width:0}
 .acg .grow{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ticon{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-left:-4px}
+body.side .tab .ticon svg{width:17px;height:17px}
+.gpill{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 10px;border-radius:999px;background:var(--infobg);color:var(--info);border:1px solid color-mix(in srgb,var(--info) 25%,transparent);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;flex:none}
+.gpill svg{width:14px;height:14px}
 </style>
 </head>
 <body>
@@ -719,7 +725,7 @@ var VERSIONS=[
   {v:'1.1.0',d:'15 Nov 2026 · 9:16 PM',s:'Teams, Team Map, Budget, desktop layout',p:['Introduced teams with department heads','Added the Team Map and team-level tasks','Added event budgets and expense tracking','Introduced a desktop layout with sidebar navigation']},
   {v:'1.0.0',d:'15 Nov 2026 · 8:02 PM',s:'First version',p:['Launched event selection and the public guest page','Added login and artist registration','Introduced the admin dashboard and volunteer check-in','Added tasks, announcements and the event schedule']}
 ];
-var APPV=VERSIONS[0].v,APPB=5;
+var APPV=VERSIONS[0].v,APPB=6;
 var S={settings:(function(){try{return JSON.parse(localStorage.getItem('osoa-settings')||'null');}catch(x){return null;}})(),token:localStorage.getItem('osoa-token')||'',me:null,programs:[],events:[],cats:[],filter:'all',ev:null,data:null,pub:null,tab:'',sub:{}};
 var $=function(id){return document.getElementById(id);};
 function jsq(s){return esc(String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/[\r\n\u2028\u2029]/g,' ').replace(/</g,'\\x3c'));}
@@ -1077,15 +1083,23 @@ function route(){closeSheet('nav');var vw=document.querySelector('.viewer');if(v
   if(p[0]==='artistdb')return renderArtistDb();
   if(p[0]==='profile')return renderMyProfile();
   S.ev=null;S.data=null;S.pub=null;renderHome(false);}
+function grantPillHtml(){var gs=(S.data&&S.data.grants)||[];if(!gs.length)return '';
+  var timed=gs.filter(function(g){return !!g.expiresAt;}).sort(function(a,b){return String(a.expiresAt).localeCompare(String(b.expiresAt));});
+  var exp=timed[0]?timed[0].expiresAt:'';
+  return '<button class="gpill" onclick="showGrantTimers()" title="Active extra access">'+ic('clock')+(gs.length>1?'<span>'+gs.length+' ·</span> ':'')+(exp?'<b data-exp="'+esc(exp)+'">…</b>':'<span>Access</span>')+'</button>';}
+function showGrantTimers(){var gs=(S.data&&S.data.grants)||[];
+  sheet('Extra access timers',gs.length?'<div class="card" style="padding:2px 14px">'+gs.map(function(g){
+    var tab=String(g.section||'').indexOf('dept:')===0?g.section:(g.section==='artists'?'artists':(g.section==='selection'?'selection':(g.section==='finance'?'finance':(g.section==='materials'?'materials':'home'))));
+    return '<div class="li" style="cursor:pointer" onclick="closeSheet();setTab(\''+esc(tab)+'\')"><div class="si sm t-blue">'+ic('clock')+'</div><div class="grow"><b>'+esc(secLabel(g.section))+'</b><span class="mut">'+(g.expiresAt?'<b data-exp="'+esc(g.expiresAt)+'">…</b> left':'Until turned off')+'</span></div></div>';}).join('')+'</div>':'<div class="mut">No timed access active.</div>');}
 function shell(o){
   setAccent(o.color||'#D4A017');
   var logo=o.logoId?'<div class="logo"><img loading="lazy" decoding="async" src="'+img(o.logoId)+'"></div>':'<div class="logo">'+esc((o.short||'OSOA').slice(0,5))+'</div>';
-  var right=(o.cal?'<button class="ib" onclick="openCalendar()" aria-label="Calendar" title="Calendar">'+ic('cal')+'</button>':'')+(o.bell?'<button class="ib bell" onclick="openNotifs()" aria-label="Notifications">'+ic('bell')+(S.data&&S.data.unread?'<span class="dot">'+S.data.unread+'</span>':'')+'</button>':'')+(S.token?'<button class="ib" onclick="openSettings()" aria-label="Settings" title="Settings">'+ic('gear')+'</button>':'<button class="ib themebtn" onclick="cycleTheme()" aria-label="Theme">'+ic(themeIcon())+'</button>');
+  var gp=(o.cal||o.bell)?grantPillHtml():'';
+  var right=gp+(o.cal?'<button class="ib" onclick="openCalendar()" aria-label="Calendar" title="Calendar">'+ic('cal')+'</button>':'')+(o.bell?'<button class="ib bell" onclick="openNotifs()" aria-label="Notifications">'+ic('bell')+(S.data&&S.data.unread?'<span class="dot">'+S.data.unread+'</span>':'')+'</button>':'')+(S.token?'<button class="ib" onclick="openSettings()" aria-label="Settings" title="Settings">'+ic('gear')+'</button>':'<button class="ib themebtn" onclick="cycleTheme()" aria-label="Theme">'+ic(themeIcon())+'</button>');
   right+=S.me?'<div onclick="openAccount()" style="cursor:pointer">'+avatar(S.me)+'</div>':(S.token?'':'<button class="btn sm" onclick="go(\'#/\')">Login</button>');
   if(o.brand&&o.tap){var lg=logo.replace('<div class="logo">','<div class="logo dhide" style="cursor:pointer" onclick="'+o.tap+'" title="Home">');
     return '<div class="top"><div class="wrap topin">'+(o.back?'<button class="ib topback" onclick="'+o.back+'" aria-label="Back">'+ic('back')+'</button>':'')+lg+
-    '<div class="ttl brand dhide"><b class="hit" onclick="'+o.tap+'" title="Home">'+esc(o.title)+'</b>'+(o.subtitle?'<small class="hit" '+(o.sw?'onclick="'+o.sw+'" title="Switch event"':'')+'>'+esc(o.subtitle)+(o.sw?' ▾':'')+'</small>':'')+'</div>'+
-    (o.evName?'<button class="devbtn only-desk" onclick="'+(o.sw||o.tap)+'" title="Switch event"><span class="cdot"></span>'+esc(o.evName)+(o.sw?' ▾':'')+'</button>':'<div class="devbtn only-desk" style="background:none;border:0;cursor:default"></div>')+right+'</div></div>';}
+    '<div class="ttl brand dhide"><b class="hit" onclick="'+o.tap+'" title="Home">'+esc(o.title)+'</b>'+(o.subtitle?'<small class="hit" '+(o.sw?'onclick="'+o.sw+'" title="Switch event"':'')+'>'+esc(o.subtitle)+(o.sw?' ▾':'')+'</small>':'')+'</div>'+right+'</div></div>';}
   return '<div class="top"><div class="wrap topin">'+(o.back?'<button class="ib topback" onclick="'+o.back+'" aria-label="Back">'+ic('back')+'</button>':'')+logo+
     '<div class="ttl'+(o.tap?' tap':'')+(o.brand?' brand':'')+'" '+(o.tap?'onclick="'+o.tap+'"':'')+'><b>'+esc(o.title)+'</b>'+(o.subtitle?'<small>'+esc(o.subtitle)+(o.tap?' ▾':'')+'</small>':'')+'</div>'+right+'</div></div>';
 }
@@ -1206,9 +1220,8 @@ function evCard(e){var p=prog(e.programId),my=S.me&&S.me.roles[e.eventId];
 /* ============ ACCOUNT ============ */
 function openAccount(){var m=S.me;if(!m)return;
   var accRole=m.isDev?'App Developer':(m.isSuper?'Admin':(m.accountType==='artist'?'Artist account':'Volunteer account'));
-  sheet('Account','<div class="row" style="margin-bottom:12px">'+avatar(m,'lg')+'<div class="grow"><b style="font-size:17px">'+esc(m.fullName)+'</b><div class="mut">@'+esc(m.username)+' · '+accRole+'</div></div></div>'+
+  sheet('Account','<div class="row" style="margin-bottom:12px;cursor:pointer" onclick="go(\'#/profile\')">'+avatar(m,'lg')+'<div class="grow"><b style="font-size:17px">'+esc(m.fullName)+'</b><div class="mut">@'+esc(m.username)+' · '+accRole+'</div></div><button class="ib sm" type="button" onclick="event.stopPropagation();go(\'#/profile\')" aria-label="Edit profile" title="Edit profile">'+ic('edit')+'</button></div>'+
   '<div class="card menu" style="padding:2px 14px">'+
-  '<div class="li" onclick="go(\'#/profile\')">'+ic('user')+'<div class="grow">My profile</div></div>'+
   '<div class="li" onclick="openSettings()">'+ic('gear')+'<div class="grow">Settings</div><span class="syncst" style="max-width:55%;text-align:right"></span></div>'+
   '<div class="li" onclick="openDevices()">'+ic('phone')+'<div class="grow">Logged-in devices</div></div>'+
   '<div class="li" onclick="changePass()">'+ic('lock')+'<div class="grow">Change password</div></div>'+
@@ -1303,14 +1316,18 @@ function tabsFor(d){var role=d.role,heads=(d.myHeadTeams||[]).length,t=[];
 function deptShort(n){var s=String(n||'').replace(/\s*[-–—]?\s*\([^)]*\)\s*/g,' ').trim()||String(n||'');if(/material|stationer|stationar/i.test(s))return 'Materials';return s;}
 function sideHeadHtml(){var src=S.data||S.pub||{},e=src.event||{},p=src.program||(e.programId?prog(e.programId):{})||{};
   var lg=p.logoId?'<div class="logo"><img loading="lazy" decoding="async" src="'+img(p.logoId)+'"></div>':'<div class="logo">'+esc((p.short||'OSOA').slice(0,5))+'</div>';
-  return '<div class="sidehead only-desk" onclick="goDash()" title="Home">'+lg+'<div><b>'+esc(p.short||'OSOA')+'</b><small>Management Desk</small></div></div>';}
+  return '<div class="sidehead only-desk" onclick="eventSwitcher()" title="Switch event">'+lg+'<div class="grow" style="min-width:0"><b>'+esc(p.short||'OSOA')+'</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(e.name?'Management Desk · '+esc(e.name)+' ▾':'Management Desk')+'</small></div></div>';}
+var DEPT_CLR={selection:['rgba(139,92,246,.14)','#7c3aed'],finance:['rgba(31,157,85,.14)','#178048'],materials:['rgba(234,122,23,.14)','#c25f0a'],media:['rgba(47,111,228,.14)','#2a62cc'],social:['rgba(219,39,119,.14)','#c0246a'],sponsor:['rgba(212,160,23,.18)','#9a7408'],logistics:['rgba(14,165,233,.14)','#0369a1'],general:['rgba(212,160,23,.16)','#9a7408']};
 function deptNavHtml(d){var teams=d.teams||[];if(!teams.length||d.role==='artist')return '';
   var mine=myTeams(),mids={};mine.forEach(function(x){mids[x.teamId]=1;});
   var ord=mine.concat(teams.filter(function(x){return !mids[x.teamId];}));
-  return '<div class="side-sec only-desk">Departments</div>'+ord.map(function(x){var tid=deptTabFor(x);
+  return '<div class="side-sec only-desk">Departments</div>'+ord.map(function(x){var tid=deptTabFor(x),k=deptKind(x);
+    var has=k==='selection'?!!d.selection:(k==='finance'?(d.sections&&d.sections.finance):(k==='materials'?d.canMat:!!x.canDept));
+    var on=has||!!mids[x.teamId], cl=DEPT_CLR[k]||DEPT_CLR.general;
+    var ico='<span class="ticon" style="background:'+(on?cl[0]:'transparent')+';color:'+(on?cl[1]:'var(--mut)')+';'+(on?'':'opacity:.68')+'">'+ic(deptIcon(x))+'</span>';
     var bd=tid==='finance'?finBadge(d):(tid==='selection'&&d.selection&&d.selection.canVerify?(d.artists||[]).filter(function(a){return a.stagePending;}).length:0);
-    return '<button class="tab desk'+(S.tab===tid?' on':'')+'" onclick="setTab(\''+esc(tid)+'\')" title="'+esc(x.name)+'">'+ic(deptIcon(x))+esc(deptShort(x.name))+
-      (bd?'<span class="dot">'+bd+'</span>':(mids[x.teamId]?'<span class="dot" style="background:var(--acc);width:8px;height:8px;min-width:0;padding:0" title="Your team"></span>':''))+'</button>';}).join('');}
+    return '<button class="tab desk'+(S.tab===tid?' on':'')+'" onclick="setTab(\''+esc(tid)+'\')" title="'+esc(x.name)+'">'+ico+esc(deptShort(x.name))+
+      (bd?'<span class="dot">'+bd+'</span>':'')+'</button>';}).join('');}
 function backBarHtml(){return '';}
 function clearPtrTransform(){var m=$('main');if(m){m.style.transition='';m.style.transform='';}}
 function goBack(fromPop){if(!$('tabs')||!S._nav||!S._nav.length)return;var prev=S._nav.pop();
@@ -1352,8 +1369,7 @@ function setTab(t){if(S.data&&S.data.role){
   S.tab=t;clearPtrTransform();drawEvent();window.scrollTo(0,0);}
 
 /* ---- access timers ---- */
-function grantBar(){var g=(S.data&&S.data.grants)||[];if(!g.length)return '';
-  return g.map(function(x){return '<div class="grantbar">'+ic('clock').replace('<svg','<svg style="width:18px;height:18px"')+'<div class="grow">'+esc(secLabel(x.section))+' access</div>'+(x.expiresAt?'<b data-exp="'+esc(x.expiresAt)+'">…</b> left':'<span>until turned off</span>')+'</div>';}).join('');}
+function grantBar(){return '';}
 setInterval(function(){var els=document.querySelectorAll('[data-exp]'),need=false;els.forEach(function(el){var ms=new Date(el.getAttribute('data-exp'))-Date.now();
   if(ms<=0){el.textContent='0:00';need=true;return;}var s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;el.textContent=(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(ss).padStart(2,'0');});
   if(need&&S.ev&&!window._reloading){window._reloading=1;reloadEvent().then(function(){window._reloading=0;toast('Access time is over');}).catch(function(){window._reloading=0;});}},1000);
@@ -1506,30 +1522,31 @@ function drawVHome(){var d=S.data,e=d.event,mt=myTeams(),mine=(d.tasks||[]).filt
 
 /* ---- ARTISTS / CHECK-IN (needs 'artists' access) ---- */
 function fmtHm(t){if(!t)return '';var x=new Date(t);return isNaN(x)?'':x.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}).replace(/\s?([ap])\.?m\.?/i,function(_,a){return ' '+a.toUpperCase()+'M';});}
-function chkActionHtml(a){if(a.status!=='approved')return statusBadge(a.status);
+function chkActionHtml(a,can){if(a.status!=='approved')return statusBadge(a.status);
   if(a.checkedOut)return '<span class="bdg t-blue">Checked out'+(a.checkedOutAt?' · '+esc(fmtHm(a.checkedOutAt)):'')+'</span>';
-  if(a.checkedIn)return '<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="bdg t-green">In'+(a.checkedInAt?' · '+esc(fmtHm(a.checkedInAt)):'')+'</span><button class="btn sm" onclick="event.stopPropagation();checkInAction(\''+a.roleId+'\',\'out\',this)">Check out</button></div>';
-  return '<button class="btn sm p" onclick="event.stopPropagation();checkInAction(\''+a.roleId+'\',\'in\',this)">Check in</button>';}
-function drawArtists(){var d=S.data;if(!d.sections.artists){$('main').innerHTML=lockedPage('artists');return;}
+  if(a.checkedIn)return '<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="bdg t-green">In'+(a.checkedInAt?' · '+esc(fmtHm(a.checkedInAt)):'')+'</span>'+(can?'<button class="btn sm" onclick="event.stopPropagation();checkInAction(\''+a.roleId+'\',\'out\',this)">Check out</button>':'')+'</div>';
+  return can?'<button class="btn sm p" onclick="event.stopPropagation();checkInAction(\''+a.roleId+'\',\'in\',this)">Check in</button>':'<span class="bdg t-gray">Not arrived</span>';}
+function drawArtists(){var d=S.data,canEdit=!!(d.sections&&d.sections.artists);if(!canEdit&&d.role!=='volunteer'){$('main').innerHTML=lockedPage('artists');return;}
   var admin=d.role==='admin',f=S.sub.af||'approved',all=d.artists||[];
   var cnt=function(s){return all.filter(function(a){
-    if(s==='all')return true;
+    if(s==='all')return canEdit||a.status==='approved';
     if(s==='approved')return a.status==='approved';
     if(s==='in')return a.status==='approved'&&a.checkedIn&&!a.checkedOut;
     if(s==='out')return a.status==='approved'&&a.checkedOut;
     return a.status===s;}).length;};
-  var tabs=admin?[['all','All'],['approved','Selected'],['in','Checked in'],['out','Checked out'],['pending','Pending']]:[['all','All'],['approved','Selected'],['in','Checked in'],['out','Checked out']];
-  $('main').innerHTML='<div class="row"><h1 class="grow">Check-in</h1><span class="mut">'+cnt('in')+' in · '+cnt('out')+' out · '+cnt('approved')+' selected</span></div>'+
+  var tabs=(admin||canEdit)?[['all','All'],['approved','Selected'],['in','Checked in'],['out','Checked out'],['pending','Pending']]:[['all','All'],['approved','Selected'],['in','Checked in'],['out','Checked out']];
+  $('main').innerHTML='<div class="row" style="flex-wrap:wrap;gap:8px"><h1 class="grow">Check-in</h1><span class="mut">'+cnt('in')+' in · '+cnt('out')+' out · '+cnt('approved')+' selected</span>'+(!canEdit?'<button class="btn sm" onclick="askAccessPrompt(\'artists\')">'+ic('lock')+'Ask permission to mark</button>':'')+'</div>'+
   '<div class="seg chkseg" style="margin:8px 0 10px">'+tabs.map(function(x){return '<button class="'+(f===x[0]?'on':'')+'" onclick="S.sub.af=\''+x[0]+'\';drawEvent()">'+x[1]+' '+cnt(x[0])+'</button>';}).join('')+'</div>'+
   '<input id="aq" placeholder="Search name, state, category, mobile" oninput="drawArtistList()" value="'+esc(S.sub.aq||'')+'"><div id="alist" style="margin-top:10px"></div>';drawArtistList();}
-function drawArtistList(){var d=S.data,f=S.sub.af||'approved',q=($('aq').value||'').toLowerCase();S.sub.aq=$('aq').value;
+function drawArtistList(){var d=S.data,canEdit=!!(d.sections&&d.sections.artists),f=S.sub.af||'approved',q=($('aq').value||'').toLowerCase();S.sub.aq=$('aq').value;
   var l=(d.artists||[]).filter(function(a){
+    if(!canEdit&&a.status!=='approved')return false;
     var ok=f==='all'||(f==='approved'?a.status==='approved':(f==='in'?a.status==='approved'&&a.checkedIn&&!a.checkedOut:(f==='out'?a.status==='approved'&&a.checkedOut:a.status===f)));
     return ok&&(!q||[a.name,a.state,a.city,a.category,a.username,a.mobile].join(' ').toLowerCase().indexOf(q)>=0);});
   if(!l.length){$('alist').innerHTML='<div class="empty">'+ic('palette')+'<p>No artists here.</p></div>';return;}
   if(window.innerWidth>=900){$('alist').innerHTML='<div class="card" style="padding:0;overflow:auto"><table class="tbl"><tr><th></th><th>Name</th><th>State / City</th><th>Category</th><th>Artwork</th><th>Status</th><th>Check-in / Out</th></tr>'+l.map(function(a){
-    return '<tr class="click" onclick="artistDetail(\''+a.roleId+'\')"><td style="width:50px">'+avatar(a)+'</td><td><b>'+esc(a.name)+'</b>'+bdgs(a.userId,2)+'<div class="mut">@'+esc(a.username)+'</div></td><td>'+esc([a.state,a.city].filter(Boolean).join(' / '))+'</td><td>'+esc(a.category||'')+'</td><td>'+(a.artworks[0]?'<img loading="lazy" src="'+img(a.artworks[0])+'" style="width:44px;height:44px;border-radius:8px;object-fit:cover">':'')+'</td><td>'+statusBadge(a.status)+'</td><td onclick="event.stopPropagation()">'+chkActionHtml(a)+'</td></tr>';}).join('')+'</table></div>';return;}
-  $('alist').innerHTML='<div class="card" style="padding:2px 14px">'+l.map(function(a){return '<div class="li" onclick="artistDetail(\''+a.roleId+'\')" style="cursor:pointer">'+avatar(a)+'<div class="grow"><b>'+esc(a.name)+'</b><span class="mut">'+esc(a.state||'')+(a.category?' · '+esc(a.category):'')+(a.checkedInAt?' · In '+esc(fmtHm(a.checkedInAt)):'')+(a.checkedOutAt?' · Out '+esc(fmtHm(a.checkedOutAt)):'')+'</span></div>'+chkActionHtml(a)+'</div>';}).join('')+'</div>';}
+    return '<tr class="click" onclick="artistDetail(\''+a.roleId+'\')"><td style="width:50px">'+avatar(a)+'</td><td><b>'+esc(a.name)+'</b>'+bdgs(a.userId,2)+'<div class="mut">@'+esc(a.username)+'</div></td><td>'+esc([a.state,a.city].filter(Boolean).join(' / '))+'</td><td>'+esc(a.category||'')+'</td><td>'+(a.artworks&&a.artworks[0]?'<img loading="lazy" src="'+img(a.artworks[0])+'" style="width:44px;height:44px;border-radius:8px;object-fit:cover">':'')+'</td><td>'+statusBadge(a.status)+'</td><td onclick="event.stopPropagation()">'+chkActionHtml(a,canEdit)+'</td></tr>';}).join('')+'</table></div>';return;}
+  $('alist').innerHTML='<div class="card" style="padding:2px 14px">'+l.map(function(a){return '<div class="li" onclick="artistDetail(\''+a.roleId+'\')" style="cursor:pointer">'+avatar(a)+'<div class="grow"><b>'+esc(a.name)+'</b><span class="mut">'+esc(a.state||'')+(a.category?' · '+esc(a.category):'')+(a.checkedInAt?' · In '+esc(fmtHm(a.checkedInAt)):'')+(a.checkedOutAt?' · Out '+esc(fmtHm(a.checkedOutAt)):'')+'</span></div>'+chkActionHtml(a,canEdit)+'</div>';}).join('')+'</div>';}
 window.addEventListener('resize',function(){clearTimeout(window._rz);window._rz=setTimeout(function(){if(S.tab==='artists'&&$('alist'))drawArtistList();},250);});
 var _chkBusy={};
 function toggleCheck(id,b){var a=S.data.artists.filter(function(x){return x.roleId===id;})[0];if(!a)return;
@@ -1549,16 +1566,19 @@ function checkInAction(id,act,b){if(_chkBusy[id])return;var a=S.data.artists.fil
 function artistDetail(id){var a=S.data.artists.filter(function(x){return x.roleId===id;})[0],admin=S.data.role==='admin',e=S.data.event;
   var h='<div class="row" style="margin-bottom:10px">'+avatar(a,'lg')+'<div class="grow"><b style="font-size:17px">'+esc(a.name)+'</b><div class="mut">@'+esc(a.username)+' · '+esc([a.city,a.state].filter(Boolean).join(', '))+'</div><div style="margin-top:4px">'+statusBadge(a.status)+' '+(a.category?'<span class="badge acc">'+esc(a.category)+'</span>':'')+'</div></div></div>';
   if(a.artTitle)h+='<h3>'+esc(a.artTitle)+'</h3>';if(a.bio)h+='<p class="sub" style="white-space:pre-wrap">'+esc(a.bio)+'</p>';
-  if(a.artworks.length)h+='<div class="gal" style="margin-bottom:12px">'+a.artworks.map(function(i){return '<div class="gi" onclick="viewImg(\''+i+'\')"><div class="im"><img loading="lazy" decoding="async" src="'+img(i)+'"></div></div>';}).join('')+'</div>';
+  if(a.artworks&&a.artworks.length)h+='<div class="gal" style="margin-bottom:12px">'+a.artworks.map(function(i){return '<div class="gi" onclick="viewImg(\''+i+'\')"><div class="im"><img loading="lazy" decoding="async" src="'+img(i)+'"></div></div>';}).join('')+'</div>';
   if(admin){h+='<div class="card" style="padding:2px 14px">'+(a.mobile?'<div class="li">'+ic('phone')+'<div class="grow">'+esc(a.mobile)+'</div><a class="btn sm" href="tel:'+esc(a.mobile)+'">Call</a></div>':'')+(a.email?'<div class="li">'+ic('mail')+'<div class="grow">'+esc(a.email)+'</div></div>':'')+(a.instagram?'<div class="li">'+ic('ig')+'<div class="grow">'+esc(a.instagram)+'</div></div>':'')+'</div>';
     h+='<label>Note / reason (sent in email; required to reject)</label><input id="a_note" value="'+esc(a.note||'')+'">';
     h+='<div class="btns" style="margin-top:12px">'+(a.status!=='approved'?'<button class="btn p" onclick="decideArtist(\''+id+'\',\'approved\',this)">'+ic('check')+'Approve</button>':'')+(a.status!=='rejected'?'<button class="btn bad" onclick="decideArtist(\''+id+'\',\'rejected\',this)">'+ic('x')+'Reject</button>':'')+(a.status!=='pending'?'<button class="btn" onclick="decideArtist(\''+id+'\',\'pending\',this)">Move to pending</button>':'')+'</div>';
     if(a.mobile&&a.status!=='pending')h+='<a class="btn ok full" style="margin-top:10px" target="_blank" rel="noopener" href="'+waLink(a.mobile,waMsg(a,e))+'">'+ic('wa')+'Send '+(a.status==='approved'?'approval':'update')+' on WhatsApp</a>';}
   if(a.status==='approved'){
+    var canEdit=!!(S.data.sections&&S.data.sections.artists);
     if(a.checkedInAt||a.checkedOutAt)h+='<div class="card" style="margin-top:10px"><div class="kv">'+(a.checkedInAt?'<div>Checked in</div><div>'+esc(fmtTime(a.checkedInAt))+'</div>':'')+(a.checkedOutAt?'<div>Checked out</div><div>'+esc(fmtTime(a.checkedOutAt))+'</div>':'')+'</div></div>';
-    if(!a.checkedIn)h+='<button class="btn p full" style="margin-top:10px" onclick="checkInAction(\''+id+'\',\'in\');closeSheet();setTimeout(drawEvent,200)">'+ic('check')+'Check in</button>';
-    else if(!a.checkedOut)h+='<div class="btns" style="margin-top:10px"><button class="btn p grow" onclick="checkInAction(\''+id+'\',\'out\');closeSheet();setTimeout(drawEvent,200)">'+ic('check')+'Check out</button><button class="btn" onclick="checkInAction(\''+id+'\',\'undo\');closeSheet();setTimeout(drawEvent,200)">Undo</button></div>';
-    else h+='<div class="btns" style="margin-top:10px"><button class="btn grow" onclick="checkInAction(\''+id+'\',\'in\');closeSheet();setTimeout(drawEvent,200)">Re-check in</button><button class="btn" onclick="checkInAction(\''+id+'\',\'undo\');closeSheet();setTimeout(drawEvent,200)">Reset</button></div>';
+    if(canEdit){
+      if(!a.checkedIn)h+='<button class="btn p full" style="margin-top:10px" onclick="checkInAction(\''+id+'\',\'in\');closeSheet();setTimeout(drawEvent,200)">'+ic('check')+'Check in</button>';
+      else if(!a.checkedOut)h+='<div class="btns" style="margin-top:10px"><button class="btn p grow" onclick="checkInAction(\''+id+'\',\'out\');closeSheet();setTimeout(drawEvent,200)">'+ic('check')+'Check out</button><button class="btn" onclick="checkInAction(\''+id+'\',\'undo\');closeSheet();setTimeout(drawEvent,200)">Undo</button></div>';
+      else h+='<div class="btns" style="margin-top:10px"><button class="btn grow" onclick="checkInAction(\''+id+'\',\'in\');closeSheet();setTimeout(drawEvent,200)">Re-check in</button><button class="btn" onclick="checkInAction(\''+id+'\',\'undo\');closeSheet();setTimeout(drawEvent,200)">Reset</button></div>';
+    }
   }
   if(admin)h+='<button class="btn bad full" style="margin-top:10px" onclick="removeRole(\''+id+'\')">'+ic('trash')+'Remove from event</button>';
   sheet('Artist',h);}
@@ -1993,7 +2013,7 @@ function drawMore(){var d=S.data,sup=S.me.isSuper,admin=d.role==='admin',head=(d
   it.push(['check','Check-in & Artists',"setTab('artists')",0,'phone'],['list','Tasks',"setTab('tasks')",0,'phone']);
   if(d.role==='volunteer')it.push(['wallet','Finance',"setTab('finance')",finBadge(d),'phone']);
   it.push(['inbox','Requests',"setTab('requests')",badgeCount(d),'phone']);
-  if(d.canMat)it.push(['palette','Stationery & Materials',"setTab('materials')",0,'phone']);
+  if(d.role==='admin'||d.role==='volunteer')it.push(['palette','Stationery & Materials',"setTab('materials')",0,'phone']);
   (d.teams||[]).filter(function(t){return ['selection','finance','materials'].indexOf(deptKind(t))<0;}).forEach(function(t){it.push([deptIcon(t),t.name+' workspace',"setTab('dept:"+t.teamId+"')",0,'phone']);});
   if(admin||(d.selection&&d.selection.canMove))it.push(['users','Artists Database (all years)',"go('#/artistdb')"]);
   it.push(['bell','Announcements',"setTab('announcements')"],['cal','Schedule',canTasks?'schedPage()':"setTab('schedule')"]);
@@ -2024,11 +2044,10 @@ function exportDoc(){toast('Creating report…');A('api_exportEventDoc',{eventId
 /* ============ FINANCE ============ */
 function drawFinance(){var d=S.data,f=d.finance;
   if(!f){var mine=d.myExpenses||[],tm=d.teamExpenses,v=d.finView;
-    var h='<div class="row"><div class="grow"><h1 style="margin:0">Finance</h1><p class="sub" style="margin:2px 0 0">Ask for money for your work, or get back what you paid from your pocket.</p></div>'+(d.canFinVis?'<button class="btn sm" onclick="finVisForm()">'+ic('eye')+'Who sees what</button>':'')+'<button class="btn p sm" onclick="expenseForm()">'+ic('plus')+'Payment request</button></div>';
+    var h='<div class="row" style="flex-wrap:wrap;gap:8px"><div class="grow"><h1 style="margin:0">Finance</h1><p class="sub" style="margin:2px 0 0">Event spending overview & your payment requests.</p></div>'+(d.canFinVis?'<button class="btn sm" onclick="finVisForm()">'+ic('eye')+'Who sees what</button>':'')+'<button class="btn sm" onclick="askAccessPrompt(\'finance\')">'+ic('lock')+'Ask edit access</button><button class="btn p sm" onclick="expenseForm()">'+ic('plus')+'Payment request</button></div>';
     if(v)h+=finViewHtml(v);
     h+='<h2>My requests</h2>'+(mine.length?expTable(mine,true):'<div class="mut">No requests yet.</div>');
     if(tm)h+='<h2>My team\'s requests</h2><p class="sub" style="margin:-4px 0 10px">View only — the Finance team approves or rejects these.</p>'+(tm.length?expTable(tm,false):'<div class="mut">No requests from your team yet.</div>');
-    h+=v?'<div class="card" style="margin-top:20px"><div class="row"><div class="grow"><b>Full finance</b><div class="mut">Bills, contacts and approvals need Finance access.</div></div></div></div>':lockedPage('finance').replace('class="lock"','class="lock" style="padding-top:28px"');
     $('main').innerHTML=h;return;}
   var t=S.sub.ft||'overview';if(t==='expenses'||t==='income')t='transactions';
   var tabs=[['overview','Overview'],['transactions','Transactions'],['budget','Budget'],['vendors','Vendors'],['reports','Reports']];
@@ -2700,41 +2719,41 @@ function matTotals(d){var t={},add=function(name,q,unit,who){var k=mKey(name);if
   return Object.keys(t).map(function(k){var x=t[k],it=st[k],avail=it?Math.max(0,it.stock-it.out):0;x.n=Object.keys(x.artists).length;x.stock=avail;x.buy=Math.max(0,x.qty-avail);x.rate=it?it.rate:0;x.cost=x.buy*(x.rate||0);x.item=it;return x;}).sort(function(a,b){return (b.buy-a.buy)||a.name.localeCompare(b.name);});}
 function drawMaterials(fresh){if(!MT||MT.ev!==S.ev){try{var c=JSON.parse(localStorage.getItem('c:mat:'+S.ev)||'null');if(c)MT={ev:S.ev,d:c};}catch(x){}}
   if(!MT||MT.ev!==S.ev){matLoad();return;}if(!fresh)matLoad(true);
-  var d=MT.d,v=S.sub.mt||'artists',tot=matTotals(d),withList=d.artists.filter(function(a){var m=a.materials||{};return (m.items||[]).length||m.canvas||(m.colours||[]).length||(m.tools||[]).length;}).length,low=d.items.filter(function(i){return i.low;}).length,est=tot.reduce(function(a,b){return a+b.cost;},0);
+  var d=MT.d,v=S.sub.mt||'artists',canEdit=(d.canEdit!==false),tot=matTotals(d),withList=d.artists.filter(function(a){var m=a.materials||{};return (m.items||[]).length||m.canvas||(m.colours||[]).length||(m.tools||[]).length;}).length,low=d.items.filter(function(i){return i.low;}).length,est=tot.reduce(function(a,b){return a+b.cost;},0);
   var h='<div class="row" style="flex-wrap:wrap;gap:8px"><div class="grow"><h1 style="margin:0">Stationery & Materials</h1><p class="sub" style="margin:2px 0 0">'+(d.settings.deadline?'Artists can change their list until <b>'+esc(fmtDate(d.settings.deadline))+'</b>.':'What each artist needs, what is in stock, and what to buy.')+'</p></div>'+
-    '<button class="btn" onclick="matExport()">'+ic('doc')+'Print / Export</button><button class="ib" onclick="matSettings()" aria-label="Materials settings">'+ic('gear')+'</button></div>';
+    '<button class="btn sm" onclick="matExport()">'+ic('doc')+'Print / Export</button>'+(canEdit?'<button class="ib" onclick="matSettings()" aria-label="Materials settings">'+ic('gear')+'</button>':'<button class="btn sm" onclick="askAccessPrompt(\'materials\')">'+ic('lock')+'Ask edit access</button>')+'</div>';
   h+='<div class="stats" style="margin:14px 0">'+statCard('Artists with a list',withList+' / '+d.artists.length,'users','blue')+statCard('Items to buy',tot.filter(function(x){return x.buy>0;}).length,'list','orange')+statCard('Low stock',low,'flag',low?'red':'green')+statCard('Est. cost to buy',money(est),'wallet','purple')+'</div>';
   var tabs=[['artists','By artist'],['total','Total list'],['stock','Stock'],['loans','Given / returned'],['issues','Damaged / lost'],['money','Budget & vendors']];
   h+='<div class="seg mtabs" style="margin-bottom:12px">'+tabs.map(function(t){return '<button class="'+(v===t[0]?'on':'')+'" onclick="S.sub.mt=\''+t[0]+'\';drawMaterials(true)">'+t[1]+'</button>';}).join('')+'</div>';
   h+={artists:matArtistsHtml,total:matTotalHtml,stock:matStockHtml,loans:matLoansHtml,issues:matIssuesHtml,money:matMoneyHtml}[v](d,tot);
   $('main').innerHTML=h;}
-function matArtistsHtml(d){var q=(S.sub.mq||'').toLowerCase(),l=d.artists.filter(function(a){return !q||(a.name+' '+a.state+' '+a.category).toLowerCase().indexOf(q)>=0;});
+function matArtistsHtml(d){var q=(S.sub.mq||'').toLowerCase(),canEdit=(d.canEdit!==false),l=d.artists.filter(function(a){return !q||(a.name+' '+a.state+' '+a.category).toLowerCase().indexOf(q)>=0;});
   var h='<div class="row" style="margin-bottom:10px;flex-wrap:wrap"><input placeholder="Search artist, state or art form" value="'+esc(S.sub.mq||'')+'" oninput="S.sub.mq=this.value;clearTimeout(window._mq);window._mq=setTimeout(function(){drawMaterials(true);var i=document.querySelector(\'#main input\');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},300)" style="flex:1;min-width:200px">'+
-    '<button class="btn" onclick="matRemind(this)">'+ic('bell')+'Remind artists without a list</button></div>';
+    (canEdit?'<button class="btn" onclick="matRemind(this)">'+ic('bell')+'Remind artists without a list</button>':'')+'</div>';
   if(!l.length)return h+'<div class="empty">'+ic('palette')+'<p>No artists yet.</p></div>';
   return h+'<div class="mgrid">'+l.map(function(a){var m=a.materials||{},it=m.items||[],quick=[m.canvas?'Canvas: '+m.canvas:'',(m.colours||[]).length?'Colours: '+m.colours.join(', '):'',(m.tools||[]).length?'Tools: '+m.tools.join(', '):'',m.other||''].filter(Boolean);
     var all=it.length&&it.every(function(i){return i.status==='given';});
     return '<div class="card mcard"><div class="row">'+avatar(a)+'<div class="grow" style="min-width:0"><b>'+esc(a.name)+'</b><div class="mut" style="font-size:12.5px">'+esc([a.state,a.category].filter(Boolean).join(' · '))+'</div></div>'+(a.checkedIn?'<span class="bdg t-green">Arrived</span>':'')+'</div>'+
-      (it.length?'<div class="mlist">'+it.map(function(i){return '<div class="row"><span class="grow">'+esc(i.name)+' <span class="mut">× '+esc(i.qty)+(i.unit?' '+esc(i.unit):'')+'</span></span><button class="stbtn" onclick="matCycle(\''+a.roleId+'\',\''+esc(i.id)+'\',\''+(i.status||'needed')+'\',this)" title="Tap to change">'+matStPill(i.status)+'</button></div>';}).join('')+'</div>':'')+
+      (it.length?'<div class="mlist">'+it.map(function(i){return '<div class="row"><span class="grow">'+esc(i.name)+' <span class="mut">× '+esc(i.qty)+(i.unit?' '+esc(i.unit):'')+'</span></span>'+(canEdit?'<button class="stbtn" onclick="matCycle(\''+a.roleId+'\',\''+esc(i.id)+'\',\''+(i.status||'needed')+'\',this)" title="Tap to change">'+matStPill(i.status)+'</button>':matStPill(i.status))+'</div>';}).join('')+'</div>':'')+
       (quick.length?'<div class="mut" style="font-size:12.5px;margin-top:6px">'+esc(quick.join(' · '))+'</div>':'')+(!it.length&&!quick.length?'<div class="mut" style="font-size:12.5px;margin-top:8px">No list yet.</div>':'')+
       (a.kitGivenAt?'<div class="mut" style="font-size:12px;margin-top:6px">✓ Kit given'+(a.kitGivenBy?' by '+esc(a.kitGivenBy):'')+' · '+esc(fmtTime(a.kitGivenAt))+'</div>':'')+
-      (it.length&&!all?'<div class="btns" style="margin-top:10px"><button class="btn sm" onclick="matKit(\''+a.roleId+'\',\'arranged\',this)">All ready</button><button class="btn sm p" onclick="matKit(\''+a.roleId+'\',\'given\',this)">✓ Give kit</button></div>':'')+'</div>';}).join('')+'</div>';}
+      (canEdit&&it.length&&!all?'<div class="btns" style="margin-top:10px"><button class="btn sm" onclick="matKit(\''+a.roleId+'\',\'arranged\',this)">All ready</button><button class="btn sm p" onclick="matKit(\''+a.roleId+'\',\'given\',this)">✓ Give kit</button></div>':'')+'</div>';}).join('')+'</div>';}
 function matCycle(rid,iid,st,b){if(b.dataset.busy)return;b.dataset.busy='1';var nx={needed:'arranged',arranged:'given',given:'needed'}[st];b.style.opacity=.5;A('api_matSetStatus',{eventId:S.ev,roleId:rid,itemId:iid,status:nx}).then(function(d){delete b.dataset.busy;matUse(d);}).catch(function(e){delete b.dataset.busy;b.style.opacity=1;toast(errMsg(e),1);});}
 function matKit(rid,st,b,close){busy(b,1);A('api_matSetStatus',{eventId:S.ev,roleId:rid,status:st}).then(function(d){if(close)closeSheet();toast(st==='given'?'Kit given ✓':'Marked ready — the artist gets a message');fb('done');if(S.tab==='materials')matUse(d);else{MT={ev:S.ev,d:d};}}).catch(function(e){busy(b,0);toast(errMsg(e),1);});}
 function matRemind(b){busy(b,1);A('api_matRemind',{eventId:S.ev}).then(function(d){busy(b,0);toast(d.reminded?'Reminder sent to '+d.reminded+' artist'+(d.reminded===1?'':'s'):'Every selected artist already has a list');matUse(d);}).catch(function(e){busy(b,0);toast(errMsg(e),1);});}
 function matTotalHtml(d,tot){if(!tot.length)return '<div class="empty">'+ic('list')+'<p>No items asked yet. Artists add their list from “My materials”.</p></div>';
-  var buy=tot.filter(function(x){return x.buy>0;}),est=buy.reduce(function(a,b){return a+b.cost;},0);
+  var buy=tot.filter(function(x){return x.buy>0;}),est=buy.reduce(function(a,b){return a+b.cost;},0),canEdit=(d.canEdit!==false);
   return '<div class="card" style="padding:0;overflow:auto"><table class="tbl ext"><tr><th>Item</th><th class="num">Needed</th><th class="num">Artists</th><th class="num">In stock</th><th class="num">To buy</th><th class="num">Rate</th><th class="num">Est. cost</th></tr>'+
     tot.map(function(x){return '<tr><td><b style="font-weight:600">'+esc(x.name)+'</b>'+(x.given?'<div class="mut" style="font-size:12px">'+x.given+' already given</div>':'')+'</td><td class="num">'+x.qty+' '+esc(x.unit)+'</td><td class="num">'+x.n+'</td><td class="num">'+(x.item?x.stock:'<span class="mut">—</span>')+'</td><td class="num">'+(x.buy?'<b style="color:#c2410c">'+x.buy+'</b>':'<span class="bdg t-green">Enough</span>')+'</td><td class="num">'+(x.rate?money(x.rate):'<span class="mut">—</span>')+'</td><td class="num">'+(x.cost?money(x.cost):'')+'</td></tr>';}).join('')+
     '<tr><td colspan="6"><b>Estimated total to buy</b></td><td class="num"><b>'+money(est)+'</b></td></tr></table></div>'+
-    '<p class="mut" style="font-size:12.5px">Rates come from the stock list. Add a rate to an item to see its cost.</p>'+(buy.length?'<button class="btn p" onclick="matPayReq()">'+ic('wallet')+'Send payment request to Finance</button>':'');}
+    '<p class="mut" style="font-size:12.5px">Rates come from the stock list. Add a rate to an item to see its cost.</p>'+(canEdit&&buy.length?'<button class="btn p" onclick="matPayReq()">'+ic('wallet')+'Send payment request to Finance</button>':'');}
 function matPayReq(){var d=MT.d,tot=matTotals(d).filter(function(x){return x.buy>0;}),est=Math.round(tot.reduce(function(a,b){return a+b.cost;},0));
   expenseForm('','expense');setTimeout(function(){var hd=$('x_head');if(hd){var want=d.budget.head||'Art Material';if(![].some.call(hd.options,function(o){return o.value===want;})){var o=document.createElement('option');o.value=o.textContent=want;hd.appendChild(o);}hd.value=want;}
     if($('x_amt')&&est){$('x_amt').value=est;$('x_amt').dispatchEvent(new Event('input'));}if($('x_team')&&d.team[0])$('x_team').value=d.team[0].teamId;
     if($('x_note'))$('x_note').value=('Materials to buy: '+tot.map(function(x){return x.name+' ×'+x.buy+(x.unit?' '+x.unit:'');}).join(', ')).slice(0,480);},60);}
-function matStockHtml(d){var h='<div class="btns" style="margin-bottom:10px"><button class="btn p" onclick="matItemForm()">'+ic('plus')+'Add item</button>'+(d.prevEvents.length?'<button class="btn" onclick="matLeftForm()">'+ic('refresh')+'Bring left-overs from a past event</button>':'')+'</div>';
+function matStockHtml(d){var canEdit=(d.canEdit!==false),h=canEdit?'<div class="btns" style="margin-bottom:10px"><button class="btn p" onclick="matItemForm()">'+ic('plus')+'Add item</button>'+(d.prevEvents.length?'<button class="btn" onclick="matLeftForm()">'+ic('refresh')+'Bring left-overs from a past event</button>':'')+'</div>':'';
   if(!d.items.length)return h+'<div class="empty">'+ic('box')+'<p>No stock added yet.</p></div>';
-  return h+'<div class="card" style="padding:2px 14px">'+d.items.map(function(i){return '<div class="li" style="cursor:pointer" onclick="matItemForm(\''+i.itemId+'\')">'+(i.photoId?'<img class="mth" loading="lazy" src="'+img(i.photoId)+'">':'<div class="mth none">'+ic('palette')+'</div>')+'<div class="grow"><b>'+esc(i.name)+'</b><span class="mut">'+esc([i.category,i.location?i.location:'',i.rate?money(i.rate)+(i.unit?' / '+i.unit:''):''].filter(Boolean).join(' · '))+'</span></div>'+
+  return h+'<div class="card" style="padding:2px 14px">'+d.items.map(function(i){return '<div class="li"'+(canEdit?' style="cursor:pointer" onclick="matItemForm(\''+i.itemId+'\')"':'')+'>'+(i.photoId?'<img class="mth" loading="lazy" src="'+img(i.photoId)+'">':'<div class="mth none">'+ic('palette')+'</div>')+'<div class="grow"><b>'+esc(i.name)+'</b><span class="mut">'+esc([i.category,i.location?i.location:'',i.rate?money(i.rate)+(i.unit?' / '+i.unit:''):''].filter(Boolean).join(' · '))+'</span></div>'+
     '<div style="text-align:right"><b style="'+(i.low?'color:#dc2626':'')+'">'+(i.stock-i.out)+' '+esc(i.unit)+'</b><div class="mut" style="font-size:12px">'+(i.out?i.out+' given out · ':'')+(i.minStock?'min '+i.minStock:'')+'</div>'+(i.low?'<span class="bdg t-red">Low</span>':'')+'</div></div>';}).join('')+'</div>';}
 function matItemForm(id){var d=MT.d,x=id?d.items.filter(function(i){return i.itemId===id;})[0]:{};
   sheet(id?'Edit item':'Add item to stock','<div class="two"><div><label class="req" style="margin-top:0">Item name</label><input id="mi_n" value="'+esc(x.name)+'" placeholder="e.g. Clay"></div><div><label style="margin-top:0">Category</label><input id="mi_c" value="'+esc(x.category)+'" placeholder="Colours, Tools, Paper…"></div></div>'+
@@ -2748,9 +2767,9 @@ function matSaveItem(b,id){busy(b,1);$('mi_err').textContent='';var f=fileOf('mi
 function matDelItem(id){bigConfirm('Remove item','This item will be removed from the stock list.','Remove',function(){A('api_matDeleteItem',{itemId:id}).then(function(d){toast('Removed');matUse(d);}).catch(function(e){toast(errMsg(e),1);});},true);}
 function matLeftForm(){var d=MT.d;sheet('Bring left-overs','<p class="sub" style="margin-top:0">Add what was left from a past event to this event\'s stock. Same items are added together.</p>'+d.prevEvents.map(function(e){return '<button class="btn full" style="margin-bottom:8px" onclick="matLeft(\''+e.eventId+'\',this)">'+esc(e.name)+'</button>';}).join(''));}
 function matLeft(id,b){busy(b,1);A('api_matLeftovers',{eventId:S.ev,fromEventId:id}).then(function(d){closeSheet();toast('Left-overs added');matUse(d);}).catch(function(e){busy(b,0);toast(errMsg(e),1);});}
-function matLoansHtml(d){var out=d.loans.filter(function(l){return !l.returnedAt;}),back=d.loans.filter(function(l){return l.returnedAt;});
-  var row=function(l){return '<div class="li"><div class="grow"><b>'+esc(l.itemName)+' × '+l.qty+'</b><span class="mut">To '+esc(l.toName)+' · '+esc(fmtTime(l.givenAt))+(l.givenBy?' · by '+esc(l.givenBy):'')+(l.note?' · '+esc(l.note):'')+(l.returnedAt?' · returned '+esc(fmtTime(l.returnedAt)):'')+'</span></div>'+(l.returnedAt?'<span class="bdg t-green">Returned</span>':'<button class="btn sm" onclick="matReturn(\''+l.id+'\',this)">Mark returned</button>')+'</div>';};
-  return '<button class="btn p" style="margin-bottom:10px" onclick="matLoanForm()">'+ic('plus')+'Give an item</button><p class="mut" style="font-size:12.5px;margin:0 0 8px">For things that must come back — easels, tables, extension boards.</p>'+
+function matLoansHtml(d){var canEdit=(d.canEdit!==false),out=d.loans.filter(function(l){return !l.returnedAt;}),back=d.loans.filter(function(l){return l.returnedAt;});
+  var row=function(l){return '<div class="li"><div class="grow"><b>'+esc(l.itemName)+' × '+l.qty+'</b><span class="mut">To '+esc(l.toName)+' · '+esc(fmtTime(l.givenAt))+(l.givenBy?' · by '+esc(l.givenBy):'')+(l.note?' · '+esc(l.note):'')+(l.returnedAt?' · returned '+esc(fmtTime(l.returnedAt)):'')+'</span></div>'+(l.returnedAt?'<span class="bdg t-green">Returned</span>':(canEdit?'<button class="btn sm" onclick="matReturn(\''+l.id+'\',this)">Mark returned</button>':'<span class="bdg t-yellow">Out</span>'))+'</div>';};
+  return (canEdit?'<button class="btn p" style="margin-bottom:10px" onclick="matLoanForm()">'+ic('plus')+'Give an item</button>':'')+'<p class="mut" style="font-size:12.5px;margin:0 0 8px">For things that must come back — easels, tables, extension boards.</p>'+
     '<h3>With people now ('+out.length+')</h3>'+(out.length?'<div class="card" style="padding:2px 14px">'+out.map(row).join('')+'</div>':'<div class="mut">Nothing is out right now.</div>')+
     (back.length?'<h3>Returned</h3><div class="card" style="padding:2px 14px">'+back.slice(0,40).map(row).join('')+'</div>':'');}
 function matLoanForm(){var d=MT.d;if(!d.items.length){toast('Add the item to the stock list first',1);S.sub.mt='stock';drawMaterials(true);return;}
@@ -2759,20 +2778,20 @@ function matLoanForm(){var d=MT.d;if(!d.items.length){toast('Add the item to the
     '<label>Note</label><input id="ml_n" placeholder="e.g. Table 4, hall B"><div class="err" id="ml_err"></div><button class="btn p full" style="margin-top:12px" onclick="matLoan(this)">Give</button>');}
 function matLoan(b){busy(b,1);A('api_matLoan',{eventId:S.ev,itemId:$('ml_i').value,qty:$('ml_q').value,toName:$('ml_to').value,note:$('ml_n').value}).then(function(d){closeSheet();toast('Saved');matUse(d);}).catch(function(e){busy(b,0);$('ml_err').textContent=errMsg(e);});}
 function matReturn(id,b){busy(b,1);A('api_matLoan',{eventId:S.ev,returnId:id}).then(function(d){toast('Marked returned');matUse(d);}).catch(function(e){busy(b,0);toast(errMsg(e),1);});}
-function matIssuesHtml(d){return '<button class="btn p" style="margin-bottom:10px" onclick="matIssueForm()">'+ic('plus')+'Report damaged / lost</button>'+
+function matIssuesHtml(d){var canEdit=(d.canEdit!==false);return (canEdit?'<button class="btn p" style="margin-bottom:10px" onclick="matIssueForm()">'+ic('plus')+'Report damaged / lost</button>':'')+
   (d.issues.length?'<div class="card" style="padding:2px 14px">'+d.issues.map(function(x){return '<div class="li">'+(x.photoId?'<img class="mth" loading="lazy" src="'+img(x.photoId)+'" onclick="viewImg(\''+x.photoId+'\')">':'')+'<div class="grow"><b>'+esc(x.itemName)+' × '+x.qty+'</b><span class="mut">'+esc(x.note)+' · '+esc(x.by)+' · '+esc(fmtTime(x.at))+'</span></div><span class="bdg t-'+(x.kind==='lost'?'red':'orange')+'">'+(x.kind==='lost'?'Lost':'Damaged')+'</span></div>';}).join('')+'</div>':'<div class="mut">Nothing reported.</div>');}
 function matIssueForm(){var d=MT.d;sheet('Report damaged / lost','<label style="margin-top:0">Item</label><select id="mx_i"><option value="">Not in the stock list</option>'+d.items.map(function(i){return '<option value="'+i.itemId+'">'+esc(i.name)+'</option>';}).join('')+'</select><input id="mx_n" placeholder="Item name (if not in the list)" style="margin-top:6px">'+
   '<div class="two"><div><label>How many</label><input id="mx_q" type="number" min="1" value="1"></div><div><label>What happened</label><select id="mx_k"><option value="damaged">Damaged</option><option value="lost">Lost</option></select></div></div>'+
   '<label class="req">Details</label><textarea id="mx_t" placeholder="e.g. Easel leg broke during setup"></textarea><label>Photo</label><input type="file" id="mx_p" accept="image/*"><p class="mut" style="font-size:12.5px;margin:6px 0 0">Stock goes down by this amount.</p><div class="err" id="mx_err"></div><button class="btn p full" style="margin-top:12px" onclick="matIssue(this)">Report</button>');}
 function matIssue(b){busy(b,1);var f=fileOf('mx_p');(f?readImg(f,900):Promise.resolve('')).then(function(ph){return A('api_matIssue',{eventId:S.ev,itemId:$('mx_i').value,itemName:$('mx_n').value,qty:$('mx_q').value,kind:$('mx_k').value,note:$('mx_t').value,photo:ph||undefined});})
   .then(function(d){closeSheet();toast('Reported');matUse(d);}).catch(function(e){busy(b,0);$('mx_err').textContent=errMsg(e);});}
-function matMoneyHtml(d,tot){var bg=d.budget,est=tot.reduce(function(a,b){return a+b.cost;},0),left=bg.alloc-bg.spent-bg.pending,tm=d.team.map(function(t){return t.teamId;}),tasks=(S.data.tasks||[]).filter(function(t){return tm.indexOf(t.teamId)>=0;});
+function matMoneyHtml(d,tot){var canEdit=(d.canEdit!==false),bg=d.budget,est=tot.reduce(function(a,b){return a+b.cost;},0),left=bg.alloc-bg.spent-bg.pending,tm=d.team.map(function(t){return t.teamId;}),tasks=(S.data.tasks||[]).filter(function(t){return tm.indexOf(t.teamId)>=0;});
   var h='<div class="card"><b>Materials budget</b>'+(bg.head?'<div class="mut" style="font-size:12.5px">Finance head: '+esc(bg.head)+'</div>':'<div class="mut" style="font-size:12.5px">No “Materials” budget head yet. Ask an admin to add one in Finance → Budget.</div>')+
     (bg.head?'<div class="mstat"><div><small>Budget</small><b>'+money(bg.alloc)+'</b></div><div><small>Spent</small><b>'+money(bg.spent)+'</b></div><div><small>Waiting</small><b>'+money(bg.pending)+'</b></div><div><small>Est. still to buy</small><b>'+money(est)+'</b></div></div>'+(bg.alloc?'<div class="bar" style="margin-top:8px"><i style="width:'+Math.min(100,Math.round((bg.spent+bg.pending)*100/bg.alloc))+'%;'+(left-est<0?'background:#dc2626':'')+'"></i></div>'+(left-est<0?'<div class="mut" style="color:#dc2626;font-size:12.5px;margin-top:4px">The estimate is '+money(est-left)+' above the budget left.</div>':''):''):'')+
-    '<button class="btn sm" style="margin-top:10px" onclick="matPayReq()">'+ic('wallet')+'Payment request</button></div>';
+    (canEdit?'<button class="btn sm" style="margin-top:10px" onclick="matPayReq()">'+ic('wallet')+'Payment request</button>':'')+'</div>';
   var vs=d.vendors.slice().sort(function(a,b){return (b.mat-a.mat)||a.name.localeCompare(b.name);});
-  h+='<div class="row" style="margin-top:18px"><h3 class="grow" style="margin:0">Vendors</h3><button class="btn sm" onclick="matVendorForm()">'+ic('plus')+'Add vendor</button></div><div class="card" style="padding:2px 14px;margin-top:8px">'+(vs.length?vs.map(function(v){return '<div class="li"><div class="grow"><b>'+esc(v.name)+'</b><span class="mut">'+esc(v.service||'')+(v.note?' · '+esc(v.note):'')+'</span></div>'+(v.phone?'<a class="ib sm" href="tel:'+esc(v.phone)+'" aria-label="Call">'+ic('phone')+'</a>':'')+'</div>';}).join(''):'<div class="mut" style="padding:10px 0">No vendors yet.</div>')+'</div>';
-  h+='<div class="row" style="margin-top:18px"><h3 class="grow" style="margin:0">Team tasks</h3>'+(d.team[0]?'<button class="btn sm" onclick="matTask()">'+ic('plus')+'New task</button>':'')+'</div>'+(tasks.length?'<div class="card" style="padding:2px 14px;margin-top:8px">'+tasks.map(function(t){return '<div class="li" style="cursor:pointer" onclick="openTask(\''+t.taskId+'\')"><div class="grow"><b style="font-weight:600">'+esc(t.title)+'</b><span class="mut">'+(t.due?esc(fmtDate(t.due)):'No date')+(t.assignedName?' · '+esc(t.assignedName):'')+'</span></div>'+(t.status==='done'?'<span class="bdg t-green">Done</span>':'<span class="bdg t-gray">'+esc((TS[t.status]||['Open'])[0])+'</span>')+'</div>';}).join('')+'</div>':'<div class="mut" style="margin-top:8px">No tasks for the team yet.</div>');
+  h+='<div class="row" style="margin-top:18px"><h3 class="grow" style="margin:0">Vendors</h3>'+(canEdit?'<button class="btn sm" onclick="matVendorForm()">'+ic('plus')+'Add vendor</button>':'')+'</div><div class="card" style="padding:2px 14px;margin-top:8px">'+(vs.length?vs.map(function(v){return '<div class="li"><div class="grow"><b>'+esc(v.name)+'</b><span class="mut">'+esc(v.service||'')+(v.note?' · '+esc(v.note):'')+'</span></div>'+(v.phone?'<a class="ib sm" href="tel:'+esc(v.phone)+'" aria-label="Call">'+ic('phone')+'</a>':'')+'</div>';}).join(''):'<div class="mut" style="padding:10px 0">No vendors yet.</div>')+'</div>';
+  h+='<div class="row" style="margin-top:18px"><h3 class="grow" style="margin:0">Team tasks</h3>'+(canEdit&&d.team[0]?'<button class="btn sm" onclick="matTask()">'+ic('plus')+'New task</button>':'')+'</div>'+(tasks.length?'<div class="card" style="padding:2px 14px;margin-top:8px">'+tasks.map(function(t){return '<div class="li" style="cursor:pointer" onclick="openTask(\''+t.taskId+'\')"><div class="grow"><b style="font-weight:600">'+esc(t.title)+'</b><span class="mut">'+(t.due?esc(fmtDate(t.due)):'No date')+(t.assignedName?' · '+esc(t.assignedName):'')+'</span></div>'+(t.status==='done'?'<span class="bdg t-green">Done</span>':'<span class="bdg t-gray">'+esc((TS[t.status]||['Open'])[0])+'</span>')+'</div>';}).join('')+'</div>':'<div class="mut" style="margin-top:8px">No tasks for the team yet.</div>');
   return h;}
 function matTask(){var t=MT.d.team[0];taskForm();setTimeout(function(){var s=$('t_to');if(s&&t&&[].some.call(s.options,function(o){return o.value==='team:'+t.teamId;}))s.value='team:'+t.teamId;},60);}
 function matVendorForm(){sheet('Add vendor','<label style="margin-top:0" class="req">Shop / vendor name</label><input id="mv_n"><div class="two"><div><label>What they supply</label><input id="mv_s" placeholder="Colours, paper, clay…"></div><div><label>Phone</label><input id="mv_p" inputmode="tel"></div></div><label>Note</label><input id="mv_t" placeholder="Address, rates…"><div class="err" id="mv_err"></div><button class="btn p full" style="margin-top:12px" onclick="matVendor(this)">Save vendor</button>');}
