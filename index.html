@@ -45,7 +45,7 @@ html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 Inter,-ap
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 a{color:var(--acc)}
 .wrap{max-width:1200px;margin:0 auto;padding:0 16px}
-.top{position:sticky;top:var(--safe-t);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:var(--safe-t);z-index:28;background:var(--bg);border-bottom:1px solid var(--line);-webkit-transform:translateZ(0);transform:translateZ(0)}
 .topin{display:flex;align-items:center;gap:10px;min-height:60px}
 .logo{width:38px;height:38px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:10.5px;letter-spacing:.3px;flex:none;overflow:hidden}
 .logo img{width:100%;height:100%;object-fit:contain;padding:4px}
@@ -105,7 +105,7 @@ input[type=range]{padding:0;border:0;box-shadow:none;accent-color:var(--acc)}
 .udot{width:9px;height:9px;border-radius:50%;background:var(--acc);flex:none}
 .ib.bell{position:relative}.ib.bell .dot{position:absolute;top:-4px;right:-4px}
 .bdgchip{font-size:13px}
-main{padding:22px 0 calc(96px + var(--safe-b))}
+main{position:relative;z-index:1;padding:22px 0 calc(96px + var(--safe-b))}
 h1{font-size:26px;margin:4px 0 4px;line-height:1.25;font-weight:600;letter-spacing:-.02em}
 h2{font-size:19px;margin:24px 0 10px;font-weight:500;letter-spacing:-.01em}
 h3{font-size:15.5px;margin:0 0 4px;font-weight:600}
@@ -359,7 +359,7 @@ html{-webkit-text-size-adjust:100%;touch-action:manipulation}body{overscroll-beh
 body.side .netpill{left:calc(50% + 118px)}
 .syncst{font-size:12.5px;color:var(--mut);display:block}.syncst.warn{color:#b7791f}.syncst.bad{color:var(--bad);font-weight:600}.syncst.ok:before{content:"● ";color:#1f9d55}
 .sidefoot .syncst{margin:0 0 8px;cursor:pointer}.sidefoot .rf{margin-bottom:8px}
-.ptr{position:fixed;left:50%;top:calc(64px + var(--safe-t));width:38px;height:38px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;z-index:40;opacity:0;transform:translate(-50%,-30px);transition:transform .2s,opacity .2s;pointer-events:none;color:var(--acc)}
+.ptr{position:fixed;left:50%;top:calc(64px + var(--safe-t));width:38px;height:38px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;z-index:24;opacity:0;transform:translate(-50%,-30px);transition:transform .2s,opacity .2s;pointer-events:none;color:var(--acc)}
 .ptr svg{width:20px;height:20px}.ptr.go svg{animation:sp .8s linear infinite}
 .updbar{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);z-index:95;background:var(--txt);color:var(--bg);border-radius:14px;padding:8px 8px 8px 14px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:92vw}
 @media(min-width:900px){.updbar{bottom:24px}}
