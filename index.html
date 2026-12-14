@@ -47,6 +47,7 @@ a{color:var(--acc)}
 .wrap{max-width:1200px;margin:0 auto;padding:0 16px}
 .top{position:sticky;top:var(--safe-t);z-index:28;background:var(--bg);border-bottom:1px solid var(--line);-webkit-transform:translateZ(0);transform:translateZ(0)}
 .topin{display:flex;align-items:center;gap:10px;min-height:60px}
+@media(max-width:440px){.topin{gap:6px;padding:0 10px}.top .ib,.top .logo,.top .av{width:34px;height:34px}.top .ib svg{width:17px;height:17px}}
 .logo{width:38px;height:38px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:10.5px;letter-spacing:.3px;flex:none;overflow:hidden}
 .logo img{width:100%;height:100%;object-fit:contain;padding:4px}
 .ttl{flex:1;min-width:0}
@@ -599,9 +600,9 @@ img[data-tf]:not([src]){background:var(--card2)}
 /* ---- v2.11.5: people cards, tighter dashboard, back bar, depts, anti-save ---- */
 img,.no-save img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 .no-save{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.backrow{display:flex;align-items:center;gap:8px;margin:-4px 0 8px}
-.backbtn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px 5px 9px;font-size:13px;font-weight:600;color:var(--sub);cursor:pointer}
-.backbtn svg{width:15px;height:15px}
+.backrow{display:none}
+ol.sub{line-height:1.7}ol.sub li{margin-bottom:4px}
+label:has(>a),label:has(>input[type=checkbox]){line-height:1.7}label a{white-space:nowrap}
 .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
 @media(min-width:700px){.pgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}}
 @media(min-width:1100px){.pgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
@@ -1027,10 +1028,10 @@ function shell(o){
   var right=(o.cal?'<button class="ib" onclick="openCalendar()" aria-label="Calendar" title="Calendar">'+ic('cal')+'</button>':'')+(o.bell?'<button class="ib bell" onclick="openNotifs()" aria-label="Notifications">'+ic('bell')+(S.data&&S.data.unread?'<span class="dot">'+S.data.unread+'</span>':'')+'</button>':'')+(S.token?'<button class="ib" onclick="openSettings()" aria-label="Settings" title="Settings">'+ic('gear')+'</button>':'<button class="ib themebtn" onclick="cycleTheme()" aria-label="Theme">'+ic(themeIcon())+'</button>');
   right+=S.me?'<div onclick="openAccount()" style="cursor:pointer">'+avatar(S.me)+'</div>':(S.token?'':'<button class="btn sm" onclick="go(\'#/\')">Login</button>');
   if(o.brand&&o.tap){var lg=logo.replace('<div class="logo">','<div class="logo dhide" style="cursor:pointer" onclick="'+o.tap+'" title="Home">');
-    return '<div class="top"><div class="wrap topin">'+(o.back?'<button class="ib" onclick="'+o.back+'" aria-label="Back">'+ic('back')+'</button>':'')+lg+
+    return '<div class="top"><div class="wrap topin">'+(o.back?'<button class="ib topback" onclick="'+o.back+'" aria-label="Back">'+ic('back')+'</button>':'')+lg+
     '<div class="ttl brand dhide"><b class="hit" onclick="'+o.tap+'" title="Home">'+esc(o.title)+'</b>'+(o.subtitle?'<small class="hit" '+(o.sw?'onclick="'+o.sw+'" title="Switch event"':'')+'>'+esc(o.subtitle)+(o.sw?' ▾':'')+'</small>':'')+'</div>'+
     (o.evName?'<button class="devbtn only-desk" onclick="'+(o.sw||o.tap)+'" title="Switch event"><span class="cdot"></span>'+esc(o.evName)+(o.sw?' ▾':'')+'</button>':'<div class="devbtn only-desk" style="background:none;border:0;cursor:default"></div>')+right+'</div></div>';}
-  return '<div class="top"><div class="wrap topin">'+(o.back?'<button class="ib" onclick="'+o.back+'" aria-label="Back">'+ic('back')+'</button>':'')+logo+
+  return '<div class="top"><div class="wrap topin">'+(o.back?'<button class="ib topback" onclick="'+o.back+'" aria-label="Back">'+ic('back')+'</button>':'')+logo+
     '<div class="ttl'+(o.tap?' tap':'')+(o.brand?' brand':'')+'" '+(o.tap?'onclick="'+o.tap+'"':'')+'><b>'+esc(o.title)+'</b>'+(o.subtitle?'<small>'+esc(o.subtitle)+(o.tap?' ▾':'')+'</small>':'')+'</div>'+right+'</div></div>';
 }
 function logoutLocal(keepQueue){if(_retryTm){clearTimeout(_retryTm);_retryTm=null;}S.token='';S.me=null;S.ev=null;S.data=null;S.pub=null;S.tab='';S.sub={};S.dataAt=0;S._nav=[];S._dept=null;S._reopenTeam=null;localStorage.removeItem('osoa-token');if(!keepQueue){try{localStorage.removeItem('osoa-last-uid');}catch(e){}}cacheClear();
@@ -1207,8 +1208,10 @@ function openEvent(id){
     else if(err&&err.net){S.refreshFail=Date.now();syncUI();}else toast(errMsg(err),1);});
 }
 function goDash(){if(!S.data||!S.data.role){go('#/');return;}setTab(S.data.role==='admin'?'dash':(S.data.role==='artist'?'ahome':'home'));}
+function isMainTab(d,tab){return !!(d&&d.role&&tabsFor(d).some(function(x){return x[0]===tab&&x[3]==='m';}));}
 function refreshShell(){var src=S.data||S.pub;var e=src.event,p=src.program||prog(e.programId),brandTap=(S.data&&S.data.role)?"goDash()":"go('#/')";
-  var top=document.querySelector('.top');if(top)top.outerHTML=shell({title:String(p.name||'One State One Artist').toUpperCase(),subtitle:'MANAGEMENT DESK · '+e.name,evName:e.name,brand:1,color:p.color,logoId:p.logoId,short:p.short,tap:brandTap,sw:"eventSwitcher()",bell:!!(S.data&&S.data.role&&S.data.role!=='artist'),cal:!!(S.data&&S.data.role)});}
+  var canBack=!!(S.data&&S.data.role&&S._nav&&S._nav.length&&!isMainTab(S.data,S.tab));
+  var top=document.querySelector('.top');if(top)top.outerHTML=shell({title:String(p.name||'One State One Artist').toUpperCase(),subtitle:'MANAGEMENT DESK · '+e.name,evName:e.name,brand:1,color:p.color,logoId:p.logoId,short:p.short,tap:brandTap,sw:"eventSwitcher()",back:canBack?"goBack()":'',bell:!!(S.data&&S.data.role&&S.data.role!=='artist'),cal:!!(S.data&&S.data.role)});}
 function reloadEvent(){var ev=S.ev;return A('api_eventData',{eventId:ev}).then(function(d){if(S.ev===ev)useData(d);});}
 function useData(d){if(!d||d.done){reloadEvent().catch(function(){});return;}if(d.queued){if(S.data){cacheSet('ev:'+S.ev,S.data);drawEvent();}return;}
   S.data=d;S.dataAt=Date.now();d._at=S.dataAt;cacheSet('ev:'+S.ev,d);drawEvent();startAlerts();syncUI();if(d&&d.warnings&&d.warnings.length)toast(d.warnings.join(' · '),1);}
@@ -1246,20 +1249,20 @@ function deptNavHtml(d){var teams=d.teams||[];if(!teams.length||d.role==='artist
   var ord=mine.concat(teams.filter(function(x){return !mids[x.teamId];}));
   return '<div class="side-sec only-desk">Departments</div>'+ord.map(function(x){var tid=deptTabFor(x);
     return '<button class="tab desk'+(S.tab===tid?' on':'')+'" onclick="setTab(\''+esc(tid)+'\')" title="'+esc(x.name)+'">'+ic(deptIcon(x))+esc(deptShort(x.name))+(mids[x.teamId]?'<span class="dot" style="background:var(--acc);width:8px;height:8px;min-width:0;padding:0" title="Your team"></span>':'')+'</button>';}).join('');}
-function backBarHtml(){if(!S._nav||!S._nav.length||['dash','home','ahome'].indexOf(S.tab)>=0)return '';
-  return '<div class="backrow"><button class="backbtn" onclick="goBack()">'+ic('back')+'Back</button></div>';}
+function backBarHtml(){return '';}
 function goBack(fromPop){if(!$('tabs')||!S._nav||!S._nav.length)return;var prev=S._nav.pop();
   S.tab=prev.tab;S.sub=prev.sub||{};S._dept=prev.dept||null;
   if(!fromPop&&history.state&&history.state.tab){_skipPop=true;history.back();}
   drawEvent();setTimeout(function(){window.scrollTo(0,prev.scroll||0);},0);}
-function drawEvent(){if(!$('tabs'))return;refreshShell();var d=S.data,t=tabsFor(d);
-  if(!d.role){$('tabs').innerHTML='';document.body.classList.remove('side');return drawGuest();}
+function drawEvent(){if(!$('tabs'))return;var d=S.data,t=tabsFor(d);
+  if(!d.role){refreshShell();$('tabs').innerHTML='';document.body.classList.remove('side');return drawGuest();}
   document.body.classList.add('side');
   var all=t.map(function(x){return x[0];}).concat(['announcements','schedule','activity','public','access','selection','materials','health']);
   (d.teams||[]).forEach(function(x){all.push('dept:'+x.teamId);});
   if(!S.tab){try{S.tab=sessionStorage.getItem('osoa-tab:'+S.ev)||'';}catch(x){}}
   if(!S.tab||all.indexOf(S.tab)<0)S.tab=t[0][0];
   try{sessionStorage.setItem('osoa-tab:'+S.ev,S.tab);}catch(x){}
+  refreshShell();
   var mTabs=t.filter(function(x){return x[3]==='m'&&x[0]!=='more';}).map(function(x){return x[0];});
   var dTabs=t.filter(function(x){return x[0]!=='more';}).map(function(x){return x[0];}).concat((d.teams||[]).map(deptTabFor));
   var mMoreOn=S.tab==='more'||mTabs.indexOf(S.tab)<0, dMoreOn=S.tab==='more'||dTabs.indexOf(S.tab)<0;
@@ -1276,7 +1279,10 @@ function drawEvent(){if(!$('tabs'))return;refreshShell();var d=S.data,t=tabsFor(
     ahome:drawAHome,aprofile:drawAProfile,updates:drawUpdates,schedule:drawScheduleTab,public:drawGuest,announcements:drawAnnPage,activity:drawActivity,access:drawRequests,materials:drawMaterials,health:drawDataHealth}[S.tab];}
   (f||drawDash)();if(S.tab!=='public'){var bb=backBarHtml(),gb=grantBar();if(gb)$('main').insertAdjacentHTML('afterbegin',gb);if(bb)$('main').insertAdjacentHTML('afterbegin',bb);}syncUI();hydrateFiles();
 }
-function setTab(t){if(S.tab&&S.tab!==t&&S.data&&S.data.role){S._nav=S._nav||[];S._nav.push({tab:S.tab,sub:Object.assign({},S.sub),dept:S._dept,scroll:window.scrollY||0});if(S._nav.length>25)S._nav.shift();try{history.pushState({tab:t},'');}catch(x){}}
+function setTab(t){if(S.data&&S.data.role){
+    if(isMainTab(S.data,t)){S._nav=[];}
+    else if(S.tab&&S.tab!==t){S._nav=S._nav||[];S._nav.push({tab:S.tab,sub:Object.assign({},S.sub),dept:S._dept,scroll:window.scrollY||0});if(S._nav.length>25)S._nav.shift();try{history.pushState({tab:t},'');}catch(x){}}
+  }
   S.tab=t;drawEvent();window.scrollTo(0,0);}
 
 /* ---- access timers ---- */
@@ -2202,7 +2208,7 @@ function drawSelection(){var d=S.data;if(!d.sections.artists||!d.selection){$('m
     (unbooked?'<div class="chip '+(S.sub.snb?'on':'')+'" onclick="S.sub.snb=!S.sub.snb;drawSelection()">Not booked ('+unbooked+')</div>':'')+
     (groups.length?'<select style="width:auto" onchange="S.sub.sgp=this.value;selDrawBody()"><option value="">All groups</option>'+groups.map(function(g){return '<option value="'+esc(g.id)+'" '+(S.sub.sgp===g.id?'selected':'')+'>'+esc(g.name)+'</option>';}).join('')+'<option value="_none" '+(S.sub.sgp==='_none'?'selected':'')+'>Not in a group</option></select>':'')+
     '<select style="width:auto" onchange="S.sub.sc=this.value;selDrawBody()"><option value="">All categories</option>'+Object.keys(cats).sort().map(function(c){return '<option '+(S.sub.sc===c?'selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select>'+
-    '<div class="seg" style="flex:none"><button class="'+(view==='board'?'on':'')+'" onclick="S.sub.sv=\'board\';drawSelection()">Board</button><button class="'+(view==='decision'?'on':'')+'" onclick="S.sub.sv=\'decision\';drawSelection()">Decision</button><button class="'+(view==='rank'?'on':'')+'" onclick="S.sub.sv=\'rank\';drawSelection()">Ranking</button><button class="'+(view==='list'?'on':'')+'" onclick="S.sub.sv=\'list\';drawSelection()">List</button><button class="'+(view==='artform'?'on':'')+'" onclick="S.sub.sv=\'artform\';drawSelection()">Art forms</button></div></div><div id="sel_body"></div>';
+    '<div class="seg" style="flex:none;max-width:100%;overflow-x:auto;scrollbar-width:none"><button class="'+(view==='board'?'on':'')+'" onclick="S.sub.sv=\'board\';drawSelection()">Board</button><button class="'+(view==='decision'?'on':'')+'" onclick="S.sub.sv=\'decision\';drawSelection()">Decision</button><button class="'+(view==='rank'?'on':'')+'" onclick="S.sub.sv=\'rank\';drawSelection()">Ranking</button><button class="'+(view==='list'?'on':'')+'" onclick="S.sub.sv=\'list\';drawSelection()">List</button><button class="'+(view==='artform'?'on':'')+'" onclick="S.sub.sv=\'artform\';drawSelection()">Art forms</button></div></div><div id="sel_body"></div>';
   $('main').innerHTML=h;selDrawBody();}
 function todayInterviewsSheet(){var td=ymd(new Date()),sl=(S.data.selection.slots||[]).filter(function(x){return x.booked&&String(x.start).slice(0,10)===td;}),note=(S.data.selection||{}).slotNote||'';
   sheet('Today\'s interviews ('+sl.length+')',(note?'<div class="infobox" style="margin-bottom:10px">Interview link / note: <b>'+esc(note)+'</b></div>':'')+
@@ -2223,7 +2229,7 @@ function decisionHtml(l){var d=S.data,sel=d.selection,rnd=S.sub.drnd||'r1',can=s
   var ratedMe=pool.filter(function(a){return rnd==='r1'?(a.ratings||[]).some(function(r){return r.userId===sel.me;}):(a.scores||[]).some(function(s){return s.userId===sel.me;});}).length;
   var opts=rnd==='r1'?[['interview','Selected for Interview','ok'],['discuss','Need to discuss','gold'],['rejected','Not selected','bad']]:
     [['level3','Confirmed','ok'],['waitlist','Waitlist','blue'],['discuss','Need to discuss','gold'],['rejected','Not selected','bad']];
-  var h='<div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px"><div class="seg" style="flex:none"><button class="'+(rnd==='r1'?'on':'')+'" onclick="S.sub.drnd=\'r1\';selDrawBody()">Round 1 · Artwork → Interview</button><button class="'+(rnd==='r2'?'on':'')+'" onclick="S.sub.drnd=\'r2\';selDrawBody()">Round 2 · Final Selection</button></div>'+
+  var h='<div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px"><div class="seg" style="flex:none;max-width:100%"><button class="'+(rnd==='r1'?'on':'')+'" onclick="S.sub.drnd=\'r1\';selDrawBody()">Round 1 · Artwork</button><button class="'+(rnd==='r2'?'on':'')+'" onclick="S.sub.drnd=\'r2\';selDrawBody()">Round 2 · Final</button></div>'+
     '<span class="mut grow" style="font-size:12.5px">Your progress: <b>'+ratedMe+' / '+pool.length+' rated</b></span>'+
     (can&&pool.length?'<div class="row" style="gap:6px"><input id="dec_topn" type="number" min="1" max="500" value="'+(rnd==='r2'&&sel.seatTarget?sel.seatTarget:10)+'" style="width:70px;padding:6px 8px"><button class="btn sm" onclick="decAutoTop(\''+rnd+'\')">Select Top N</button></div>':'')+'</div>';
   if(!pool.length)return h+'<div class="empty"><p>No artists in this round yet.</p></div>';
