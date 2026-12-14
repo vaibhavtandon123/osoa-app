@@ -676,6 +676,14 @@ label:has(>a),label:has(>input[type=checkbox]){line-height:1.7}label a{white-spa
 .cvod{background:var(--badbg);border:1px solid color-mix(in srgb,var(--bad) 28%,transparent);border-radius:14px;padding:9px 12px;margin-bottom:10px}
 .cvod .row{gap:8px;color:var(--bad)}
 .cvod .oditem{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;cursor:pointer;border-top:1px solid color-mix(in srgb,var(--bad) 15%,transparent);margin-top:4px;padding-top:6px}
+.acc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:20px 0 8px}.acc-head h2{margin:0}
+.acc-pills{display:flex;flex-wrap:wrap;gap:7px}
+.acpill{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:11px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:500;cursor:pointer;color:var(--txt)}
+.acpill.ok{background:var(--okbg);border-color:color-mix(in srgb,var(--ok) 28%,var(--line));color:var(--ok)}
+.acpill svg{width:14px;height:14px;flex:none}
+.acgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}@media(max-width:540px){.acgrid{grid-template-columns:1fr}}
+.acg{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--card);border:1px solid var(--line);min-width:0}
+.acg .grow{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 </style>
 </head>
 <body>
@@ -711,7 +719,7 @@ var VERSIONS=[
   {v:'1.1.0',d:'15 Nov 2026 · 9:16 PM',s:'Teams, Team Map, Budget, desktop layout',p:['Introduced teams with department heads','Added the Team Map and team-level tasks','Added event budgets and expense tracking','Introduced a desktop layout with sidebar navigation']},
   {v:'1.0.0',d:'15 Nov 2026 · 8:02 PM',s:'First version',p:['Launched event selection and the public guest page','Added login and artist registration','Introduced the admin dashboard and volunteer check-in','Added tasks, announcements and the event schedule']}
 ];
-var APPV=VERSIONS[0].v,APPB=4;
+var APPV=VERSIONS[0].v,APPB=5;
 var S={settings:(function(){try{return JSON.parse(localStorage.getItem('osoa-settings')||'null');}catch(x){return null;}})(),token:localStorage.getItem('osoa-token')||'',me:null,programs:[],events:[],cats:[],filter:'all',ev:null,data:null,pub:null,tab:'',sub:{}};
 var $=function(id){return document.getElementById(id);};
 function jsq(s){return esc(String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/[\r\n\u2028\u2029]/g,' ').replace(/</g,'\\x3c'));}
@@ -1127,40 +1135,44 @@ function statesList(){return '<datalist id="states">'+STATES.map(function(s){ret
 function opts(list,sel,ph){return (ph?'<option value="">'+ph+'</option>':'')+list.map(function(x){return '<option '+(x===sel?'selected':'')+'>'+esc(x)+'</option>';}).join('');}
 var _suType='volunteer';
 function renderSignup(){
-  authShell('<div class="authlogo"><h1 style="margin:6px 0 0">Create account</h1><p class="sub" style="margin:0">One account works for every event.</p></div>'+
-  '<div class="seg" style="margin-bottom:12px"><button id="t_vol" onclick="setSuType(\'volunteer\')">Register as Volunteer</button><button id="t_art" onclick="setSuType(\'artist\')">Register as Artist</button></div>'+
-  '<div class="card" style="padding:18px" id="suform"></div><p style="text-align:center">Already have an account? <a href="#/">Log in</a></p>');setSuType(_suType);
-  call('api_publicInit',{}).then(function(r){var was=aadOn();S.settings=r.settings||{};try{localStorage.setItem('osoa-settings',JSON.stringify(S.settings));}catch(x){}if(was!==aadOn()&&$('suform'))setSuType(_suType);}).catch(function(){});}
-function setSuType(t){_suType=t;$('t_vol').classList.toggle('on',t==='volunteer');$('t_art').classList.toggle('on',t==='artist');var vol=t==='volunteer';
-  $('suform').innerHTML=(vol?'<div class="infobox" style="margin-top:0">Volunteers need admin approval for each event. All fields are required.</div>':'')+
-  '<h3>Basic details</h3>'+
-  (vol?'<label class="req">Your photo</label><input id="s_photo" type="file" accept="image/*">':'')+
+  authShell('<div class="authlogo"><h1 style="margin:6px 0 0">Create account</h1><p class="sub" style="margin:0">One account works for every event — join as Artist or Volunteer inside any event.</p></div>'+
+  '<div class="card" style="padding:18px" id="suform"></div><p style="text-align:center">Already have an account? <a href="#/">Log in</a></p>');setSuType('member');
+  call('api_publicInit',{}).then(function(r){var was=aadOn();S.settings=r.settings||{};try{localStorage.setItem('osoa-settings',JSON.stringify(S.settings));}catch(x){}if(was!==aadOn()&&$('suform'))setSuType('member');}).catch(function(){});}
+function setSuType(t){_suType=t||'member';var vol=_suType==='volunteer';
+  $('suform').innerHTML='<h3>Basic details</h3>'+
+  '<label>Your photo (optional)</label><input id="s_photo" type="file" accept="image/*">'+
   '<label class="req">Full name</label><input id="s_name" autocomplete="name">'+
   '<div class="two"><div><label class="req">Username</label><input id="s_user" autocapitalize="none" placeholder="ramesh.kumar"></div><div><label class="req">Password</label><input id="s_pass" type="password" autocomplete="new-password" placeholder="6+ characters"></div></div>'+
   '<div class="two"><div><label class="req">Mobile</label><input id="s_mob" inputmode="tel" placeholder="10 digits"></div><div><label class="req">Email</label><input id="s_email" type="email" autocapitalize="none"></div></div>'+
   '<div class="two"><div><label class="req">State</label><input id="s_state" list="states"></div><div><label class="req">City</label><input id="s_city"></div></div>'+
-  (vol?'':'<label class="req">Date of birth</label><input id="s_dob" type="date">')+
-  (vol?volExtraFields({})+aadhaarFields(true):'')+parentFields()+statesList()+
+  volExtraFields({})+
+  (vol?aadhaarFields(true):'')+parentFields()+statesList()+
   '<label style="font-weight:500;color:var(--txt);margin-top:16px"><input type="checkbox" id="s_terms">I agree that my details are stored and used by the organisers for event management, as described in the <a href="#/privacy" target="_blank">Privacy policy</a> and <a href="#/terms" target="_blank">Terms</a>.</label>'+
-  '<div class="err" id="err"></div><button class="btn p full" style="margin-top:14px" onclick="doSignup(this)">Create '+(vol?'volunteer':'artist')+' account</button>';
+  '<div class="err" id="err"></div><button class="btn p full" style="margin-top:14px" onclick="doSignup(this)">Create account</button>';
   if($('s_dob')){$('s_dob').addEventListener('change',minorCheck);$('s_dob').addEventListener('input',minorCheck);}}
 function volExtraFields(m){return '<h3 style="margin-top:20px">Personal details</h3>'+
   '<div class="two"><div><label class="req">Date of birth</label><input id="s_dob" type="date" value="'+esc(m.dob||'')+'"></div><div><label class="req">Blood group</label><select id="s_blood">'+opts(BLOOD,m.bloodGroup,'Choose…')+'</select></div></div>'+
   '<label class="req">Address</label><textarea id="s_addr" style="min-height:64px">'+esc(m.address||'')+'</textarea>'+
-  '<div class="two"><div><label class="req">T-shirt size</label><select id="s_tshirt">'+opts(TSHIRT,m.tshirt,'Choose…')+'</select></div><div><label class="req">Skills</label><input id="s_skills" placeholder="Design, driving, anchoring…" value="'+esc(m.skills||'')+'"></div></div>'+
+  '<div class="two"><div><label class="req">T-shirt size</label><select id="s_tshirt">'+opts(TSHIRT,m.tshirt,'Choose…')+'</select></div><div><label class="req">Skills & hobbies</label><input id="s_skills" placeholder="Design, painting, anchoring…" value="'+esc(m.skills||'')+'"></div></div>'+
   '<h3 style="margin-top:20px">Emergency contact</h3>'+
   '<div class="three"><div><label class="req">Name</label><input id="s_emn" value="'+esc(m.emName||'')+'"></div><div><label class="req">Relation</label><input id="s_emr" placeholder="Father, Wife…" value="'+esc(m.emRelation||'')+'"></div><div><label class="req">Mobile</label><input id="s_emm" inputmode="tel" value="'+esc(m.emMobile||'')+'"></div></div>';}
+function volHealthFields(m){return '<h3 style="margin-top:20px">Food & emergency health (volunteers)</h3>'+
+  '<div class="two"><div><label>Food preference</label><select id="s_food">'+opts(['','Vegetarian','Jain','Vegan'],m.foodPref||'')+'</select></div><div><label>Any allergies?</label><input id="s_allg" value="'+esc(m.allergies||'')+'" placeholder="e.g. peanuts, dust, medicine"></div></div>'+
+  '<label>Regular medications / health condition</label><input id="s_meds" value="'+esc(m.medications||'')+'" placeholder="e.g. asthma inhaler, insulin, BP">'+
+  '<div class="two"><div><label>Dietary notes</label><input id="s_diet" value="'+esc(m.dietaryNotes||'')+'" placeholder="e.g. no onion/garlic, low spice"></div><div><label>Phobia / motion sickness / first-aid alert</label><input id="s_faid" value="'+esc(m.firstAidAlert||'')+'" placeholder="e.g. heights, motion sickness"></div></div>';}
 function aadhaarFields(isNew){if(!aadOn())return '';return '<h3 style="margin-top:20px">Aadhaar</h3><div class="mut">Only event admins can see this. Every view is recorded.</div>'+
   '<div class="two"><div><label class="'+(isNew?'req':'')+'">Aadhaar number</label><input id="s_aad" inputmode="numeric" maxlength="14" oninput="fmtAad(this)" placeholder="'+(isNew?'1234 5678 9012':'Leave empty to keep')+'"></div><div><label class="'+(isNew?'req':'')+'">Aadhaar photo</label><input id="s_aadimg" type="file" accept="image/*"></div></div>'+
   (isNew?'<label style="font-weight:500;color:var(--txt)"><input type="checkbox" id="s_consent">I give my Aadhaar for identity verification for this event.</label>':'');}
 function fmtAad(el){var d=el.value.replace(/\D/g,'').slice(0,12);el.value=d.replace(/(\d{4})(?=\d)/g,'$1 ');}
-function volPayload(){return {dob:$('s_dob').value,bloodGroup:$('s_blood').value,address:$('s_addr').value,tshirt:$('s_tshirt').value,skills:$('s_skills').value,emName:$('s_emn').value,emRelation:$('s_emr').value,emMobile:$('s_emm').value};}
+function volPayload(){var o={dob:$('s_dob').value,bloodGroup:$('s_blood').value,address:$('s_addr').value,tshirt:$('s_tshirt').value,skills:$('s_skills').value,emName:$('s_emn').value,emRelation:$('s_emr').value,emMobile:$('s_emm').value};
+  if($('s_food')){o.foodPref=$('s_food').value;o.allergies=$('s_allg').value;o.medications=$('s_meds').value;o.dietaryNotes=$('s_diet').value;o.firstAidAlert=$('s_faid').value;}
+  return o;}
 function doSignup(b){$('err').textContent='';busy(b,1);var vol=_suType==='volunteer';
-  var p={accountType:_suType,fullName:$('s_name').value,username:$('s_user').value,password:$('s_pass').value,mobile:$('s_mob').value,email:$('s_email').value,state:$('s_state').value,city:$('s_city').value,terms:$('s_terms').checked};
-  if(vol){Object.assign(p,volPayload());if($('s_aad')){p.aadhaarNumber=$('s_aad').value;p.consent=$('s_consent').checked;}}
+  var p={accountType:_suType||'member',fullName:$('s_name').value,username:$('s_user').value,password:$('s_pass').value,mobile:$('s_mob').value,email:$('s_email').value,state:$('s_state').value,city:$('s_city').value,terms:$('s_terms').checked};
+  Object.assign(p,volPayload());if($('s_aad')){p.aadhaarNumber=$('s_aad').value;p.consent=$('s_consent').checked;}
   p.dob=$('s_dob')?$('s_dob').value:'';if($('s_par')&&!$('s_par').classList.contains('hide')){p.parentName=$('s_pn').value;p.parentPhone=$('s_pp').value;p.parentEmail=$('s_pe').value;p.parentConsent=$('s_pc').checked;p.parentPublic=$('s_ppub').checked;}
-  var say=function(m){b.innerHTML='<span class="spin"></span> '+m;};if(vol)say('Preparing photos…');
-  Promise.all([vol&&fileOf('s_photo')?readImg(fileOf('s_photo'),600).catch(function(e){throw 'Profile photo: '+e;}):'',vol&&$('s_aadimg')&&fileOf('s_aadimg')?readImg(fileOf('s_aadimg'),1600).catch(function(e){throw 'Aadhaar photo: '+e;}):'']).then(function(r){p.photo=r[0]||undefined;p.aadhaarImage=r[1]||undefined;say('Creating your account…');p.deviceName=deviceName();return call('api_signup',p);})
+  var say=function(m){b.innerHTML='<span class="spin"></span> '+m;};if(fileOf('s_photo')||$('s_aadimg'))say('Preparing photos…');
+  Promise.all([fileOf('s_photo')?readImg(fileOf('s_photo'),600).catch(function(e){throw 'Profile photo: '+e;}):'',vol&&$('s_aadimg')&&fileOf('s_aadimg')?readImg(fileOf('s_aadimg'),1600).catch(function(e){throw 'Aadhaar photo: '+e;}):'']).then(function(r){p.photo=r[0]||undefined;p.aadhaarImage=r[1]||undefined;say('Creating your account…');p.deviceName=deviceName();return call('api_signup',p);})
   .then(afterAuth).catch(function(e){busy(b,0);var m=errMsg(e);if(/already (taken|registered)/i.test(m))m+=' If you just tried to sign up, your account may already be created — try logging in.';$('err').textContent=m;$('err').scrollIntoView({block:'center',behavior:'smooth'});});}
 
 /* ============ EVENTS LIST ============ */
@@ -1219,19 +1231,19 @@ function doChangePass(b){busy(b,1);A('api_changePassword',{oldPassword:$('c_old'
 
 /* ---- my profile page ---- */
 function renderMyProfile(){$('app').innerHTML=shell({title:'My profile',subtitle:'',back:"history.back()"})+'<main class="wrap" id="main">'+skel(3)+'</main>';
-  A('api_me',{}).then(function(m){S.me=m;var vol=m.accountType!=='artist';
+  A('api_me',{}).then(function(m){S.me=m;var vol=m.accountType!=='artist',hasVol=!!(m.hasVolunteered||m.accountType==='volunteer');
     $('main').innerHTML='<div style="max-width:720px">'+(vol&&!m.hasAadhaar&&aadOn()?'<div class="warnbox" style="margin:0 0 12px">Please complete your profile (including Aadhaar) to join events as a volunteer.</div>':'')+
     '<div class="card" style="padding:18px"><div class="row">'+avatar(m,'lg')+'<div class="grow"><b style="font-size:17px">'+esc(m.fullName)+'</b><div class="mut">@'+esc(m.username)+'</div></div><label class="btn sm" style="margin:0">Change photo<input type="file" accept="image/*" class="hide" id="s_photo" onchange="this.parentNode.firstChild.textContent=\'Photo selected\'"></label></div>'+
     '<label class="req">Full name</label><input id="s_name" value="'+esc(m.fullName)+'"><div class="two"><div><label class="req">Mobile</label><input id="s_mob" inputmode="tel" value="'+esc(m.mobile)+'"></div><div><label class="req">Email</label><input id="s_email" type="email" value="'+esc(m.email)+'"></div></div>'+
     '<div class="two"><div><label class="req">State</label><input id="s_state" list="states" value="'+esc(m.state)+'"></div><div><label class="req">City</label><input id="s_city" value="'+esc(m.city)+'"></div></div>'+
     '<label>Instagram</label><input id="s_ig" autocapitalize="none" placeholder="@yourhandle" value="'+esc(m.instagram)+'"><label>Short bio</label><textarea id="s_bio">'+esc(m.bio)+'</textarea>'+
     '<div class="row" style="margin-top:14px"><div class="grow"><b>Show my birthday to others</b><div class="mut">Your birthday appears on the dashboard and calendar for team members.</div></div><label class="switch"><input type="checkbox" id="s_showbday" '+(m.showBirthday!==false?'checked':'')+'><i></i></label></div>'+
-    (vol?volExtraFields(m)+aadhaarFields(!m.hasAadhaar)+(m.hasAadhaar&&aadOn()?'<div class="mut" style="margin-top:6px">Aadhaar on file: XXXX XXXX '+esc(m.aadhaarLast4)+'</div>':''):'')+statesList()+
-    '<div class="err" id="err"></div><button class="btn p full" style="margin-top:14px" onclick="saveMyProfile(this,'+vol+','+(!m.hasAadhaar&&aadOn())+')">Save profile</button></div>'+yourDataCard()+'</div>';
+    volExtraFields(m)+(hasVol?volHealthFields(m):'')+(vol?aadhaarFields(!m.hasAadhaar)+(m.hasAadhaar&&aadOn()?'<div class="mut" style="margin-top:6px">Aadhaar on file: XXXX XXXX '+esc(m.aadhaarLast4)+'</div>':''):'')+statesList()+
+    '<div class="err" id="err"></div><button class="btn p full" style="margin-top:14px" onclick="saveMyProfile(this,'+vol+','+(vol&&!m.hasAadhaar&&aadOn())+')">Save profile</button></div>'+yourDataCard()+'</div>';
   }).catch(function(e){$('main').innerHTML='<div class="empty">'+esc(errMsg(e))+'</div>';});}
 function saveMyProfile(b,vol,needAad){$('err').textContent='';busy(b,1);
   var p={fullName:$('s_name').value,mobile:$('s_mob').value,email:$('s_email').value,state:$('s_state').value,city:$('s_city').value,instagram:$('s_ig').value,bio:$('s_bio').value,showBirthday:$('s_showbday')?$('s_showbday').checked:true};
-  if(vol){Object.assign(p,volPayload());p.full=true;if($('s_aad')&&$('s_aad').value)p.aadhaarNumber=$('s_aad').value;if(needAad&&$('s_consent')&&!$('s_consent').checked){busy(b,0);$('err').textContent='Please accept the Aadhaar consent.';return;}}
+  Object.assign(p,volPayload());if(vol){p.full=true;if($('s_aad')&&$('s_aad').value)p.aadhaarNumber=$('s_aad').value;if(needAad&&$('s_consent')&&!$('s_consent').checked){busy(b,0);$('err').textContent='Please accept the Aadhaar consent.';return;}}
   Promise.all([fileOf('s_photo')?readImg(fileOf('s_photo'),600):'',vol&&$('s_aadimg')&&fileOf('s_aadimg')?readImg(fileOf('s_aadimg'),1600):'']).then(function(r){if(r[0])p.photo=r[0];if(r[1])p.aadhaarImage=r[1];
     if(vol&&needAad&&(!p.aadhaarImage||!p.aadhaarNumber))throw 'Please add your Aadhaar number and photo.';return A('api_updateProfile',p);})
   .then(function(me){setMe(me);busy(b,0);toast('Profile saved');renderMyProfile();}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
@@ -1268,7 +1280,7 @@ function badgeCount(d){var lead=d.role==='admin'||(d.myHeadTeams||[]).length,pa=
 function finBadge(d){return d.finance?d.finance.expenses.filter(function(x){return x.status==='requested'&&(!x.needsAdmin||d.role==='admin');}).length:0;}
 function deptKind(t){if(!t)return '';if(t.deptType&&t.deptType!=='general')return t.deptType;var n=String(t.name||'');if(/select/i.test(n))return 'selection';if(/finance|account|budget/i.test(n))return 'finance';if(/material|stationer|stationar/i.test(n))return 'materials';if(/sponsor/i.test(n))return 'sponsor';if(/logistic|travel|stay|venue|transport/i.test(n))return 'logistics';if(/social/i.test(n))return 'social';if(/media|photo|video|docum/i.test(n))return 'media';return 'general';}
 function deptTabFor(t){var k=deptKind(t);if(k==='selection')return 'selection';if(k==='finance')return 'finance';if(k==='materials')return 'materials';return t?'dept:'+t.teamId:'';}
-function deptIcon(t){var k=deptKind(t);return {selection:'star',finance:'wallet',materials:'palette',sponsor:'gift',logistics:'box',social:'ig',media:'eye'}[k]||'users';}
+function deptIcon(t){var k=deptKind(t);return {selection:'star',finance:'wallet',materials:'palette',sponsor:'gift',logistics:'box',social:'ig',media:'camera'}[k]||'users';}
 function tabsFor(d){var role=d.role,heads=(d.myHeadTeams||[]).length,t=[];
   if(role==='admin'){
     t=[['dash','chart','Dashboard','m'],['selection','star','Selection','m'],['artists','check','Check-in','d'],['tasks','list','Tasks','d'],['finance','wallet','Finance','m',finBadge(d)],['teams','sitemap','Teams','m'],['requests','inbox','Requests','d',badgeCount(d)]];
@@ -1288,7 +1300,7 @@ function tabsFor(d){var role=d.role,heads=(d.myHeadTeams||[]).length,t=[];
   }
   else if(role==='artist')t=[['ahome','home','My status','m'],['aprofile','user','My profile','m'],['updates','bell','Updates','m'],['teams','sitemap','Teams','m'],['schedule','cal','Schedule','m'],['public','eye','Event','m']];
   return t;}
-function deptShort(n){return String(n||'').replace(/\s*[-–—]?\s*\([^)]*\)\s*/g,' ').trim()||String(n||'');}
+function deptShort(n){var s=String(n||'').replace(/\s*[-–—]?\s*\([^)]*\)\s*/g,' ').trim()||String(n||'');if(/material|stationer|stationar/i.test(s))return 'Materials';return s;}
 function sideHeadHtml(){var src=S.data||S.pub||{},e=src.event||{},p=src.program||(e.programId?prog(e.programId):{})||{};
   var lg=p.logoId?'<div class="logo"><img loading="lazy" decoding="async" src="'+img(p.logoId)+'"></div>':'<div class="logo">'+esc((p.short||'OSOA').slice(0,5))+'</div>';
   return '<div class="sidehead only-desk" onclick="goDash()" title="Home">'+lg+'<div><b>'+esc(p.short||'OSOA')+'</b><small>Management Desk</small></div></div>';}
@@ -1358,16 +1370,20 @@ function heroHtml(e){var p=prog(e.programId);
 function countdown(e){var t=new Date(e.startDate+'T00:00:00')-Date.now();if(isNaN(t)||t<=0)return '';var d=Math.floor(t/864e5),h=Math.floor(t%864e5/36e5);
   return '<div class="cd"><div><b>'+d+'</b><small>days</small></div><div><b>'+h+'</b><small>hours</small></div><div><b>'+(S.pub.gallery.length)+'</b><small>artists</small></div><div><b>'+(e.stateCount||0)+'</b><small>states</small></div></div>';}
 function joinCard(){var d=S.data,e=S.pub.event,my=d&&d.myRole;if(d&&d.role)return '';
-  if(!S.token)return '<div class="card" style="margin-top:14px"><div class="row"><div class="grow"><h3>Want to take part?</h3><div class="mut">Log in or create an account to register as an artist or volunteer.</div></div><button class="btn p" onclick="sessionStorage.setItem(\'osoa-back\',\'#/e/'+e.eventId+'\');go(\'#/\')">Log in</button></div></div>';
+  if(!S.token)return '<div class="card" style="margin-top:14px"><div class="row"><div class="grow"><h3>Want to take part?</h3><div class="mut">Log in or create an account to join as an artist or volunteer.</div></div><button class="btn p" onclick="sessionStorage.setItem(\'osoa-back\',\'#/e/'+e.eventId+'\');go(\'#/\')">Log in</button></div></div>';
   if(my&&my.role==='volunteer'&&my.status==='pending')return '<div class="card" style="margin-top:14px"><div class="row"><div class="grow"><h3>Volunteer request sent</h3><div class="mut">An admin or Project Lead will review it. You will get an email.</div></div>'+statusBadge('pending')+'</div></div>';
   if(my&&my.status==='rejected'&&my.role==='volunteer')return '<div class="card" style="margin-top:14px"><div class="row"><div class="grow"><h3>Request not approved</h3><div class="mut">'+esc(my.note||'')+'</div></div><button class="btn" onclick="joinForm()">Request again</button></div></div>';
-  if(S.me&&S.me.accountType==='artist'){if(String(e.regOpen).toUpperCase()==='FALSE')return '';return '<div class="card" style="margin-top:14px"><div class="row"><div class="grow"><h3>Register as an artist</h3><div class="mut">Submit your artwork for this event.</div></div><button class="btn p" onclick="artistForm()">Register</button></div></div>';}
-  return '<div class="card" style="margin-top:14px"><div class="row"><div class="grow"><h3>Volunteer for this event</h3><div class="mut">Send a request. An admin or Project Lead will approve it.</div></div><button class="btn p" onclick="joinForm()">Request to join</button></div></div>';}
+  var regOpen=String(e.regOpen).toUpperCase()!=='FALSE';
+  if(S.me&&S.me.accountType==='artist'){if(!regOpen)return '';return '<div class="card" style="margin-top:14px"><div class="row"><div class="grow"><h3>Register as an artist</h3><div class="mut">Submit your artwork for this event.</div></div><button class="btn p" onclick="artistForm()">Register</button></div></div>';}
+  return '<div class="card" style="margin-top:14px"><div class="row" style="flex-wrap:wrap;gap:10px"><div class="grow"><h3>Take part in this event</h3><div class="mut">Apply with your artwork or join the organising team.</div></div><div class="btns" style="gap:8px">'+(regOpen?'<button class="btn p" onclick="artistForm()">Join as Artist</button>':'')+'<button class="btn '+(regOpen?'':'p')+'" onclick="joinForm()">Join as Volunteer</button></div></div></div>';}
 function joinForm(){var t=(S.data&&S.data.teamsPublic)||[];
   if(S.me&&!S.me.hasAadhaar&&aadOn()&&!S._fromArtist){sheet('Complete your profile','<p class="sub">Please complete your volunteer profile (including Aadhaar) before joining an event.</p><button class="btn p full" onclick="go(\'#/profile\')">Complete profile</button>');return;}
-  sheet('Volunteer request','<label style="margin-top:0">Which team would you like to join? (optional)</label><select id="j_team"><option value="">No preference</option>'+t.map(function(x){return '<option value="'+x.teamId+'">'+esc(x.name)+'</option>';}).join('')+'</select>'+
+  sheet('Join as Volunteer','<label style="margin-top:0;font-weight:600;color:var(--txt);display:flex;align-items:flex-start;gap:8px;cursor:pointer"><input type="checkbox" id="j_prev" style="width:auto;margin-top:3px" onchange="$(\'j_prev_w\').classList.toggle(\'hide\',!this.checked)"><span>Have you participated in a previous OSOA, PWP, or any workshop?</span></label>'+
+  '<div id="j_prev_w" class="hide"><label style="margin-top:6px">Which event or year? (optional)</label><input id="j_prevev" placeholder="e.g. OSOA 1, PWP Raipur…"></div>'+
+  '<label>Which team would you like to join? (optional)</label><select id="j_team"><option value="">No preference</option>'+t.map(function(x){return '<option value="'+x.teamId+'">'+esc(x.name)+'</option>';}).join('')+'</select>'+
   '<label>Message (optional)</label><textarea id="j_note" placeholder="Anything the organisers should know?"></textarea><div class="err" id="err"></div><button class="btn p full" style="margin-top:14px" onclick="sendJoin(this)">Send request</button>');}
-function sendJoin(b){busy(b,1);A('api_requestJoin',{eventId:S.ev,teamId:$('j_team').value,note:$('j_note').value,fromArtist:S._fromArtist?true:undefined}).then(function(d){closeSheet();toast('Request sent');A('api_me',{}).then(function(m){setMe(m);});useData(d);}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
+function sendJoin(b){busy(b,1);var pv=$('j_prev')&&$('j_prev').checked, pev=$('j_prevev')?$('j_prevev').value:'';
+  A('api_requestJoin',{eventId:S.ev,teamId:$('j_team').value,note:$('j_note').value,prevParticipant:pv||undefined,prevEvent:pv?pev:undefined,fromArtist:S._fromArtist?true:undefined}).then(function(d){closeSheet();toast('Request sent');A('api_me',{}).then(function(m){setMe(m);});useData(d);}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
 function drawGuest(){var e=S.pub.event,h=heroHtml(e)+countdown(e)+joinCard();
   if(e.about)h+='<h2>About</h2><div class="card" style="white-space:pre-wrap">'+esc(e.about)+'</div>';
   if(S.pub.schedule.length)h+='<h2>Schedule</h2>'+scheduleHtml(S.pub.schedule,false);
@@ -1455,13 +1471,34 @@ function drawScheduleTab(){$('main').innerHTML='<h1>Schedule</h1>'+scheduleHtml(
 
 /* ---- VOLUNTEER home ---- */
 function myTeams(){var me=S.me.userId;return (S.data.teams||[]).filter(function(t){return t.headId===me||t.members.some(function(m){return m.userId===me;});});}
+function accessItems(d){var out=[],seen={},gmap={},pend={};
+  (d.grants||[]).forEach(function(g){gmap[g.section]=g;});
+  (d.myRequests||[]).forEach(function(r){pend[r.section]=1;});
+  var add=function(tab,sec,lbl,has,icName){if(seen[tab])return;seen[tab]=1;
+    var g=gmap[sec]||gmap[tab]||null;
+    out.push({tab:tab,sec:sec,lbl:lbl,has:!!has,exp:g&&g.expiresAt?g.expiresAt:'',pend:!!(pend[sec]||pend[tab]),ic:icName||'lock'});};
+  (d.teams||[]).forEach(function(t){var tab=deptTabFor(t),k=deptKind(t);
+    var sec=(k==='selection'||k==='finance'||k==='materials')?k:('dept:'+t.teamId);
+    var has=k==='selection'?!!d.selection:(k==='finance'?(d.sections&&d.sections.finance):(k==='materials'?d.canMat:!!t.canDept));
+    add(tab,sec,deptShort(t.name),has,deptIcon(t));});
+  add('artists','artists','Check-in & Artists',d.sections&&d.sections.artists,'check');
+  add('selection','selection','Selection',!!d.selection,'star');
+  add('finance','finance','Finance',d.sections&&d.sections.finance,'wallet');
+  add('materials','materials','Materials',d.canMat,'palette');
+  add('tasks','tasks','Tasks & Schedule',d.sections&&d.sections.tasks,'list');
+  add('teams','people','Teams & People',d.sections&&d.sections.people,'users');
+  return out;}
 function drawVHome(){var d=S.data,e=d.event,mt=myTeams(),mine=(d.tasks||[]).filter(isMine),open=mine.filter(function(t){return t.status!=='done'&&t.status!=='cant';}).length,done=mine.filter(function(t){return t.status==='done';}).length;
   var main='<div class="row hrow" style="flex-wrap:wrap;align-items:flex-end;margin-bottom:14px"><div class="grow"><h1 class="hello">Hello, <b>'+esc(S.me.fullName.split(' ')[0])+'</b></h1><p class="sub" style="margin:6px 0 0;font-size:16px">Let\'s make '+esc(e.name)+' a success!</p></div>'+bdgs(S.me.userId,4)+'</div>';
-  main+='<div class="stats cmp dst">'+statCard('Open tasks',open,'list','orange','tasks')+statCard('Completed',done,'check','green','tasks')+statCard('My team',esc(mt.map(function(t){return t.name;}).join(', ')||'—'),'sitemap','blue','teams')+
+  main+='<div class="stats cmp dst">'+statCard('Open tasks',open,'list','orange','tasks')+statCard('Completed',done,'check','green','tasks')+statCard('My team',esc(mt.map(function(t){return deptShort(t.name);}).join(', ')||'—'),'sitemap','blue','teams')+
     (badgeCount(d)?statCard('Requests to review',badgeCount(d),'inbox','purple','requests'):'')+'</div>';
+  if((d.profileAccessRequests||[]).length)main+='<div class="infobox" style="margin-top:12px;display:flex;align-items:center;gap:10px"><div class="grow"><b>Profile access request</b> · '+d.profileAccessRequests.length+' pending</div><button class="btn sm p" onclick="setTab(\'requests\')">Review</button></div>';
   main+='<div class="dong"><div class="row" style="margin-top:22px"><h2 class="grow" style="margin:0">My Tasks</h2><a href="javascript:setTab(\'tasks\')" class="mut">View all</a></div><div style="margin-top:10px">'+ongoing(mine)+'</div></div>';
   main+=birthdayCard()+missingProfileCard();
-  main+='<h2>My access</h2><div class="card" style="padding:2px 14px">'+['artists','selection','finance','materials','tasks','people'].map(function(s){var has=s==='materials'?d.canMat:s==='selection'?!!d.selection:(d.sections&&d.sections[s]);return '<div class="li"><div class="si sm t-'+(has?'green':'gray')+'">'+ic(has?'check':'lock')+'</div><div class="grow">'+esc(secLabel(s))+'</div>'+(has?'<span class="bdg t-green">Allowed</span>':'<button class="btn sm" onclick="askAccessPrompt(\''+s+'\')">Ask</button>')+'</div>';}).join('')+'</div>';
+  var acc=accessItems(d), allow=acc.filter(function(x){return x.has;}), lock=acc.filter(function(x){return !x.has;});
+  main+='<div class="acc-head"><h2>My access</h2>'+(lock.length?'<button class="btn sm" type="button" onclick="$(\'acc_more\').classList.toggle(\'hide\')">Request access ('+lock.length+') ▾</button>':'')+'</div>'+
+    (allow.length?'<div class="acc-pills">'+allow.map(function(x){return '<button class="acpill ok" type="button" onclick="setTab(\''+esc(x.tab)+'\')">'+ic('check')+'<span>'+esc(x.lbl)+'</span>'+(x.exp?'<b data-exp="'+esc(x.exp)+'" style="font-size:11.5px;margin-left:2px">…</b>':'')+'</button>';}).join('')+'</div>':'<div class="mut">No extra access yet.</div>')+
+    (lock.length?'<div id="acc_more" class="acgrid hide">'+lock.map(function(x){return '<div class="acg">'+ic(x.ic).replace('<svg','<svg style="width:16px;height:16px;flex:none;color:var(--mut)"')+'<div class="grow">'+esc(x.lbl)+'</div>'+(x.pend?'<span class="badge warn">Sent</span>':'<button class="btn sm" onclick="askAccessPrompt(\''+esc(x.sec)+'\')">Ask</button>')+'</div>';}).join('')+'</div>':'');
   main+='<h2>Updates</h2>'+((d.announcements||[]).length?d.announcements.slice(0,4).map(function(a){return annHtml(a,false);}).join(''):'<div class="mut">No updates yet.</div>');
   var aside='<div class="card">'+miniCal(e)+'</div>'+(d.schedule.length?'<div class="card"><b>Schedule</b>'+d.schedule.slice(0,6).map(function(s){return '<div class="li"><b style="min-width:64px;color:var(--acc);font-size:13px">'+esc(s.time||'')+'</b><div class="grow" style="font-size:14px">'+esc(s.title)+'<span class="mut">'+esc(s.day?fmtDate(s.day).replace(/ \d{4}$/,''):'')+'</span></div></div>';}).join('')+'</div>':'')+teamBox()+
     '<button class="btn full" onclick="setTab(\'public\')">'+ic('eye')+'View event page</button>';
@@ -1540,7 +1577,8 @@ function renderProfileBody(p,uid){
   if(p.mobile)kv.push(['Mobile','<a href="tel:'+esc(p.mobile)+'">'+esc(p.mobile)+'</a> · <a target="_blank" rel="noopener" href="'+waLink(p.mobile,'')+'">WhatsApp</a>']);
   if(p.email)kv.push(['Email',esc(p.email)]);
   if(p.instagram)kv.push(['Instagram',esc(p.instagram)]);
-  if(p.skills)kv.push(['Skills',esc(p.skills)]);
+  if(p.skills)kv.push(['Skills & hobbies',esc(p.skills)]);
+  if(p.bloodGroup)kv.push(['Blood group',esc(p.bloodGroup)]);
   if(p.birthday)kv.push(['Birthday',esc(fmtDate('2000-'+p.birthday).replace(/ \d{4}$/,''))]);
   if(S.seen&&S.seen[uid])kv.push(['Last used',S.online&&S.online[uid]?'<span style="color:#16a34a;font-weight:600">● Online now</span>':esc(ago(S.seen[uid].lastUsed))]);
   if(kv.length)h+='<div class="card"><div class="kv">'+kv.map(function(x){return '<div>'+x[0]+'</div><div>'+(x[1]||'—')+'</div>';}).join('')+'</div></div>';
@@ -1548,10 +1586,14 @@ function renderProfileBody(p,uid){
   if(p.level!=='basic'){
     var pk=[];
     if(p.dob)pk.push(['Date of birth',esc(fmtDate(p.dob))]);
-    if(p.bloodGroup)pk.push(['Blood group',esc(p.bloodGroup)]);
     if(p.tshirt)pk.push(['T-shirt',esc(p.tshirt)]);
     if(p.address)pk.push(['Address',esc(p.address)]);
     if(p.emName||p.emMobile)pk.push(['Emergency contact',esc(p.emName||'')+(p.emRelation?' ('+esc(p.emRelation)+')':'')+(p.emMobile?' · <a href="tel:'+esc(p.emMobile)+'">'+esc(p.emMobile)+'</a>':'')]);
+    if(p.foodPref)pk.push(['Food',esc(p.foodPref)]);
+    if(p.allergies)pk.push(['Allergies',esc(p.allergies)]);
+    if(p.medications)pk.push(['Medications / health',esc(p.medications)]);
+    if(p.dietaryNotes)pk.push(['Dietary notes',esc(p.dietaryNotes)]);
+    if(p.firstAidAlert)pk.push(['First-aid / phobia alert',esc(p.firstAidAlert)]);
     if(p.lastLogin)pk.push(['Last login',esc(fmtTime(p.lastLogin))]);
     if(pk.length)h+='<div class="card"><div class="row" style="margin-bottom:6px"><b class="grow">Private details</b>'+(p.privateStatus==='approved'&&p.privateExpiresAt?'<span class="bdg t-blue"><b data-exp="'+esc(p.privateExpiresAt)+'">…</b> left</span>':'')+'</div><div class="kv">'+pk.map(function(x){return '<div>'+x[0]+'</div><div>'+(x[1]||'—')+'</div>';}).join('')+'</div></div>';
   }else if(uid!==(S.me&&S.me.userId)){
@@ -1690,8 +1732,8 @@ function drawRequests(){var d=S.data,jr=d.joinRequests||[],ar=d.accessRequests||
   if(sel&&sel.canVerify&&pend.length)h+='<h2>Artist level changes to verify ('+pend.length+')</h2><div class="card" style="padding:2px 14px">'+pend.map(verifyRow).join('')+'</div>';
   if(pa.length)h+='<h2>Private profile requests ('+pa.length+')</h2>'+pa.map(function(r){return '<div class="card"><div class="row">'+avatar(r.requester)+'<div class="grow"><b>'+esc((r.requester&&r.requester.fullName)||'Project Lead')+'</b><div class="mut">asks to view <b>'+esc(r.ownerName||'profile')+'</b>\'s private details (7 days) · '+ago(r.createdAt)+'</div></div></div>'+
     '<div class="btns" style="margin-top:10px"><button class="btn p sm" onclick="decideProfAccess(\''+r.id+'\',true,this)">'+ic('check')+'Approve 7 days</button><button class="btn bad sm" onclick="decideProfAccess(\''+r.id+'\',false,this)">'+ic('x')+'Decline</button></div></div>';}).join('');
-  h+='<h2>Volunteer requests ('+jr.length+')</h2>'+(jr.length?jr.map(function(r){var canA=admin||lead,canR=admin||heads.indexOf(r.preferredTeamId)>=0;
-    return '<div class="card"><div class="row" style="cursor:pointer" onclick="openProfile(\''+r.userId+'\')">'+avatar(r)+'<div class="grow"><b>'+esc(r.name)+'</b>'+bdgs(r.userId,2)+'<div class="mut">'+esc([r.city,r.state].filter(Boolean).join(', '))+' · '+(r.preferredTeam?'wants '+esc(r.preferredTeam):'no team preference')+'</div></div><span class="mut">'+ago(r.createdAt)+'</span></div>'+(r.note?'<p class="sub" style="margin:8px 0 0">“'+esc(r.note)+'”</p>':'')+
+  h+='<h2>Volunteer requests ('+jr.length+')</h2>'+(jr.length?jr.map(function(r){var canA=admin||lead,canR=admin||heads.indexOf(r.preferredTeamId)>=0,isPast=/\[(Past participant|Previously an OSOA artist)/i.test(r.note||'');
+    return '<div class="card"><div class="row" style="cursor:pointer" onclick="openProfile(\''+r.userId+'\')">'+avatar(r)+'<div class="grow"><b>'+esc(r.name)+'</b>'+bdgs(r.userId,2)+' <span class="bdg '+(isPast?'t-green':'t-gray')+'">'+(isPast?'Past participant':'New applicant')+'</span><div class="mut">'+esc([r.city,r.state].filter(Boolean).join(', '))+' · '+(r.preferredTeam?'wants '+esc(r.preferredTeam):'no team preference')+'</div></div><span class="mut">'+ago(r.createdAt)+'</span></div>'+(r.note?'<p class="sub" style="margin:8px 0 0">“'+esc(r.note)+'”</p>':'')+
     (canA||canR?'<div class="btns" style="margin-top:10px">'+(canA?'<button class="btn p sm" onclick="approveVol(\''+r.roleId+'\')">'+ic('check')+(admin?'Approve':'Add to my team')+'</button>':'')+(canR?'<button class="btn bad sm" onclick="rejectVol(\''+r.roleId+'\')">'+ic('x')+'Reject</button>':'')+'<button class="btn sm" onclick="openProfile(\''+r.userId+'\')">'+ic('user')+'Profile</button></div>':'<div class="mut" style="margin-top:8px">'+ic('clock').replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px"')+' Waiting for an admin or Project Lead</div>')+'</div>';}).join(''):'<div class="mut">No pending volunteer requests.</div>');
   if(admin||lead){
   h+='<h2>Extra access requests ('+ar.length+')</h2>'+(ar.length?ar.map(function(r){return '<div class="card"><div class="row">'+avatar(r.user)+'<div class="grow"><b>'+esc(r.user.fullName)+'</b><div class="mut">wants <b>'+esc(secLabel(r.section))+'</b> · '+ago(r.createdAt)+'</div></div></div>'+(r.reason?'<p class="sub" style="margin:8px 0 0">“'+esc(r.reason)+'”</p>':'')+
@@ -2232,11 +2274,13 @@ function editUserForm(uid,fromAll){sheet('Edit profile',skel(4));
       '<div class="two"><div><label>Instagram</label><input id="eu_ig" autocapitalize="none" value="'+esc(p.instagram||'')+'"></div><div><label>T-shirt size</label><select id="eu_ts">'+opts(['','XS','S','M','L','XL','XXL','3XL'],p.tshirt)+'</select></div></div>'+
       '<label>Address</label><input id="eu_addr" value="'+esc(p.address||'')+'">'+
       '<div class="two"><div><label>Emergency contact</label><input id="eu_emn" value="'+esc(p.emName||'')+'"></div><div><label>Emergency mobile</label><input id="eu_emm" inputmode="tel" value="'+esc(p.emMobile||'')+'"></div></div>'+
+      '<div class="two"><div><label>Food preference</label><select id="eu_food">'+opts(['','Vegetarian','Jain','Vegan'],p.foodPref||'')+'</select></div><div><label>Allergies</label><input id="eu_allg" value="'+esc(p.allergies||'')+'"></div></div>'+
+      '<div class="two"><div><label>Medications / health</label><input id="eu_meds" value="'+esc(p.medications||'')+'"></div><div><label>First-aid / dietary note</label><input id="eu_faid" value="'+esc(p.firstAidAlert||'')+'"></div></div>'+
       '<label>Bio</label><textarea id="eu_bio" style="min-height:66px">'+esc(p.bio||'')+'</textarea>'+statesList()+
       '<div class="err" id="eu_err"></div><button class="btn p full" style="margin-top:12px" onclick="saveAdminUser(\''+jsq(uid)+'\',this)">Save changes</button>');
   }).catch(function(e){closeSheet();toast(errMsg(e),1);});}
 function saveAdminUser(uid,b){busy(b,1);$('eu_err').textContent='';
-  var fields={fullName:$('eu_name').value,dob:$('eu_dob').value,bloodGroup:$('eu_bg').value,mobile:$('eu_mob').value,email:$('eu_email').value,state:$('eu_state').value,city:$('eu_city').value,instagram:$('eu_ig').value,tshirt:$('eu_ts').value,address:$('eu_addr').value,emName:$('eu_emn').value,emMobile:$('eu_emm').value,bio:$('eu_bio').value};
+  var fields={fullName:$('eu_name').value,dob:$('eu_dob').value,bloodGroup:$('eu_bg').value,mobile:$('eu_mob').value,email:$('eu_email').value,state:$('eu_state').value,city:$('eu_city').value,instagram:$('eu_ig').value,tshirt:$('eu_ts').value,address:$('eu_addr').value,emName:$('eu_emn').value,emMobile:$('eu_emm').value,foodPref:$('eu_food').value,allergies:$('eu_allg').value,medications:$('eu_meds').value,firstAidAlert:$('eu_faid').value,bio:$('eu_bio').value};
   var rm=$('eu_rmphoto')&&$('eu_rmphoto').checked, f=fileOf('eu_photo');
   Promise.resolve(f?readImg(f,600):'').then(function(ph){
     return A('api_adminUpdateUser',{eventId:S.ev||'',userId:uid,fields:fields,photo:ph||undefined,removePhoto:(!ph&&rm)?true:undefined});
@@ -2602,7 +2646,7 @@ function profileForm(){var p=window._ap,l=p.links||{};
   '<label>Exhibitions</label><textarea id="pf_ex" placeholder="One per line">'+esc(p.exhibitions)+'</textarea>'+
   '<label>Training / Guru</label><textarea id="pf_tr">'+esc(p.training)+'</textarea>'+
   '<label>Workshops taught</label><textarea id="pf_ws">'+esc(p.workshops)+'</textarea>'+
-  '<h3 style="margin-top:16px">Food & health (only organisers see this)</h3><div class="two"><div><label>Food preference</label><select id="pf_food">'+opts(['','Vegetarian','Non-vegetarian','Jain','Vegan','Eggetarian','Other'],p.foodPref)+'</select></div><div><label>Allergies / food intolerances</label><input id="pf_all" value="'+esc(p.allergies)+'" placeholder="e.g. peanuts"></div></div><label>Accessibility or health needs</label><input id="pf_acc" value="'+esc(p.accessNeeds)+'" placeholder="e.g. ground-floor room, wheelchair">'+
+  '<h3 style="margin-top:16px">Food & health (only organisers see this)</h3><div class="two"><div><label>Food preference</label><select id="pf_food">'+opts(['','Vegetarian','Jain','Vegan'],p.foodPref)+'</select></div><div><label>Allergies / food intolerances</label><input id="pf_all" value="'+esc(p.allergies)+'" placeholder="e.g. peanuts"></div></div><label>Accessibility or health needs</label><input id="pf_acc" value="'+esc(p.accessNeeds)+'" placeholder="e.g. ground-floor room, wheelchair">'+
   '<h3 style="margin-top:16px">Photo & media consent</h3><div class="seg" id="pf_mc">'+[['yes','✓ Yes, OSOA may use my photos & artworks'],['no','✗ No']].map(function(x){return '<button class="'+(p.mediaConsent===x[0]?'on':'')+'" data-v="'+x[0]+'" onclick="[].forEach.call($(\'pf_mc\').children,function(c){c.classList.remove(\'on\')});this.classList.add(\'on\')">'+x[1]+'</button>';}).join('')+'</div>'+
   '<h3 style="margin-top:16px">Workshops</h3><label style="font-weight:600;color:var(--txt)"><input type="checkbox" id="pf_wc" '+(p.workshopCan==='yes'?'checked':'')+'> I can teach workshops</label><label>Topics</label><input id="pf_wt" value="'+esc(p.workshopTopics)+'" placeholder="e.g. Madhubani basics for children"><div class="two"><div><label>Fee per session (₹, optional)</label><input id="pf_wf" inputmode="numeric" value="'+esc(p.workshopFee)+'"></div><div><label>Group size</label><input id="pf_wg" value="'+esc(p.workshopGroup)+'" placeholder="e.g. up to 25"></div></div>'+
   '<h3 style="margin-top:16px">Links</h3>'+LINKS.map(function(x){return '<label>'+x[1]+'</label><input id="pl_'+x[0]+'" value="'+esc(l[x[0]]||'')+'" placeholder="'+x[2]+'" autocapitalize="none">';}).join('')+

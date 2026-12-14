@@ -110,7 +110,7 @@ var SCHEMA={
   Users:['userId','fullName','username','passHash','salt','email','mobile','photoId','state','city','category','bio','instagram','isSuper','tokenHash','tokenExp','createdAt','lastLogin',
          'accountType','dob','address','bloodGroup','tshirt','skills','emName','emRelation','emMobile','aadhaarNumber','aadhaarFileId','consentAt','isDisabled','devicesJSON',
          'artForms','techniques','languages','yearsPractice','awards','exhibitions','training','workshops','linksJSON','coverArtId','verified','verifiedBy','verifiedAt','inviteFlag','inviteReason','inviteBy',
-         'foodPref','allergies','accessNeeds','mediaConsent','mediaConsentAt','workshopCan','workshopTopics','workshopFee','workshopGroup','tagsJSON','feedback','feedbackBy','feedbackAt',
+         'foodPref','allergies','medications','dietaryNotes','firstAidAlert','accessNeeds','mediaConsent','mediaConsentAt','workshopCan','workshopTopics','workshopFee','workshopGroup','tagsJSON','feedback','feedbackBy','feedbackAt',
          'isMinor','parentName','parentPhone','parentEmail','parentConsentAt','publicOk','publicHidden','deletedAt','showBirthday'],
   Sessions:['id','userId','tokenHash','exp','createdAt','device'],
   Programs:['programId','name','short','deskName','color','logoId','sort'],
@@ -378,7 +378,7 @@ function validateVolunteer_(p,isNew,hasPhoto,hasAadhaarImg){
   if(isNew && !p.consent) throw 'Please accept the Aadhaar consent.';
 }
 function api_signup(p){
-  p=p||{}; limit_('signup',10,3600,'Too many sign-ups from this connection. Please try again later.'); var u=String(p.username||'').trim().toLowerCase(), type=p.accountType==='artist'?'artist':'volunteer';
+  p=p||{}; limit_('signup',10,3600,'Too many sign-ups from this connection. Please try again later.'); var u=String(p.username||'').trim().toLowerCase(), type=p.accountType==='artist'?'artist':(p.accountType==='member'?'member':'volunteer');
   if(!p.fullName||!u||!p.password) throw 'Please fill name, username and password.';
   if(!/^[a-z0-9._]{3,30}$/.test(u)) throw 'Username: 3-30 small letters, numbers, dot or underscore.';
   if(String(p.password).length<6) throw 'Password must be at least 6 characters.';
@@ -387,6 +387,11 @@ function api_signup(p){
   if(!String(p.state||'').trim()||!String(p.city||'').trim()) throw 'Please enter your state and city.';
   if(!p.terms) throw 'Please accept the terms to continue.';
   if(type==='volunteer') validateVolunteer_(p,true,!!p.photo,!!p.aadhaarImage);
+  else if(type==='member'){
+    var missM=['dob','address','bloodGroup','tshirt','skills','emName','emRelation','emMobile'].filter(function(k){return !String(p[k]||'').trim();});
+    if(missM.length) throw 'Please fill all fields (missing: '+missM.join(', ')+').';
+    if(digits_(p.emMobile).length<10) throw 'Please enter valid 10-digit mobile numbers.';
+  }
   var age=ageOf_(p.dob); if(!p.dob||age===null) throw 'Please enter your date of birth.';
   var minor=age<18;
   if(minor){ if(!String(p.parentName||'').trim()||digits_(p.parentPhone).length<10||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(p.parentEmail||'').trim())) throw 'You are under 18, so we need your parent or guardian\'s name, 10-digit mobile number and email.';
@@ -401,10 +406,10 @@ function api_signup(p){
       email:String(p.email).trim(),mobile:digits_(p.mobile),state:p.state||'',city:p.city||'',accountType:type,createdAt:now_(),
       photoId:p.photo?saveFile_(SUB_PHOTOS,p.photo,'profile-'+id+'.jpg'):'',dob:String(p.dob||'').slice(0,10)};
     if(minor){ row.isMinor='TRUE'; row.parentName=String(p.parentName).trim().slice(0,80); row.parentPhone=digits_(p.parentPhone); row.parentEmail=String(p.parentEmail).trim().slice(0,120); row.parentConsentAt=now_(); row.publicOk=p.parentPublic?'TRUE':'FALSE'; }
-    if(type==='volunteer'){
-      ['dob','address','bloodGroup','tshirt','skills','emName','emRelation'].forEach(function(k){ row[k]=String(p[k]).trim(); });
+    if(type==='volunteer'||type==='member'){
+      ['dob','address','bloodGroup','tshirt','skills','emName','emRelation'].forEach(function(k){ row[k]=String(p[k]||'').trim(); });
       row.emMobile=digits_(p.emMobile);
-      if(aadhaarOn_()){ row.aadhaarNumber=String(p.aadhaarNumber).replace(/\D/g,''); row.aadhaarFileId=saveFile_(SUB_AADHAAR,p.aadhaarImage,'aadhaar-'+id+'.jpg'); row.consentAt=now_(); }
+      if(type==='volunteer'&&aadhaarOn_()){ row.aadhaarNumber=String(p.aadhaarNumber).replace(/\D/g,''); row.aadhaarFileId=saveFile_(SUB_AADHAAR,p.aadhaarImage,'aadhaar-'+id+'.jpg'); row.consentAt=now_(); }
     }
     appendRow_('Users',row); log_('',{userId:id,fullName:row.fullName},'Account created',type+(minor?' (under 18, parent consent)':''),id);
   } finally { lock.releaseLock(); }
@@ -494,17 +499,18 @@ function optUser_(token){ if(!token) return null; try{ return userByToken_(token
 function pubUser_(x){ if(!x) return null; return {userId:x.userId,fullName:x.fullName,username:x.username,photoId:x.photoId,state:x.state,city:x.city,category:x.category,instagram:x.instagram,accountType:x.accountType||'volunteer'}; }
 function meInfo_(x){
   var o=pubUser_(x); o.email=x.email; o.mobile=x.mobile; o.bio=x.bio; o.isSuper=isSuper_(x); o.isDev=isDev_(x);
-  ['dob','address','bloodGroup','tshirt','skills','emName','emRelation','emMobile'].forEach(function(k){ o[k]=x[k]; });
+  ['dob','address','bloodGroup','tshirt','skills','emName','emRelation','emMobile','foodPref','allergies','medications','dietaryNotes','firstAidAlert'].forEach(function(k){ o[k]=x[k]; });
   o.showBirthday=String(x.showBirthday).toUpperCase()!=='FALSE';
   o.hasAadhaar=!!x.aadhaarFileId; o.aadhaarLast4=String(x.aadhaarNumber||'').slice(-4);
-  o.roles={}; readAll_('Roles').forEach(function(r){ if(r.userId===x.userId) o.roles[r.eventId]={role:r.role,status:r.status}; });
+  o.roles={}; o.hasVolunteered=(x.accountType||'volunteer')==='volunteer';
+  readAll_('Roles').forEach(function(r){ if(r.userId===x.userId){ o.roles[r.eventId]={role:r.role,status:r.status}; if(r.role==='volunteer') o.hasVolunteered=true; } });
   return o;
 }
 function api_me(p){ return meInfo_(userByToken_(tok_(p))); }
 function api_logout(p){ try{ var h=hash_(tok_(p),pepper_()); var s=readAll_('Sessions').filter(function(x){return x.tokenHash===h;})[0]; if(s) deleteWhere_('Sessions','id',s.id); }catch(e){} return true; }
 function api_updateProfile(p){
   var me=userByToken_(p.token), patch={};
-  ['fullName','state','city','category','bio','instagram','dob','address','bloodGroup','tshirt','skills','emName','emRelation'].forEach(function(k){ if(p[k]!==undefined) patch[k]=String(p[k]||'').trim(); });
+  ['fullName','state','city','category','bio','instagram','dob','address','bloodGroup','tshirt','skills','emName','emRelation','foodPref','allergies','medications','dietaryNotes','firstAidAlert'].forEach(function(k){ if(p[k]!==undefined) patch[k]=String(p[k]||'').trim(); });
   if(p.email!==undefined){ var em=String(p.email).trim(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw 'Please enter a valid email.';
     if(readAll_('Users').some(function(x){return x.userId!==me.userId && String(x.email).toLowerCase()===em.toLowerCase();})) throw 'That email is used by another account.'; patch.email=em; }
   if(p.mobile!==undefined){
@@ -809,7 +815,7 @@ function api_eventData(p){
     out.people=pplList.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});
   }
   out.birthdays=eventBirthdays_(ev,me,role);
-  out.profileAccessRequests=readAll_('ProfileAccess').filter(function(x){return x.eventId===ev&&x.status==='pending'&&(x.ownerId===me.userId||role==='admin');}).map(function(x){
+  out.profileAccessRequests=readAll_('ProfileAccess').filter(function(x){return x.eventId===ev&&x.status==='pending'&&(x.ownerId===me.userId||role==='admin'||isSuper_(me));}).map(function(x){
     var rq=user_(x.requesterId)||{}, ow=user_(x.ownerId)||{};
     return {id:x.id,ownerId:x.ownerId,ownerName:ow.fullName||'',requesterId:x.requesterId,requester:pubUser_(rq),createdAt:x.createdAt};
   });
@@ -899,14 +905,14 @@ function api_profile(p){
   var pGrant=!admin && lead ? activeProfileGrant_(u.userId,me.userId,ev) : null;
   var pPend=!admin && lead && !pGrant ? readAll_('ProfileAccess').filter(function(x){return x.ownerId===u.userId&&x.requesterId===me.userId&&(!ev||x.eventId===ev)&&x.status==='pending';})[0] : null;
   var canPriv=admin || !!pGrant;
-  var o=pubUser_(u); o.bio=u.bio||''; o.skills=u.skills||''; o.mobile=u.mobile||''; o.email=u.email||''; o.links=jo_(u.linksJSON);
+  var o=pubUser_(u); o.bio=u.bio||''; o.skills=u.skills||''; o.mobile=u.mobile||''; o.email=u.email||''; o.bloodGroup=u.bloodGroup||''; o.links=jo_(u.linksJSON);
   o.showBirthday=String(u.showBirthday).toUpperCase()!=='FALSE';
   if(u.dob && String(u.dob).length>=10 && (o.showBirthday || admin || self)) o.birthday=String(u.dob).slice(5,10);
   var tm=[]; readAll_('Teams').forEach(function(t){ if(t.headId===u.userId && (!ev||t.eventId===ev)) tm.push(t.name+' (Project Lead)'); });
   readAll_('TeamMembers').forEach(function(m){ if(m.userId===u.userId&&(!ev||m.eventId===ev)){ var t=find_('Teams','teamId',m.teamId); if(t) tm.push(t.name+(m.position?' ('+POSITION_NAME[m.position]+')':'')); } });
   o.teams=tm.filter(Boolean);
   if(canPriv){
-    ['dob','address','bloodGroup','tshirt','emName','emRelation','emMobile'].forEach(function(k){o[k]=u[k]||'';});
+    ['dob','address','bloodGroup','tshirt','emName','emRelation','emMobile','foodPref','allergies','medications','dietaryNotes','firstAidAlert'].forEach(function(k){o[k]=u[k]||'';});
     o.lastLogin=u.lastLogin||''; o.createdAt=u.createdAt||'';
     try{ var lu=cacheSvc_().get('pu:'+u.userId)||'', ls=PropertiesService.getScriptProperties().getProperty('LS_'+u.userId)||''; o.lastUsed=(lu>ls?lu:ls)||u.lastLogin||''; }catch(e){ o.lastUsed=u.lastLogin||''; }
   }
@@ -962,15 +968,17 @@ function api_viewAadhaar(p){
 function api_requestJoin(p){
   var me=userByToken_(p.token), e=find_('Events','eventId',p.eventId); if(!e) throw 'Event not found.';
   var ex=myRoleRow_(me,e.eventId);
-  if((me.accountType||'volunteer')!=='volunteer' && !(p.fromArtist && isOsoaEvent_(e))) throw 'This is an artist account. Use "Register as artist".';
+  if(me.accountType==='artist' && !(p.fromArtist && isOsoaEvent_(e))) throw 'This is an artist account. Use "Register as artist".';
   if(ex && ex.role==='artist' && ex.status!=='rejected') throw 'You are already registered as an artist in this event.';
   if(ex && ex.status!=='rejected') throw 'You have already sent a request for this event.';
-  var viaArtist=(me.accountType||'volunteer')!=='volunteer';
+  var viaArtist=(me.accountType==='artist');
   if(viaArtist && !prevOsoaOf_(me,e.eventId) && !(ex&&ex.role==='artist')) throw 'Please register as an artist.';
   if(!viaArtist){ if(aadhaarOn_() && !me.aadhaarFileId) throw 'Please complete your profile (including Aadhaar) first.'; validateVolunteer_(me,false); }
-  if(ex) updateWhere_('Roles','roleId',ex.roleId,{role:'volunteer',status:'pending',preferredTeamId:p.teamId||'',note:(viaArtist?'[Previously an OSOA artist] ':'')+(p.note||''),stage:'',stagePending:'',stagePendingBy:'',artworkJSON:'[]',artTitle:'',createdAt:now_(),decidedBy:'',decidedAt:''});
+  var prevTag=p.prevParticipant?'[Past participant'+(String(p.prevEvent||'').trim()?': '+String(p.prevEvent||'').trim().slice(0,120):'')+'] ':'';
+  var reqNote=(viaArtist?'[Previously an OSOA artist] ':'')+prevTag+(p.note||'');
+  if(ex) updateWhere_('Roles','roleId',ex.roleId,{role:'volunteer',status:'pending',preferredTeamId:p.teamId||'',note:reqNote,stage:'',stagePending:'',stagePendingBy:'',artworkJSON:'[]',artTitle:'',createdAt:now_(),decidedBy:'',decidedAt:''});
   var jrId=ex?ex.roleId:uid_('r');
-  if(!ex) appendRow_('Roles',{roleId:jrId,eventId:e.eventId,userId:me.userId,role:'volunteer',status:'pending',preferredTeamId:p.teamId||'',note:(viaArtist?'[Previously an OSOA artist] ':'')+(p.note||''),checkedIn:'FALSE',createdAt:now_(),artworkJSON:'[]'});
+  if(!ex) appendRow_('Roles',{roleId:jrId,eventId:e.eventId,userId:me.userId,role:'volunteer',status:'pending',preferredTeamId:p.teamId||'',note:reqNote,checkedIn:'FALSE',createdAt:now_(),artworkJSON:'[]'});
   log_(e.eventId,me,'Volunteer request',me.fullName,me.userId);
   var tReq=p.teamId?find_('Teams','teamId',p.teamId):null;
   alertMany_(e.eventId,eventAdminIds_(e.eventId).concat(teamsOf_(e.eventId).map(function(t){return t.headId;})),'New volunteer request: '+me.fullName+(tReq?' (wants '+tReq.name+')':''),'req_volunteer','requests',me.userId,jrId);
@@ -1334,7 +1342,7 @@ function api_alerts(p){
     if(n.kind==='req_volunteer'){ var r=find_('Roles','roleId',n.ref); return !!r&&r.status==='pending'&&(role==='admin'||heads.length>0); }
     if(n.kind==='req_access'){ var ar=find_('AccessRequests','reqId',n.ref); return !!ar&&ar.status==='pending'&&canGrant_(me,ev,ar.userId); }
     if(n.kind==='req_level'){ var lr=find_('Roles','roleId',n.ref); return !!lr&&!!lr.stagePending&&selHead_(me,ev); }
-    if(n.kind==='req_profile'){ var pr=find_('ProfileAccess','id',n.ref); return !!pr&&pr.status==='pending'&&(pr.ownerId===me.userId||role==='admin'); }
+    if(n.kind==='req_profile'){ var pr=find_('ProfileAccess','id',n.ref); return !!pr&&pr.status==='pending'&&(pr.ownerId===me.userId||role==='admin'||isSuper_(me)); }
     return false; };
   return {unread:nt.filter(function(n){return !T_(n.isRead);}).length,
     requests:nt.filter(function(n){return /^req_/.test(n.kind||'')&&(n.ref?!T_(n.done):!T_(n.isRead));}).slice(-20).map(function(n){ var f=n.fromId?user_(n.fromId):null;
@@ -2914,7 +2922,7 @@ function api_adminUpdateUser(p){
   if(f.email!==undefined){ var em=String(f.email||'').trim(); if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw 'Please enter a valid email.';
     if(em&&readAll_('Users').some(function(x){return x.userId!==u.userId&&!T_(x.deletedAt)&&String(x.email||'').trim().toLowerCase()===em.toLowerCase();})) throw 'Another account already uses that email.';
     if(em!==u.email){ patch.email=em; ch.push(['Email',u.email,em]); } }
-  ['state','city','bio','instagram','bloodGroup','tshirt','skills','address','emName','emRelation','emMobile'].forEach(function(k){
+  ['state','city','bio','instagram','bloodGroup','tshirt','skills','address','emName','emRelation','emMobile','foodPref','allergies','medications','dietaryNotes','firstAidAlert'].forEach(function(k){
     if(f[k]!==undefined){ var v=k==='emMobile'?digits_(f[k]):String(f[k]||'').trim(); if(v!==String(u[k]||'')) patch[k]=v; }
   });
   if(f.showBirthday!==undefined) patch.showBirthday=f.showBirthday?'TRUE':'FALSE';
