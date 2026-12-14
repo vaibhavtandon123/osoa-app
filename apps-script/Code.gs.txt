@@ -34,7 +34,7 @@ var DOC_TYPES=IMG_TYPES.concat(['application/pdf','video/mp4','video/quicktime',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation']);
 var SS_NAME='OSOA Desk — Database';
 var TOKEN_DAYS=30, DEVICE_DAYS=30, BACKUP_KEEP=14;
-var SCHEMA_VERSION='18';
+var SCHEMA_VERSION='19';
 
 var DEFAULT_PROGRAMS=[
   {programId:'p-osoa', name:'One State One Artist', short:'OSOA', deskName:'OSOA Desk', color:'#D4A017'},
@@ -111,7 +111,7 @@ var SCHEMA={
          'accountType','dob','address','bloodGroup','tshirt','skills','emName','emRelation','emMobile','aadhaarNumber','aadhaarFileId','consentAt','isDisabled','devicesJSON',
          'artForms','techniques','languages','yearsPractice','awards','exhibitions','training','workshops','linksJSON','coverArtId','verified','verifiedBy','verifiedAt','inviteFlag','inviteReason','inviteBy',
          'foodPref','allergies','medications','dietaryNotes','firstAidAlert','accessNeeds','mediaConsent','mediaConsentAt','workshopCan','workshopTopics','workshopFee','workshopGroup','tagsJSON','feedback','feedbackBy','feedbackAt',
-         'isMinor','parentName','parentPhone','parentEmail','parentConsentAt','publicOk','publicHidden','deletedAt','showBirthday'],
+         'isMinor','parentName','parentPhone','parentEmail','parentConsentAt','publicOk','publicHidden','deletedAt','showBirthday','osoaCode'],
   Sessions:['id','userId','tokenHash','exp','createdAt','device'],
   Programs:['programId','name','short','deskName','color','logoId','sort'],
   Events:['eventId','programId','name','startDate','endDate','time','venue','city','state','mapUrl','contactName','contactPhone','about','coverId','status','isPublic','regOpen','createdBy','createdAt','budgetTotal','budgetJSON','approvalLimit','selectionTeamId','selGroupsJSON','ivQuestionsJSON','materialOptionsJSON','certFileId','certLayoutJSON','certReleased','finVisJSON','scoreCriteriaJSON','matJSON'],
@@ -202,6 +202,7 @@ function ensureSheets_(ss){
   readAll_('Roles').forEach(function(r){ if(r.role==='artist'&&!r.stage) updateWhere_('Roles','roleId',r.roleId,{stage:stageOf_(r),emailedStage:stageOf_(r),source:'app'}); });
   readAll_('Expenses').forEach(function(x){ if(!x.status) updateWhere_('Expenses','expId',x.expId,{status:'paid',kind:'expense',account:'bank',mode:'Bank',requestedBy:x.addedBy,paidAt:x.addedAt}); });
   try{ dedupeAll_(); }catch(e){}
+  try{ ensureOsoaCodes_(); }catch(e){}
   ensureBackupTrigger_(); ensureCalTrigger_(); ensureReadableTrigger_();
 }
 
@@ -405,6 +406,7 @@ function api_signup(p){
     var salt=Utilities.getUuid(), id=uid_('u'), row={userId:id,fullName:String(p.fullName).trim(),username:u,passHash:pwHash_(p.password,salt),salt:salt,
       email:String(p.email).trim(),mobile:digits_(p.mobile),state:p.state||'',city:p.city||'',accountType:type,createdAt:now_(),
       photoId:p.photo?saveFile_(SUB_PHOTOS,p.photo,'profile-'+id+'.jpg'):'',dob:String(p.dob||'').slice(0,10)};
+    row.osoaCode=genOsoaCode_(row,users,[]);
     if(minor){ row.isMinor='TRUE'; row.parentName=String(p.parentName).trim().slice(0,80); row.parentPhone=digits_(p.parentPhone); row.parentEmail=String(p.parentEmail).trim().slice(0,120); row.parentConsentAt=now_(); row.publicOk=p.parentPublic?'TRUE':'FALSE'; }
     if(type==='volunteer'||type==='member'){
       ['dob','address','bloodGroup','tshirt','skills','emName','emRelation'].forEach(function(k){ row[k]=String(p[k]||'').trim(); });
@@ -912,6 +914,7 @@ function api_profile(p){
   var pPend=!admin && lead && !pGrant ? readAll_('ProfileAccess').filter(function(x){return x.ownerId===u.userId&&x.requesterId===me.userId&&(!ev||x.eventId===ev)&&x.status==='pending';})[0] : null;
   var canPriv=admin || !!pGrant;
   var o=pubUser_(u); o.bio=u.bio||''; o.skills=u.skills||''; o.mobile=u.mobile||''; o.email=u.email||''; o.bloodGroup=u.bloodGroup||''; o.links=jo_(u.linksJSON);
+  if(isSuper_(me) || (ev && roleOf_(me,ev)==='admin')) o.osoaCode=u.osoaCode||'';
   o.showBirthday=String(u.showBirthday).toUpperCase()!=='FALSE';
   if(u.dob && String(u.dob).length>=10 && (o.showBirthday || admin || self)) o.birthday=String(u.dob).slice(5,10);
   var tm=[]; readAll_('Teams').forEach(function(t){ if(t.headId===u.userId && (!ev||t.eventId===ev)) tm.push(t.name+' (Project Lead)'); });
@@ -2880,15 +2883,65 @@ function api_contactDeveloper(p){
   return true;
 }
 
+/* ---- Unique OSOA ID (SSYYTNNNN: State 2 digits + Year 2 digits + Type 1/2/0 + Serial 4 digits) ---- */
+var STATE_CODES_={
+  'jammu and kashmir':'01','jammu & kashmir':'01','j&k':'01','jk':'01',
+  'himachal pradesh':'02','hp':'02','punjab':'03','pb':'03','chandigarh':'04','ch':'04',
+  'uttarakhand':'05','uk':'05','uttaranchal':'05','haryana':'06','hr':'06',
+  'delhi':'07','new delhi':'07','nct of delhi':'07','dl':'07','rajasthan':'08','rj':'08',
+  'uttar pradesh':'09','up':'09','bihar':'10','br':'10','sikkim':'11','sk':'11',
+  'arunachal pradesh':'12','ar':'12','nagaland':'13','nl':'13','manipur':'14','mn':'14',
+  'mizoram':'15','mz':'15','tripura':'16','tr':'16','meghalaya':'17','ml':'17',
+  'assam':'18','as':'18','west bengal':'19','wb':'19','jharkhand':'20','jh':'20',
+  'odisha':'21','orissa':'21','od':'21','chhattisgarh':'22','cg':'22','chattisgarh':'22',
+  'madhya pradesh':'23','mp':'23','gujarat':'24','gj':'24',
+  'daman and diu':'25','daman & diu':'25','dadra and nagar haveli':'26','dadra and nagar haveli and daman and diu':'26',
+  'maharashtra':'27','mh':'27','karnataka':'29','ka':'29','goa':'30','ga':'30',
+  'lakshadweep':'31','ld':'31','kerala':'32','kl':'32','tamil nadu':'33','tamilnadu':'33','tn':'33',
+  'puducherry':'34','pondicherry':'34','py':'34','andaman and nicobar islands':'35','andaman and nicobar':'35','andaman & nicobar':'35','an':'35',
+  'telangana':'36','ts':'36','tg':'36','andhra pradesh':'37','ap':'37','ladakh':'38','la':'38'
+};
+function pad0_(n,w){ var s=String(n); while(s.length<w) s='0'+s; return s; }
+function stateCode_(s){ var k=String(s||'').trim().toLowerCase().replace(/\s+/g,' '); return STATE_CODES_[k]||'99'; }
+function genOsoaCode_(u,existing,roles){
+  var ss=stateCode_(u.state);
+  var d=u.createdAt?new Date(u.createdAt):new Date();
+  var yr=isNaN(d.getTime())?new Date().getFullYear():d.getFullYear();
+  var yy=pad0_(yr%100,2);
+  var hasArt=(u.accountType==='artist')||(roles||[]).some(function(r){return r.userId===u.userId&&r.role==='artist';});
+  var t=hasArt?'1':(u.accountType==='member'?'0':'2');
+  var used={}, maxN=0;
+  (existing||[]).forEach(function(x){
+    var c=String(x.osoaCode||'').trim(); if(!c) return;
+    used[c]=1;
+    if(c.length>=9){ var n=Number(c.slice(5)); if(!isNaN(n)&&n>maxN) maxN=n; }
+  });
+  var seq=maxN+1, code=ss+yy+t+pad0_(seq,4);
+  while(used[code]){ seq++; code=ss+yy+t+pad0_(seq,4); }
+  return code;
+}
+function ensureOsoaCodes_(){
+  var users=readAll_('Users'), roles=readAll_('Roles');
+  var missing=users.filter(function(u){return !T_(u.deletedAt)&&!String(u.osoaCode||'').trim();});
+  if(!missing.length) return;
+  missing.sort(function(a,b){return String(a.createdAt||'').localeCompare(String(b.createdAt||''));});
+  missing.forEach(function(u){
+    var code=genOsoaCode_(u,users,roles);
+    u.osoaCode=code;
+    updateWhere_('Users','userId',u.userId,{osoaCode:code});
+  });
+}
+
 /* ---- Super admin: people ---- */
 function api_allUsers(p){
   var me=userByToken_(p.token); needSuper_(me);
+  ensureOsoaCodes_();
   var evAdm={}, headU={}, hasArt={};
   readAll_('Roles').forEach(function(r){ if(r.status==='approved'&&r.role==='admin') evAdm[r.userId]=1; if(r.role==='artist') hasArt[r.userId]=1; });
   readAll_('Teams').forEach(function(t){ if(t.headId) headU[t.headId]=1; });
   return readAll_('Users').filter(function(u){return !T_(u.deletedAt);}).map(function(u){
     var o=pubUser_(u), dev=isDev_(u), sup=isSuper_(u);
-    o.mobile=u.mobile; o.email=u.email; o.isSuper=sup&&!dev; o.isDev=dev; o.self=u.userId===me.userId;
+    o.mobile=u.mobile; o.email=u.email; o.osoaCode=u.osoaCode||''; o.isSuper=sup&&!dev; o.isDev=dev; o.self=u.userId===me.userId;
     o.isDisabled=T_(u.isDisabled); o.lastLogin=u.lastLogin; o.createdAt=u.createdAt;
     o.displayRole=dev?'App Developer':sup?'Admin':evAdm[u.userId]?'Event Admin':headU[u.userId]?'Project Lead':(u.accountType==='artist'||hasArt[u.userId])?'Artist':'Volunteer';
     return o;
@@ -3026,7 +3079,7 @@ function mergeDuplicateUsers_(){
     g.sort(function(a,b){return (isDev_(b)-isDev_(a))||(isSuper_(b)-isSuper_(a))||(T_(a.isDisabled)-T_(b.isDisabled))||String(a.createdAt||'z').localeCompare(String(b.createdAt||'z'));});
     var keep=g[0], patch={};
     g.slice(1).forEach(function(dup){
-      ['fullName','mobile','email','photoId','dob','state','city','bio','instagram','bloodGroup','tshirt','skills','address','emName','emRelation','emMobile','aadhaarNumber','aadhaarFileId'].forEach(function(f){
+      ['fullName','mobile','email','photoId','dob','state','city','bio','instagram','bloodGroup','tshirt','skills','address','emName','emRelation','emMobile','aadhaarNumber','aadhaarFileId','osoaCode'].forEach(function(f){
         if(!keep[f] && !patch[f] && dup[f]) patch[f]=dup[f];
       });
       refs.forEach(function(rf){

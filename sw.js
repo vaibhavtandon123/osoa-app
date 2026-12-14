@@ -1,8 +1,8 @@
 // OSOA Desk offline helper (v2.11): keeps the app itself on the device so it opens without internet.
 // Event data is kept by the app; changes made offline wait on the phone and are sent to the server later.
-const APP = "osoa-app-2.11.6-r6";
+const APP = "osoa-app-2.11.6-r7";
 const IMG = "osoa-img-1";
-const SHELL = ["/", "/manifest.json", "/icons/round-192.png", "/icons/round-512.png",
+const SHELL = ["/", "/manifest.json", "/icons/round-192.png", "/icons/round-512.png", "/icons/logo-color.png", "/icons/logo-white.png",
   "/fonts/Inter-Light.woff", "/fonts/Inter-Regular.woff", "/fonts/Inter-Medium.woff", "/fonts/Inter-SemiBold.woff", "/fonts/Inter-Bold.woff", "/fonts/Inter-ExtraBold.woff"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(APP).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: "reload" })).catch(() => {})))).then(() => self.skipWaiting()));
