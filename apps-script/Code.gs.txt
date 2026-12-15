@@ -1,5 +1,5 @@
 /*************************************************************
- * OSOA DESK  —  Code.gs  (backend)   v2.12.0
+ * OSOA DESK  —  Code.gs  (backend)   v2.13.0
  * Google Apps Script web app. Data in a Google Sheet.
  * Drive folder: My Apps / OSOA Desk / ...
  *
@@ -9,7 +9,7 @@
  *   (first time after this update Google asks for permission once — Allow)
  *************************************************************/
 
-var APP_VERSION = '2.12.0';
+var APP_VERSION = '2.13.0';
 var APP_NAME    = 'OSOA Management Desk';
 
 /* ---- Super admin (no password stored here; set it via "Forgot password") ---- */
@@ -34,7 +34,7 @@ var DOC_TYPES=IMG_TYPES.concat(['application/pdf','video/mp4','video/quicktime',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation']);
 var SS_NAME='OSOA Desk — Database';
 var TOKEN_DAYS=30, DEVICE_DAYS=30, BACKUP_KEEP=14;
-var SCHEMA_VERSION='19';
+var SCHEMA_VERSION='20';
 
 var DEFAULT_PROGRAMS=[
   {programId:'p-osoa', name:'One State One Artist', short:'OSOA', deskName:'OSOA Desk', color:'#D4A017'},
@@ -64,7 +64,7 @@ var BADGE_CATALOG=[
 /* ============================================================
  *  WEB ENTRY  (JSON API via the Cloudflare /api proxy)
  * ========================================================== */
-var READ_ONLY={api_presence:1,api_alertStamp:1,api_matData:1,api_alerts:1,api_readableInfo:1,api_calendar:1,api_calAcks:1,api_publicArtist:1,api_artistProfile:1,api_publicInit:1,api_eventPublic:1,api_me:1,api_eventData:1,api_image:1,api_findUsers:1,api_allUsers:1,api_profile:1,api_privateFile:1,api_taskDetail:1,api_stageHistory:1,api_artistsDb:1,api_mySessions:1,api_taskFile:1,api_dataHealth:1};
+var READ_ONLY={api_presence:1,api_alertStamp:1,api_matData:1,api_alerts:1,api_readableInfo:1,api_calendar:1,api_calAcks:1,api_publicArtist:1,api_artistProfile:1,api_publicInit:1,api_eventPublic:1,api_me:1,api_eventData:1,api_image:1,api_findUsers:1,api_allUsers:1,api_profile:1,api_privateFile:1,api_taskDetail:1,api_stageHistory:1,api_artistsDb:1,api_mySessions:1,api_taskFile:1,api_dataHealth:1,api_chatInit:1,api_chatMessages:1};
 
 function doGet(){ return json_({ok:true,app:APP_NAME,version:APP_VERSION}); }
 function req0(){ return ''; }
@@ -111,7 +111,7 @@ var SCHEMA={
          'accountType','dob','address','bloodGroup','tshirt','skills','emName','emRelation','emMobile','aadhaarNumber','aadhaarFileId','consentAt','isDisabled','devicesJSON',
          'artForms','techniques','languages','yearsPractice','awards','exhibitions','training','workshops','linksJSON','coverArtId','verified','verifiedBy','verifiedAt','inviteFlag','inviteReason','inviteBy',
          'foodPref','allergies','medications','dietaryNotes','firstAidAlert','accessNeeds','mediaConsent','mediaConsentAt','workshopCan','workshopTopics','workshopFee','workshopGroup','tagsJSON','feedback','feedbackBy','feedbackAt',
-         'isMinor','parentName','parentPhone','parentEmail','parentConsentAt','publicOk','publicHidden','deletedAt','showBirthday','osoaCode'],
+         'isMinor','parentName','parentPhone','parentEmail','parentConsentAt','publicOk','publicHidden','deletedAt','showBirthday','osoaCode','chatPubKey','chatKeyWrap'],
   Sessions:['id','userId','tokenHash','exp','createdAt','device'],
   Programs:['programId','name','short','deskName','color','logoId','sort'],
   Events:['eventId','programId','name','startDate','endDate','time','venue','city','state','mapUrl','contactName','contactPhone','about','coverId','status','isPublic','regOpen','createdBy','createdAt','budgetTotal','budgetJSON','approvalLimit','selectionTeamId','selGroupsJSON','ivQuestionsJSON','materialOptionsJSON','certFileId','certLayoutJSON','certReleased','finVisJSON','scoreCriteriaJSON','matJSON'],
@@ -153,6 +153,9 @@ var SCHEMA={
   Support:['id','userId','eventId','subject','message','meta','at'],
   ProfileAccess:['id','eventId','ownerId','requesterId','status','grantedBy','expiresAt','createdAt','decidedAt'],
   DeptItems:['id','eventId','teamId','kind','title','status','dataJSON','due','ownerId','createdBy','createdAt','updatedAt'],
+  ChatRooms:['id','eventId','roomId','epoch','keysJSON','updatedAt'],
+  ChatMsgs:['msgId','eventId','roomId','senderId','cipherJSON','replyTo','at'],
+  ChatReads:['id','eventId','userId','roomId','lastReadAt'],
   Ops:['id','cid','fn','userId','at']
 };
 
@@ -345,6 +348,7 @@ function merge3_(old,row,base,labels){
     cf.push({f:k,label:labels[k]||k,mine:row[k],theirs:old[k]});
   });
   if(cf.length) throw {conflict:{items:cf},msg:'Someone else changed this at the same time. Choose which to keep.'};
+  out.chatUnread=chatUnreadTotal_(ev,me);
   return out;
 }
 function todayIST_(){ return Utilities.formatDate(new Date(),'Asia/Kolkata','yyyy-MM-dd'); }
@@ -480,6 +484,7 @@ function api_verifyOtp(p){
     updateWhere_('Users','userId',user.userId,{devicesJSON:JSON.stringify(list)}); out.device=dev;
   }
   log_('',user,'Logged in (2-step)','',user.userId);
+  out.chatUnread=chatUnreadTotal_(ev,me);
   return out;
 }
 function userByToken_(token){
@@ -873,6 +878,7 @@ function api_eventData(p){
       out.teamExpenses=readAll_('Expenses').filter(function(x){return x.eventId===ev&&mem[x.requestedBy];}).map(function(x){var o=expOut_(x); delete o.billId; delete o.proofId; return o;}); }
     out.finVis=cfv?fv:null; out.canFinVis=cfv;
   }
+  out.chatUnread=chatUnreadTotal_(ev,me);
   return out;
 }
 function roleOut_(r,full,sel){
@@ -898,12 +904,16 @@ function roleOut_(r,full,sel){
 
 /* ---- Person profile (public vs private + 7-day PL request) ---- */
 function eventBirthdays_(ev,me,role){
-  var seen={}, list=[];
-  rolesOf_(ev).forEach(function(r){ if(r.status!=='approved') return; var u=user_(r.userId);
+  var seen={}, list=[], ids={};
+  rolesOf_(ev).forEach(function(r){ if(r.status==='approved') ids[r.userId]=1; });
+  readAll_('Teams').forEach(function(t){ if(t.eventId===ev&&t.headId) ids[t.headId]=1; });
+  readAll_('TeamMembers').forEach(function(m){ if(m.eventId===ev&&m.userId) ids[m.userId]=1; });
+  Object.keys(ids).forEach(function(uid){
+    var u=user_(uid);
     if(!u||T_(u.isDisabled)||T_(u.deletedAt)||seen[u.userId]) return;
     var mm=dobMmdd_(u.dob); if(!mm) return;
     var vis=String(u.showBirthday).toUpperCase()!=='FALSE';
-    if(!vis && role!=='admin' && u.userId!==me.userId) return;
+    if(!vis && role!=='admin' && (!me||u.userId!==me.userId)) return;
     seen[u.userId]=1;
     list.push({userId:u.userId,name:u.fullName,username:u.username,photoId:u.photoId||'',mobile:u.mobile||'',mmdd:mm,hidden:!vis});
   });
@@ -1340,9 +1350,10 @@ function api_presence(p){
   var out={on:on};
   if(role){ var props=PropertiesService.getScriptProperties().getProperties(), seen={};
     keys.forEach(function(id){ var u=user_(id)||{}, a=got['pu:'+id]||'', b=props['LS_'+id]||''; seen[id]={lastLogin:u.lastLogin||'',lastUsed:(a>b?a:b)||u.lastLogin||''}; }); out.seen=seen; }
+  out.chatUnread=chatUnreadTotal_(ev,me);
   return out;
 }
-function api_alertStamp(p){ var me=userByToken_(p.token), v=''; try{ v=CacheService.getScriptCache().get('al:'+me.userId)||''; }catch(e){} return {s:v}; }
+function api_alertStamp(p){ var me=userByToken_(p.token), v='', c=''; try{ var cc=CacheService.getScriptCache(); v=cc.get('al:'+me.userId)||''; c=cc.get('ch:'+me.userId)||''; }catch(e){} return {s:v,c:c}; }
 // a request was decided: its alert leaves everyone's bell "pinned" list (it stays in Activity)
 function resolveReq_(kind,ref){ if(!ref) return; var who={};
   readAll_('Notifications').forEach(function(n){ if(n.kind===kind&&n.ref===ref&&!T_(n.done)) who[n.userId]=1; });
@@ -1751,6 +1762,7 @@ function api_editArtist(p){
   if((patch.email!==undefined&&patch.email!==u.email)||(patch.mobile!==undefined&&patch.mobile!==u.mobile)){ deleteRowsWhere_('Sessions',function(x){return x.userId===u.userId;}); }
   if(!patch.fullName&&f.fullName!==undefined) throw 'Name cannot be empty.';
   if(p.photo) patch.photoId=saveFile_(SUB_PHOTOS,p.photo,'profile-'+u.userId+'.jpg');
+  else if(p.removePhoto&&u.photoId){ trash_(u.photoId); patch.photoId=''; }
   updateWhere_('Users','userId',u.userId,patch); log_('',me,'Artist profile edited',u.fullName,u.userId);
   return api_artistsDb({token:p.token});
 }
@@ -2228,6 +2240,7 @@ function api_saveArtistServices(p){
   log_(p.eventId,me,'Artist services saved',p.certReleased!==undefined?(p.certReleased?'Certificates released':'Certificates hidden'):'');
   var out=api_eventData({token:p.token,eventId:p.eventId});
   if(roleOf_(me,p.eventId)==='admin'){ var ee=find_('Events','eventId',p.eventId); out.cert={released:T_(ee.certReleased),fileId:ee.certFileId||'',layout:jo_(ee.certLayoutJSON)}; }
+  out.chatUnread=chatUnreadTotal_(ev,me);
   return out;
 }
 
@@ -2256,6 +2269,7 @@ function calOccurrences_(e,from,to){
     if(d>to||(until&&d>until)) break;
     if(d>=from) out.push(d);
   }
+  out.chatUnread=chatUnreadTotal_(ev,me);
   return out;
 }
 function calNth_(st,rep,n){
@@ -2548,6 +2562,7 @@ function api_exportMyData(p){
     notifications:pick('Notifications',['text','at'],function(x){return x.userId===me.userId;}),
     activity:pick('Activity',['action','detail','at'],function(x){return x.actorId===me.userId;})};
   log_('',me,'Downloaded own data','',me.userId);
+  out.chatUnread=chatUnreadTotal_(ev,me);
   return out;
 }
 function trash_(id){ if(!id) return; try{ DriveApp.getFileById(id).setTrashed(true); }catch(e){} }
@@ -3242,4 +3257,159 @@ function api_deleteDeptItem(p){
   var tm=find_('Teams','teamId',d.teamId);
   log_(d.eventId,me,(tm?tm.name:'Department')+' item deleted',d.title,'',{kind:'team'});
   return api_eventData({token:p.token,eventId:d.eventId});
+}
+
+/* ============================================================
+ *  END-TO-END ENCRYPTED IN-APP CHAT (v2.13)
+ * ========================================================== */
+function chatStampSet_(uid){ try{ CacheService.getScriptCache().put('ch:'+uid, String(Date.now()), 21600); }catch(e){} }
+function chatOrgMap_(ev){
+  var ids={};
+  rolesOf_(ev).forEach(function(r){ if(r.role!=='artist'&&r.status==='approved') ids[r.userId]=r.role; });
+  readAll_('Teams').forEach(function(t){ if(t.eventId===ev&&t.headId) ids[t.headId]=ids[t.headId]||'lead'; });
+  readAll_('TeamMembers').forEach(function(m){ if(m.eventId===ev&&m.userId) ids[m.userId]=ids[m.userId]||'volunteer'; });
+  readAll_('Users').forEach(function(u){ if(!T_(u.deletedAt)&&!T_(u.isDisabled)&&(isSuper_(u)||isDev_(u))) ids[u.userId]='admin'; });
+  var valid={};
+  Object.keys(ids).forEach(function(uid){ var u=user_(uid); if(u&&!T_(u.deletedAt)&&!T_(u.isDisabled)) valid[uid]=ids[uid]; });
+  return valid;
+}
+function chatTeamMembers_(ev,tid){
+  var t=find_('Teams','teamId',tid); if(!t||t.eventId!==ev) return null;
+  var mem={};
+  if(t.headId) mem[t.headId]=1;
+  readAll_('TeamMembers').forEach(function(m){ if(m.teamId===tid&&m.eventId===ev) mem[m.userId]=1; });
+  readAll_('Users').forEach(function(u){ if(!T_(u.deletedAt)&&!T_(u.isDisabled)&&(isSuper_(u)||isDev_(u))) mem[u.userId]=1; });
+  rolesOf_(ev).forEach(function(r){ if(r.role==='admin'&&r.status==='approved') mem[r.userId]=1; });
+  return mem;
+}
+function chatRoomAccess_(me,ev,roomId){
+  var rm=String(roomId||''), role=roleOf_(me,ev);
+  if(role!=='admin'&&role!=='volunteer'&&!isSuper_(me)) throw 'Only event organisers and volunteers can use team chat.';
+  if(rm==='all') return {kind:'all',members:Object.keys(chatOrgMap_(ev))};
+  if(rm.indexOf('team:')===0){
+    var tid=rm.slice(5), mem=chatTeamMembers_(ev,tid);
+    if(!mem||!mem[me.userId]) throw 'You do not have access to this team chat.';
+    return {kind:'team',teamId:tid,members:Object.keys(mem)};
+  }
+  if(rm.indexOf('dm:')===0){
+    var pts=rm.slice(3).split(':');
+    if(pts.length!==2||pts[0]===pts[1]) throw 'Invalid chat room.';
+    var sorted=[pts[0],pts[1]].sort();
+    if('dm:'+sorted[0]+':'+sorted[1]!==rm) throw 'Invalid chat room.';
+    if(me.userId!==pts[0]&&me.userId!==pts[1]) throw 'Access denied.';
+    var peerId=(me.userId===pts[0])?pts[1]:pts[0], peer=user_(peerId);
+    if(!peer||T_(peer.deletedAt)||T_(peer.isDisabled)) throw 'User not found.';
+    return {kind:'dm',peerId:peerId,members:[pts[0],pts[1]]};
+  }
+  throw 'Unknown chat room.';
+}
+function chatReadsMap_(ev,uid){
+  var m={};
+  readAll_('ChatReads').forEach(function(r){ if(r.eventId===ev&&r.userId===uid) m[r.roomId]=r.lastReadAt||''; });
+  return m;
+}
+function chatSetRead_(ev,uid,roomId,at){
+  var ts=at||now_(), ex=readAll_('ChatReads').filter(function(r){ return r.eventId===ev&&r.userId===uid&&r.roomId===roomId; })[0];
+  if(ex){ if(ts>(ex.lastReadAt||'')) updateWhere_('ChatReads','id',ex.id,{lastReadAt:ts}); }
+  else appendRow_('ChatReads',{id:uid_('cr'),eventId:ev,userId:uid,roomId:roomId,lastReadAt:ts});
+}
+function chatUnreadTotal_(ev,me){
+  var role=roleOf_(me,ev); if(role!=='admin'&&role!=='volunteer'&&!isSuper_(me)) return 0;
+  var rds=chatReadsMap_(ev,me.userId), tmap={};
+  readAll_('Teams').forEach(function(t){ if(t.eventId===ev) tmap[t.teamId]=chatTeamMembers_(ev,t.teamId)||{}; });
+  var total=0;
+  readAll_('ChatMsgs').forEach(function(m){
+    if(m.eventId!==ev||m.senderId===me.userId) return;
+    var rm=m.roomId||'', ok=false;
+    if(rm==='all') ok=true;
+    else if(rm.indexOf('team:')===0) ok=!!(tmap[rm.slice(5)]&&tmap[rm.slice(5)][me.userId]);
+    else if(rm.indexOf('dm:')===0){ var pts=rm.slice(3).split(':'); ok=(pts[0]===me.userId||pts[1]===me.userId); }
+    if(!ok) return;
+    if(String(m.at||'')>String(rds[rm]||'')) total++;
+  });
+  return total;
+}
+function api_chatKeySet(p){
+  var me=userByToken_(p.token), pub=String(p.pubKey||'').trim(), wrap=String(p.keyWrap||'').trim();
+  if(!pub) throw 'Missing public key.';
+  var patch={chatPubKey:pub};
+  if(wrap) patch.chatKeyWrap=wrap;
+  updateWhere_('Users','userId',me.userId,patch);
+  return {pubKey:pub,keyWrap:wrap||me.chatKeyWrap||''};
+}
+function api_chatInit(p){
+  var me=userByToken_(p.token), ev=p.eventId, role=roleOf_(me,ev);
+  if(role!=='admin'&&role!=='volunteer'&&!isSuper_(me)) throw 'Only event organisers and volunteers can use team chat.';
+  var org=chatOrgMap_(ev), peers=[];
+  Object.keys(org).forEach(function(uid){
+    var u=user_(uid); if(!u) return;
+    peers.push({userId:u.userId,fullName:u.fullName,username:u.username,photoId:u.photoId||'',role:org[uid],pubKey:u.chatPubKey||''});
+  });
+  peers.sort(function(a,b){ return String(a.fullName).localeCompare(String(b.fullName)); });
+  var rds=chatReadsMap_(ev,me.userId), roomMap={}, msgs=readAll_('ChatMsgs').filter(function(m){return m.eventId===ev;});
+  var crMap={};
+  readAll_('ChatRooms').forEach(function(r){ if(r.eventId===ev) crMap[r.roomId]=r; });
+  var rooms=[], myRooms={all:{roomId:'all',kind:'all',name:'All Team',memberIds:Object.keys(org),unread:0,lastAt:'',keys:jo_((crMap.all||{}).keysJSON)}};
+  rooms.push(myRooms.all);
+  readAll_('Teams').filter(function(t){return t.eventId===ev;}).forEach(function(t){
+    var mem=chatTeamMembers_(ev,t.teamId)||{}; if(!mem[me.userId]) return;
+    var rid='team:'+t.teamId, rObj={roomId:rid,kind:'team',teamId:t.teamId,name:t.name,memberIds:Object.keys(mem),unread:0,lastAt:'',keys:jo_((crMap[rid]||{}).keysJSON)};
+    myRooms[rid]=rObj; rooms.push(rObj);
+  });
+  msgs.forEach(function(m){
+    var rm=m.roomId||'';
+    if(rm.indexOf('dm:')===0&&!myRooms[rm]){
+      var pts=rm.slice(3).split(':');
+      if(pts[0]===me.userId||pts[1]===me.userId){
+        var pid=(pts[0]===me.userId)?pts[1]:pts[0], pu=user_(pid);
+        if(pu&&!T_(pu.deletedAt)){
+          var dObj={roomId:rm,kind:'dm',peerId:pid,name:pu.fullName,photoId:pu.photoId||'',unread:0,lastAt:''};
+          myRooms[rm]=dObj; rooms.push(dObj);
+        }
+      }
+    }
+    var rObj=myRooms[rm]; if(!rObj) return;
+    if(String(m.at||'')>String(rObj.lastAt||'')) rObj.lastAt=m.at;
+    if(m.senderId!==me.userId&&String(m.at||'')>String(rds[rm]||'')) rObj.unread++;
+  });
+  return {meKey:{pubKey:me.chatPubKey||'',keyWrap:me.chatKeyWrap||''},peers:peers,rooms:rooms};
+}
+function api_chatMessages(p){
+  var me=userByToken_(p.token), ev=p.eventId, rm=String(p.roomId||'');
+  chatRoomAccess_(me,ev,rm);
+  var list=readAll_('ChatMsgs').filter(function(m){ return m.eventId===ev&&m.roomId===rm&&(!p.after||String(m.at||'')>String(p.after)); });
+  list=list.slice(-100).map(function(m){
+    var su=user_(m.senderId)||{};
+    return {msgId:m.msgId,roomId:m.roomId,senderId:m.senderId,senderName:su.fullName||'Unknown',senderPhoto:su.photoId||'',cipher:jo_(m.cipherJSON),replyTo:m.replyTo||'',at:m.at};
+  });
+  var cr=readAll_('ChatRooms').filter(function(r){ return r.eventId===ev&&r.roomId===rm; })[0];
+  chatSetRead_(ev,me.userId,rm,now_());
+  return {roomId:rm,msgs:list,keys:cr?jo_(cr.keysJSON):{}};
+}
+function api_chatSend(p){
+  var me=userByToken_(p.token), ev=p.eventId, rm=String(p.roomId||'');
+  var acc=chatRoomAccess_(me,ev,rm), c=p.cipher||{};
+  if(!c||c.v!==1||!c.iv||!c.ct) throw 'Encrypted message payload required.';
+  if(String(c.ct).length>20000) throw 'Message too long.';
+  var at=now_(), msg={msgId:uid_('cm'),eventId:ev,roomId:rm,senderId:me.userId,cipherJSON:JSON.stringify(c),replyTo:String(p.replyTo||'').slice(0,40),at:at};
+  appendRow_('ChatMsgs',msg);
+  if(p.roomKeys&&typeof p.roomKeys==='object'&&(acc.kind==='all'||acc.kind==='team')){
+    var cr=readAll_('ChatRooms').filter(function(r){ return r.eventId===ev&&r.roomId===rm; })[0];
+    var merged=Object.assign({},cr?jo_(cr.keysJSON):{},p.roomKeys);
+    if(cr) updateWhere_('ChatRooms','id',cr.id,{keysJSON:JSON.stringify(merged),updatedAt:at});
+    else appendRow_('ChatRooms',{id:uid_('crk'),eventId:ev,roomId:rm,epoch:1,keysJSON:JSON.stringify(merged),updatedAt:at});
+  }
+  chatSetRead_(ev,me.userId,rm,at);
+  acc.members.forEach(function(uid){ if(uid!==me.userId) chatStampSet_(uid); });
+  return api_chatMessages({token:p.token,eventId:ev,roomId:rm});
+}
+function api_chatWrapRoom(p){
+  var me=userByToken_(p.token), ev=p.eventId, rm=String(p.roomId||'');
+  chatRoomAccess_(me,ev,rm);
+  var rk=p.roomKeys||{}; if(!Object.keys(rk).length) return {ok:true};
+  var cr=readAll_('ChatRooms').filter(function(r){ return r.eventId===ev&&r.roomId===rm; })[0], at=now_();
+  var merged=Object.assign({},cr?jo_(cr.keysJSON):{},rk);
+  if(cr) updateWhere_('ChatRooms','id',cr.id,{keysJSON:JSON.stringify(merged),updatedAt:at});
+  else appendRow_('ChatRooms',{id:uid_('crk'),eventId:ev,roomId:rm,epoch:1,keysJSON:JSON.stringify(merged),updatedAt:at});
+  return {keys:merged};
 }
