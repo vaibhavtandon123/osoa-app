@@ -754,6 +754,7 @@ body.side .tab .ticon svg{width:17px;height:17px}
 <script>
 /* ===================== OSOA Desk — frontend ===================== */
 var VERSIONS=[
+  {v:'2.13.4',d:'15 Dec 2026',s:'More reliable Android & Google Photos upload + DP state fix',p:['Improved photo reader on Android using ObjectURL, createImageBitmap and FileReader fallbacks for Google Photos picker files','Clearer HEIC vs cloud-download error message and prevents empty DP menu state after a failed photo read']},
   {v:'2.13.3',d:'15 Dec 2026',s:'Removed top 1px hairline above navbar & clean event name on phone',p:['Fixed the 1px dark line above the top bar on iPhone/iPad (caused by #topcap 1px extra height over safe-area)','Shows clean "OSOA 2 ▾" beside the logo on mobile instead of truncated "MANAGEMENT DESK · O..."']},
   {v:'2.13.2',d:'15 Dec 2026',s:'Instant Team Chat without encryption setup & full offline send support',p:['Removed encryption key setup so you can message any team member immediately even if they are offline or haven\'t opened the update yet','Offline outbox support for chat: messages sent while offline stay in the chat and sync automatically when internet returns']},
   {v:'2.13.1',d:'15 Dec 2026',s:'Mobile Chat full-screen fit, iOS keyboard handling, clean composer & phone topbar polish',p:['Mobile Chat fits header, messages and Send box cleanly on one screen with zero scrolling and adapts dynamically when the iPhone/Android keyboard opens','Single-line crisp composer placeholder ("Message or @mention…") without wrapping or cutting off, plus auto-grow height','Cleaner iPhone top bar inside events: avoids duplicate "ONE STATE O... / MANAGEMENT DE..." clipping','Auto-registers encryption key on login/Home screen so team members unlock private DMs faster']},
@@ -1137,13 +1138,43 @@ function confirmBox(msg){return window.confirm(msg);}
 function skel(n){var h='';for(var i=0;i<(n||3);i++)h+='<div class="sk" style="height:'+(i?70:110)+'px;margin-bottom:12px"></div>';return h;}
 
 /* ---- image helpers ---- */
-var PHOTO_ERR='Could not read this photo. Please take a new photo with the camera, or choose one saved on your phone (not from Google Photos / Drive cloud).';
+var PHOTO_ERR='Could not read this photo. If it is saved in Google Photos cloud, open it in Google Photos → tap Download (save to phone), or choose a photo from Camera / Gallery.';
 var WEBP=(function(){try{var c=document.createElement('canvas');c.width=c.height=1;return c.toDataURL('image/webp').indexOf('data:image/webp')===0;}catch(e){return false;}})();
-function readImg(file,max,type){if(!type&&WEBP)type='image/webp';var p=new Promise(function(res,rej){if(!file)return rej('No photo chosen.');if(file.size===0)return rej(PHOTO_ERR);if(file.size>40*1024*1024)return rej('This photo is too large (over 40 MB). Please choose a smaller one.');
-  if(file.type&&!/^image\//.test(file.type))return rej('Please choose a photo (JPG or PNG), not a '+(file.type.split('/')[1]||'document')+' file.');
-  var r=new FileReader();r.onerror=r.onabort=function(){rej(PHOTO_ERR);};r.onload=function(){var im=new Image();im.onload=function(){var w=im.width,h=im.height,s=Math.min(1,max/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
-  var x=c.getContext('2d');if(type!=='image/png'){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);}x.drawImage(im,0,0,c.width,c.height);try{res(c.toDataURL(type||'image/jpeg',type==='image/webp'?.82:.85));}catch(e){rej(PHOTO_ERR);}};im.onerror=function(){rej(PHOTO_ERR);};im.src=r.result;};try{r.readAsDataURL(file);}catch(e){rej(PHOTO_ERR);}});
-  return Promise.race([p,new Promise(function(res,rej){setTimeout(function(){rej(PHOTO_ERR);},30000);})]);}
+function drawImgOut(src,w0,h0,max,type){
+  var s=Math.min(1,max/Math.max(w0,h0)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(w0*s));c.height=Math.max(1,Math.round(h0*s));
+  var x=c.getContext('2d');if(type!=='image/png'){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);}
+  x.drawImage(src,0,0,c.width,c.height);return c.toDataURL(type||'image/jpeg',type==='image/webp'?.82:.85);
+}
+function readImg(file,max,type){if(!type&&WEBP)type='image/webp';
+  if(!file)return Promise.reject('No photo chosen.');
+  if(file.size>40*1024*1024)return Promise.reject('This photo is too large (over 40 MB). Please choose a smaller one.');
+  if(file.type&&!/^image\//.test(file.type))return Promise.reject('Please choose a photo (JPG or PNG), not a '+(file.type.split('/')[1]||'document')+' file.');
+  var isHeic=/heic|heif/i.test(file.type||'')||/\.(heic|heif)$/i.test(file.name||'');
+  var failMsg=isHeic?'HEIC photos are not supported by this browser. Take a screenshot of the photo or set Camera format to JPG.':PHOTO_ERR;
+  var viaUrl=function(blob){return new Promise(function(res,rej){
+    if(!window.URL||!URL.createObjectURL)return rej();
+    var u=URL.createObjectURL(blob),im=new Image();
+    im.onload=function(){try{var d=drawImgOut(im,im.width,im.height,max,type);URL.revokeObjectURL(u);res(d);}catch(e){URL.revokeObjectURL(u);rej();}};
+    im.onerror=function(){URL.revokeObjectURL(u);rej();};im.src=u;
+  });};
+  var viaBmp=function(blob){
+    if(typeof createImageBitmap!=='function')return Promise.reject();
+    return createImageBitmap(blob).then(function(bm){try{var d=drawImgOut(bm,bm.width,bm.height,max,type);if(bm.close)bm.close();return d;}catch(e){if(bm.close)bm.close();throw e;}});
+  };
+  var viaFR=function(blob){return new Promise(function(res,rej){
+    var r=new FileReader();r.onerror=r.onabort=function(){rej();};
+    r.onload=function(){var im=new Image();im.onload=function(){try{res(drawImgOut(im,im.width,im.height,max,type));}catch(e){rej();}};im.onerror=function(){rej();};im.src=r.result;};
+    try{r.readAsDataURL(blob);}catch(e){rej();}
+  });};
+  var tryAll=function(){
+    return viaUrl(file).catch(function(){return viaBmp(file);}).catch(function(){return viaFR(file);}).catch(function(){
+      if(!file.arrayBuffer)throw failMsg;
+      return file.arrayBuffer().then(function(ab){if(!ab||!ab.byteLength)throw failMsg;var bl=new Blob([ab],{type:file.type||'image/jpeg'});return viaUrl(bl).catch(function(){return viaBmp(bl);});}).catch(function(){throw failMsg;});
+    });
+  };
+  return Promise.race([tryAll(),new Promise(function(res,rej){setTimeout(function(){rej(PHOTO_ERR);},30000);})]);
+}
 function fileOf(id){var el=$(id);return el&&el.files&&el.files[0];}
 
 /* ---- routing ---- */
@@ -1366,11 +1397,11 @@ function dpTap(id){
   else if($(id))$(id).click();
 }
 function dpPicked(id){
-  var f=fileOf(id),cfg=_dpCfg[id]||{},w=$(id+'_w'),av=$(id+'_av'),cam=$(id+'_cam'),m=$(id+'_m');
+  var f=fileOf(id),cfg=_dpCfg[id]||{},w=$(id+'_w'),av=$(id+'_av'),cam=$(id+'_cam'),m=$(id+'_m'),prevHas=w?w.dataset.has:'0';
   if(m)m.classList.add('hide');if(!f)return;
-  cfg.rm=false;if(w)w.dataset.has='1';
   if(cam)cam.innerHTML='<span class="spin" style="width:13px;height:13px;border-width:2px"></span>';
   readImg(f,600).then(function(d){
+    cfg.rm=false;if(w)w.dataset.has='1';
     if(av)av.innerHTML='<div class="av lg"><img src="'+d+'"></div>';
     if(cfg.autoMode){
       return dpApplyPhoto(cfg,{photo:d}).then(function(){
@@ -1378,7 +1409,7 @@ function dpPicked(id){
       });
     }
     if(cam)cam.innerHTML=ic('camera');
-  }).catch(function(e){if(cam)cam.innerHTML=ic('camera');toast(errMsg(e),1);});
+  }).catch(function(e){if(w)w.dataset.has=prevHas;if($(id))$(id).value='';if(cam)cam.innerHTML=ic('camera');toast(errMsg(e),1);});
 }
 function dpRemove(id){
   var cfg=_dpCfg[id]||{},w=$(id+'_w'),av=$(id+'_av'),cam=$(id+'_cam'),m=$(id+'_m');
