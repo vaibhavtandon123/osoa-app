@@ -1,6 +1,6 @@
 // OSOA Desk offline helper (v2.11): keeps the app itself on the device so it opens without internet.
 // Event data is kept by the app; changes made offline wait on the phone and are sent to the server later.
-const APP = "osoa-app-2.14.0-r1";
+const APP = "osoa-app-2.15.0-r1";
 const IMG = "osoa-img-1";
 const SHELL = ["/", "/manifest.json", "/icons/round-192.png?v=2", "/icons/round-512.png?v=2", "/icons/logo-color.png?v=2", "/icons/logo-white.png?v=2",
   "/fonts/Inter-Light.woff", "/fonts/Inter-Regular.woff", "/fonts/Inter-Medium.woff", "/fonts/Inter-SemiBold.woff", "/fonts/Inter-Bold.woff", "/fonts/Inter-ExtraBold.woff"];
@@ -38,14 +38,16 @@ self.addEventListener("fetch", e => {
     e.respondWith(caches.open(IMG).then(async c => {
       const hit = await c.match(r); if (hit) return hit;
       const res = await fetch(r).catch(() => null);
-      if (res && res.ok) { c.put(r, res.clone()); trimImages(); return res; }
+      if (res && res.ok) { c.put(r, res.clone()); e.waitUntil(trimImages()); return res; }
       return res || new Response("", { status: 504 });
     }));
     return;
   }
   e.respondWith(caches.open(APP).then(async c => {
     const hit = await c.match(r); if (hit) return hit;
-    const res = await fetch(r); if (res.ok && res.type === "basic") c.put(r, res.clone()); return res;
+    const res = await fetch(r).catch(() => null);
+    if (res && res.ok && res.type === "basic") c.put(r, res.clone());
+    return res || new Response("", { status: 504 });
   }));
 });
 self.addEventListener("message", e => {

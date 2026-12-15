@@ -1,5 +1,5 @@
 /*************************************************************
- * OSOA DESK  —  Code.gs  (backend)   v2.14.0
+ * OSOA DESK  —  Code.gs  (backend)   v2.15.0
  * Google Apps Script web app. Data in a Google Sheet.
  * Drive folder: My Apps / OSOA Desk / ...
  *
@@ -9,7 +9,7 @@
  *   (first time after this update Google asks for permission once — Allow)
  *************************************************************/
 
-var APP_VERSION = '2.14.0';
+var APP_VERSION = '2.15.0';
 var APP_NAME    = 'OSOA Management Desk';
 
 /* ---- Super admin (no password stored here; set it via "Forgot password") ---- */
@@ -24,17 +24,18 @@ var DEV_EMAILS = ['contact@vaibhavtandon.com'];
 var ROOT_FOLDER='My Apps', APP_FOLDER='OSOA Desk';
 var SUB_DB='1. Database', SUB_ART='2. Artworks', SUB_PHOTOS='3. Profile Photos',
     SUB_LOGOS='4. Logos', SUB_COVERS='5. Event Covers', SUB_REPORTS='6. Reports', SUB_BILLS='7. Bills (private)',
-    SUB_BACKUPS='8. Backups', SUB_AADHAAR='9. Aadhaar (private)', SUB_TASKS='10. Task Files', SUB_READABLE='11. Readable Data';
+    SUB_BACKUPS='8. Backups', SUB_AADHAAR='9. Aadhaar (private)', SUB_TASKS='10. Task Files', SUB_READABLE='11. Readable Data', SUB_RES='12. Resources';
 // Only these folders are served publicly through /img (photos and artworks). Task files, tickets, bills and Aadhaar are private.
-var PUBLIC_IMAGE_FOLDERS=[SUB_ART,SUB_PHOTOS,SUB_LOGOS,SUB_COVERS];
+var PUBLIC_IMAGE_FOLDERS=[SUB_ART,SUB_PHOTOS,SUB_LOGOS,SUB_COVERS,SUB_RES];
 /* Allowed upload types (v2.11): never HTML, SVG, scripts or other files a browser could run */
 var IMG_TYPES=['image/jpeg','image/png','image/webp','image/gif'];
 var DOC_TYPES=IMG_TYPES.concat(['application/pdf','video/mp4','video/quicktime','video/webm','video/3gpp',
   'application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-excel',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation']);
+var RES_TYPES=DOC_TYPES.concat(['application/zip','application/x-zip-compressed','application/postscript','font/ttf','font/woff','font/woff2','text/plain']);
 var SS_NAME='OSOA Desk — Database';
 var TOKEN_DAYS=30, DEVICE_DAYS=30, BACKUP_KEEP=14;
-var SCHEMA_VERSION='20';
+var SCHEMA_VERSION='21';
 
 var DEFAULT_PROGRAMS=[
   {programId:'p-osoa', name:'One State One Artist', short:'OSOA', deskName:'OSOA Desk', color:'#D4A017'},
@@ -64,7 +65,7 @@ var BADGE_CATALOG=[
 /* ============================================================
  *  WEB ENTRY  (JSON API via the Cloudflare /api proxy)
  * ========================================================== */
-var READ_ONLY={api_presence:1,api_alertStamp:1,api_matData:1,api_alerts:1,api_readableInfo:1,api_calendar:1,api_calAcks:1,api_publicArtist:1,api_artistProfile:1,api_publicInit:1,api_eventPublic:1,api_me:1,api_eventData:1,api_image:1,api_findUsers:1,api_allUsers:1,api_profile:1,api_privateFile:1,api_taskDetail:1,api_stageHistory:1,api_artistsDb:1,api_mySessions:1,api_taskFile:1,api_dataHealth:1,api_chatInit:1,api_chatMessages:1};
+var READ_ONLY={api_presence:1,api_alertStamp:1,api_matData:1,api_alerts:1,api_readableInfo:1,api_calendar:1,api_calAcks:1,api_publicArtist:1,api_artistProfile:1,api_publicInit:1,api_eventPublic:1,api_me:1,api_eventData:1,api_image:1,api_findUsers:1,api_allUsers:1,api_profile:1,api_privateFile:1,api_taskDetail:1,api_stageHistory:1,api_artistsDb:1,api_mySessions:1,api_taskFile:1,api_dataHealth:1,api_chatInit:1,api_chatMessages:1,api_resourcesList:1,api_resFileData:1};
 
 function doGet(){ return json_({ok:true,app:APP_NAME,version:APP_VERSION}); }
 function req0(){ return ''; }
@@ -118,7 +119,7 @@ var SCHEMA={
   Roles:['roleId','eventId','userId','role','status','category','bio','artworkJSON','artTitle','checkedIn','checkedInAt','checkedInBy','checkedOut','checkedOutAt','checkedOutBy','note','createdAt','decidedBy','decidedAt','preferredTeamId','stage','stagePending','stagePendingBy','stageAt','stageBy','interviewAt','interviewNotes','interviewScore','travelJSON','emailedStage','source','artworkLinks',
          'screenLink','photosRequested','screenNote','screenBy','screenAt','workPhotosJSON','specialistId','rankOrder','expClaimed','expVerified','ivAnswersJSON','materialsJSON','artistMsg','kitGivenAt','kitGivenBy'],
   StageLog:['id','eventId','roleId','userId','fromStage','toStage','byUser','verifiedBy','note','at'],
-  Tasks:['taskId','eventId','title','detail','assignedTo','due','status','createdBy','createdAt','doneAt','teamId','priority','dueTime','progress','statusNote','checklistJSON','updatedAt','updatedBy'],
+  Tasks:['taskId','eventId','title','detail','assignedTo','due','status','createdBy','createdAt','doneAt','teamId','priority','dueTime','progress','statusNote','checklistJSON','updatedAt','updatedBy','taskType','photoProof','acksJSON'],
   TaskUpdates:['id','taskId','eventId','userId','kind','status','progress','text','filesJSON','at'],
   Portfolio:['id','userId','fileId','title','medium','size','year','sort','at','forSale','price','saleStatus'],
   Likes:['id','portfolioId','visitor','at'],
@@ -156,7 +157,9 @@ var SCHEMA={
   ChatRooms:['id','eventId','roomId','epoch','keysJSON','updatedAt'],
   ChatMsgs:['msgId','eventId','roomId','senderId','cipherJSON','replyTo','at'],
   ChatReads:['id','eventId','userId','roomId','lastReadAt'],
-  Ops:['id','cid','fn','userId','at']
+  Ops:['id','cid','fn','userId','at'],
+  ResFolders:['folderId','eventId','scope','title','category','desc','locked','createdBy','createdAt','updatedAt'],
+  ResFiles:['resId','folderId','eventId','scope','title','fileName','mimeType','sizeBytes','fileId','linkUrl','kind','createdBy','createdAt']
 };
 
 var _ss=null;
@@ -251,8 +254,9 @@ function readAll_(name){
     rows=vals.map(function(r){ var o={}; SCHEMA[name].forEach(function(c){ o[c]=(idx[c]!=null)?str_(r[idx[c]]):''; }); return o; });
   }
   try{
-    var s=JSON.stringify(rows), size=90000, map={}, cnt=Math.ceil(s.length/size)||1;
-    if(cnt<=80){ for(var k=0;k<cnt;k++) map[key+':'+k]=s.substr(k*size,size); map[key+':n']=String(cnt); c.putAll(map,21600); }
+    var s=JSON.stringify(rows), size=45000, map={}, cnt=Math.ceil(s.length/size)||1;
+    var maxC=(name==='Activity'||name==='Ops')?20:140;
+    if(cnt<=maxC){ for(var k=0;k<cnt;k++) map[key+':'+k]=s.substr(k*size,size); map[key+':n']=String(cnt); c.putAll(map,21600); }
   }catch(e){}
   return (_cache[name]=rows);
 }
@@ -316,8 +320,8 @@ function opGet_(cid,uid,fn){
 function opPut_(cid,uid,fn,arg,out){
   var u=uid||(function(){try{var me=optUser_(arg&&arg.token);return me?me.userId:'';}catch(e){return '';}})();
   try{ appendRow_('Ops',{id:uid_('op'),cid:cid,fn:fn,userId:u,at:now_()}); }catch(e){}
-  try{ var k='op:'+(u||'anon')+':'+fn+':'+cid, s=JSON.stringify(out), size=90000, cnt=Math.ceil(s.length/size)||1, map={};
-    if(cnt<=60){ for(var i=0;i<cnt;i++) map[k+':'+i]=s.substr(i*size,size); map[k+':n']=String(cnt); cacheSvc_().putAll(map,21600); } }catch(e){}
+  try{ var k='op:'+(u||'anon')+':'+fn+':'+cid, s=JSON.stringify(out), size=45000, cnt=Math.ceil(s.length/size)||1, map={};
+    if(cnt<=80){ for(var i=0;i<cnt;i++) map[k+':'+i]=s.substr(i*size,size); map[k+':n']=String(cnt); cacheSvc_().putAll(map,21600); } }catch(e){}
 }
 /* ---- "Is this the same entry?" (v2.11): ignores case, spaces and punctuation, allows small typos (85% alike) ---- */
 function norm_(s){ return String(s==null?'':s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim(); }
@@ -348,7 +352,6 @@ function merge3_(old,row,base,labels){
     cf.push({f:k,label:labels[k]||k,mine:row[k],theirs:old[k]});
   });
   if(cf.length) throw {conflict:{items:cf},msg:'Someone else changed this at the same time. Choose which to keep.'};
-  out.chatUnread=chatUnreadTotal_(ev,me);
   return out;
 }
 function todayIST_(){ return Utilities.formatDate(new Date(),'Asia/Kolkata','yyyy-MM-dd'); }
@@ -484,7 +487,6 @@ function api_verifyOtp(p){
     updateWhere_('Users','userId',user.userId,{devicesJSON:JSON.stringify(list)}); out.device=dev;
   }
   log_('',user,'Logged in (2-step)','',user.userId);
-  out.chatUnread=chatUnreadTotal_(ev,me);
   return out;
 }
 function userByToken_(token){
@@ -530,7 +532,8 @@ function api_me(p){ return meInfo_(userByToken_(tok_(p))); }
 function api_logout(p){ try{ var h=hash_(tok_(p),pepper_()); var s=readAll_('Sessions').filter(function(x){return x.tokenHash===h;})[0]; if(s) deleteWhere_('Sessions','id',s.id); }catch(e){} return true; }
 function api_updateProfile(p){
   var me=userByToken_(p.token), patch={};
-  ['fullName','state','city','category','bio','instagram','dob','address','bloodGroup','tshirt','skills','emName','emRelation','foodPref','allergies','medications','dietaryNotes','firstAidAlert'].forEach(function(k){ if(p[k]!==undefined) patch[k]=String(p[k]||'').trim(); });
+  ['fullName','state','city','category','bio','instagram','address','bloodGroup','tshirt','skills','emName','emRelation','foodPref','allergies','medications','dietaryNotes','firstAidAlert'].forEach(function(k){ if(p[k]!==undefined) patch[k]=String(p[k]||'').trim(); });
+  if(p.dob!==undefined){ var db=String(p.dob||'').trim().slice(0,10); if(db&&!isValidYmd_(db)) throw 'Invalid date of birth.'; patch.dob=db; }
   if(p.email!==undefined){ var em=String(p.email).trim(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw 'Please enter a valid email.';
     if(readAll_('Users').some(function(x){return x.userId!==me.userId && String(x.email).toLowerCase()===em.toLowerCase();})) throw 'That email is used by another account.'; patch.email=em; }
   if(p.mobile!==undefined){
@@ -600,7 +603,7 @@ function dataToBlob_(dataUrl,name,allowed){ var m=/^data:([^;,]+)(;[^,]*)?;base6
   if(allowed.indexOf(type)<0) throw allowed===IMG_TYPES?'Please choose a photo (JPG, PNG or WebP).':'This type of file is not allowed. Use a photo, video, PDF, Word, Excel or PowerPoint file.';
   if(m[3].length>15*1024*1024) throw 'This file is too large (max 10 MB).';
   return Utilities.newBlob(Utilities.base64Decode(m[3]),type,name); }
-function saveFile_(sub,dataUrl,name){ var allowed=sub===SUB_TASKS?DOC_TYPES:(sub===SUB_BILLS?IMG_TYPES.concat(['application/pdf']):IMG_TYPES);
+function saveFile_(sub,dataUrl,name){ var allowed=sub===SUB_RES?RES_TYPES:(sub===SUB_TASKS?DOC_TYPES:(sub===SUB_BILLS?IMG_TYPES.concat(['application/pdf']):IMG_TYPES));
   return subFolder_(sub).createFile(dataToBlob_(dataUrl,name,allowed)).getId(); }
 function fileData_(id){ var b=DriveApp.getFileById(id).getBlob(); return 'data:'+b.getContentType()+';base64,'+Utilities.base64Encode(b.getBytes()); }
 // Public images only (photos, artworks, logos, covers). Aadhaar and bills never go through here.
@@ -809,9 +812,11 @@ function api_eventData(p){
     var u=x.createdBy?user_(x.createdBy):null;
     return {id:x.id,eventId:x.eventId,teamId:x.teamId,kind:x.kind,title:x.title,status:x.status,data:jo_(x.dataJSON),due:x.due||'',ownerId:x.ownerId||'',createdBy:x.createdBy,createdName:u?u.fullName:'',createdAt:x.createdAt,updatedAt:x.updatedAt};
   }).sort(function(a,b){return String(b.updatedAt||b.createdAt).localeCompare(String(a.updatedAt||a.createdAt));});
-  var adm={}; readAll_('Users').forEach(function(u){ if(isSuper_(u)) adm[u.userId]=u; });
-  roles.forEach(function(r){ if(r.role==='admin'&&r.status==='approved'){ var u=user_(r.userId); if(u) adm[u.userId]=u; } });
-  out.admins=devLast_(Object.keys(adm).filter(function(k){return !isDev_(adm[k]);}).map(function(k){var u=adm[k];var o=pubUser_(u);o.mobile=u.mobile;return o;}).sort(function(a,b){ return (isSuper_(user_(b.userId))-isSuper_(user_(a.userId))); }));
+  if(role==='admin'||role==='volunteer'){
+    var adm={}; readAll_('Users').forEach(function(u){ if(isSuper_(u)) adm[u.userId]=u; });
+    roles.forEach(function(r){ if(r.role==='admin'&&r.status==='approved'){ var u=user_(r.userId); if(u) adm[u.userId]=u; } });
+    out.admins=devLast_(Object.keys(adm).filter(function(k){return !isDev_(adm[k]);}).map(function(k){var u=adm[k];var o=pubUser_(u);o.mobile=u.mobile;return o;}).sort(function(a,b){ return (isSuper_(user_(b.userId))-isSuper_(user_(a.userId))); }));
+  } else { out.admins=[]; }
   out.devId=isDev_(me)?devId_():'';
   out.myHeadTeams=headTeamIds_(me,ev); out.myTaskTeams=taskTeamIds_(me,ev); out.positions=POSITION_NAME;
   var cs=canSelect_(me,ev), seeSel=cs||sec.selection||isDev_(me);
@@ -832,7 +837,7 @@ function api_eventData(p){
     out.tasks=(sec.tasks?tasks:tasks.filter(function(t){return t.assignedTo===me.userId||(t.teamId&&myT.indexOf(t.teamId)>=0)||(!t.assignedTo&&!t.teamId);})).map(taskOut_);
     var pplSeen={}, pplList=[];
     roles.forEach(function(r){ if(r.role==='artist'||r.status!=='approved') return; var u=user_(r.userId); if(!u||T_(u.isDisabled)||T_(u.deletedAt)||pplSeen[u.userId]) return; pplSeen[u.userId]=1;
-      var o=roleOut_(r,role==='admin'); o.mobile=u.mobile; o.email=u.email; o.skills=u.skills||''; o.instagram=u.instagram||''; o.isDev=isDev_(u); if(isDev_(u)) o.role='volunteer'; if(isDev_(u)) o.role='volunteer';
+      var o=roleOut_(r,role==='admin'); o.mobile=u.mobile; o.email=u.email; o.skills=u.skills||''; o.instagram=u.instagram||''; o.isDev=isDev_(u); if(isDev_(u)) o.role='volunteer';
       var mm=dobMmdd_(u.dob); if(mm&&(String(u.showBirthday).toUpperCase()!=='FALSE'||role==='admin'||u.userId===me.userId)) o.mmdd=mm;
       pplList.push(o);
     });
@@ -841,7 +846,7 @@ function api_eventData(p){
     });
     out.people=pplList.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});
   }
-  out.birthdays=eventBirthdays_(ev,me,role);
+  out.birthdays=(role==='admin'||role==='volunteer')?eventBirthdays_(ev,me,role):[];
   out.profileAccessRequests=readAll_('ProfileAccess').filter(function(x){return x.eventId===ev&&x.status==='pending'&&(x.ownerId===me.userId||role==='admin'||isSuper_(me));}).map(function(x){
     var rq=user_(x.requesterId)||{}, ow=user_(x.ownerId)||{};
     return {id:x.id,ownerId:x.ownerId,ownerName:ow.fullName||'',requesterId:x.requesterId,requester:pubUser_(rq),createdAt:x.createdAt};
@@ -929,8 +934,8 @@ function api_profile(p){
   var me=userByToken_(p.token), u=user_(p.userId); if(!u||T_(u.deletedAt)) throw 'Not found.';
   var ev=p.eventId||'', self=u.userId===me.userId;
   if(!self){
-    if(ev && !roleOf_(me,ev) && !isSuper_(me)) throw 'You do not have access to this.';
-    if(!ev && !isSuper_(me) && !sharesEvent_(me,u.userId)) throw 'You do not have access to this.';
+    if(ev && (roleOf_(me,ev)!=='admin'&&roleOf_(me,ev)!=='volunteer') && !isSuper_(me)) throw 'You do not have access to this.';
+    if(!ev && !isSuper_(me) && !(sharesEvent_(me,u.userId) && (isAnyAdmin_(me) || readAll_('Roles').some(function(r){return r.userId===me.userId&&r.role==='volunteer'&&r.status==='approved'&&roleOf_(u,r.eventId);})))) throw 'You do not have access to this.';
   }
   var admin=self || isSuper_(me) || (ev ? roleOf_(me,ev)==='admin' : adminsPerson_(me,u.userId));
   var lead=!admin && (ev ? (leads_(me,u.userId,ev) || isLeadIn_(me,ev)) : leads_(me,u.userId,''));
@@ -1205,7 +1210,10 @@ function api_saveEvent(p){
     mapUrl:ev.mapUrl||'',contactName:ev.contactName||'',contactPhone:ev.contactPhone||'',about:ev.about||'',status:ev.status||'Upcoming',
     isPublic:ev.isPublic===false?'FALSE':'TRUE',regOpen:ev.regOpen===false?'FALSE':'TRUE'};
   if(ev.eventId) need_(me,ev.eventId,['admin']); else needSuper_(me);
+  if(!isValidYmd_(ev.startDate)) throw 'Please choose a valid start date.';
+  if(ev.endDate && !isValidYmd_(ev.endDate)) throw 'Please choose a valid end date.';
   if(ev.endDate && ev.endDate<ev.startDate) throw 'End date must be on or after start date.';
+  if(row.mapUrl && !/^https?:\/\//i.test(String(row.mapUrl).trim())) throw 'Map URL must start with http:// or https://.';
   if(ev.cover) row.coverId=saveFile_(SUB_COVERS,ev.cover,'cover-'+Date.now()+'.jpg');
   if(ev.eventId){ var exE=find_('Events','eventId',ev.eventId); if(!exE) throw 'Event not found.'; updateWhere_('Events','eventId',ev.eventId,row); log_(ev.eventId,me,'Event updated',row.name); return {eventId:ev.eventId}; }
   needSuper_(me);
@@ -1216,12 +1224,12 @@ function api_saveEvent(p){
 function api_deleteEvent(p){
   var me=userByToken_(p.token); needSuper_(me);
   ['Roles','Tasks','Announcements','Schedule','Teams','TeamMembers','Expenses','Income','Vendors','SectionAccess','AccessRequests'].forEach(function(s){
-    var key=SCHEMA[s][0]; readAll_(s).filter(function(x){return x.eventId===p.eventId;}).forEach(function(x){ deleteWhere_(s,key,x[key]); });
+    deleteRowsWhere_(s,function(x){return x.eventId===p.eventId;});
   });
   var ce={}; readAll_('CalEntries').forEach(function(x){ if(x.eventId===p.eventId) ce[x.id]=1; });
   deleteRowsWhere_('CalEntries',function(x){return x.eventId===p.eventId;});
   ['CalRemind','CalAcks','CalSent'].forEach(function(n){ deleteRowsWhere_(n,function(x){return ce[x.entryId];}); });
-  ['Notifications','Badges','StageLog','EventMedia','Ratings','TaskUpdates','Scores','Slots','MatItems','MatLoans','MatIssues','ContactLog','ProfileAccess','DeptItems'].forEach(function(n){ deleteRowsWhere_(n,function(x){return x.eventId===p.eventId;}); });
+  ['Notifications','Badges','StageLog','EventMedia','Ratings','TaskUpdates','Scores','Slots','MatItems','MatLoans','MatIssues','ContactLog','ProfileAccess','DeptItems','ChatRooms','ChatMsgs','ChatReads','ResFolders','ResFiles'].forEach(function(n){ deleteRowsWhere_(n,function(x){return x.eventId===p.eventId;}); });
   var e0=find_('Events','eventId',p.eventId);
   deleteWhere_('Events','eventId',p.eventId); log_(p.eventId,me,'Event deleted',e0?e0.name:'');
   return true;
@@ -1328,11 +1336,13 @@ function canTask_(me,ev,teamId){ return hasSection_(me,ev,'tasks') || (teamId &&
 function isMyTask_(me,t){ if(t.assignedTo) return t.assignedTo===me.userId; if(t.teamId) return myTeamIds_(me,t.eventId).indexOf(t.teamId)>=0 || headTeamIds_(me,t.eventId).indexOf(t.teamId)>=0; return true; }
 function canUpdateTask_(me,t){ return canTask_(me,t.eventId,t.teamId) || isMyTask_(me,t); }
 var _tuCount=null;
+function taskType_(t){ return ['standard','checklist','rollcall'].indexOf(t)>=0?t:'standard'; }
 function taskOut_(t){
   var u=t.assignedTo?user_(t.assignedTo):null, tm=t.teamId?find_('Teams','teamId',t.teamId):null, c=t.createdBy?user_(t.createdBy):null;
   if(!_tuCount){ _tuCount={}; readAll_('TaskUpdates').forEach(function(x){ _tuCount[x.taskId]=(_tuCount[x.taskId]||0)+1; }); }
   var o={}; SCHEMA.Tasks.forEach(function(k){o[k]=t[k];});
   o.status=(t.status==='open'||!t.status)?'todo':t.status; o.priority=t.priority||'medium'; o.progress=o.status==='done'?100:num_(t.progress);
+  o.taskType=taskType_(t.taskType); o.photoProof=T_(t.photoProof); o.acks=jp_(t.acksJSON); delete o.acksJSON;
   o.checklist=jp_(t.checklistJSON); delete o.checklistJSON;
   o.assignedName=u?u.fullName:(tm?tm.name+' team':'Everyone'); o.assignee=u?pubUser_(u):null; o.teamName=tm?tm.name:'';
   o.createdName=c?c.fullName:''; o.updates=_tuCount[t.taskId]||0;
@@ -1343,13 +1353,13 @@ function notify_(ev,userId,text,taskId,kind,link,ref,fromId){ if(!userId) return
 function alertStampSet_(userId){ try{ CacheService.getScriptCache().put('al:'+userId,String(Date.now()),21600); }catch(e){} }
 // v2.11.4: who is online (active in the last 5 minutes) + last login / last used for admins and the developer
 function api_presence(p){
-  var me=userByToken_(p.token), ev=p.eventId, role=roleOf_(me,ev); if(!role) return {on:{}};
+  var me=userByToken_(p.token), ev=p.eventId, role=roleOf_(me,ev); if(role!=='admin'&&role!=='volunteer'&&!isSuper_(me)) return {on:{}};
   var ids={}; readAll_('Users').forEach(function(u){ if(isSuper_(u)) ids[u.userId]=1; }); rolesOf_(ev).forEach(function(r){ if(r.status==='approved'||r.role==='artist') ids[r.userId]=1; });
   var keys=Object.keys(ids), got={}; try{ got=cacheSvc_().getAll(keys.map(function(id){return 'pu:'+id;})); }catch(e){}
   var lim=Date.now()-5*60000, on={}; keys.forEach(function(id){ var t=got['pu:'+id]; if(t&&new Date(t).getTime()>lim) on[id]=1; });
   var out={on:on};
-  if(role){ var props=PropertiesService.getScriptProperties().getProperties(), seen={};
-    keys.forEach(function(id){ var u=user_(id)||{}, a=got['pu:'+id]||'', b=props['LS_'+id]||''; seen[id]={lastLogin:u.lastLogin||'',lastUsed:(a>b?a:b)||u.lastLogin||''}; }); out.seen=seen; }
+  var props=PropertiesService.getScriptProperties().getProperties(), seen={};
+  keys.forEach(function(id){ var u=user_(id)||{}, a=got['pu:'+id]||'', b=props['LS_'+id]||''; seen[id]={lastLogin:u.lastLogin||'',lastUsed:(a>b?a:b)||u.lastLogin||''}; }); out.seen=seen;
   out.chatUnread=chatUnreadTotal_(ev,me);
   return out;
 }
@@ -1396,10 +1406,16 @@ function saveFiles_(files,prefix){
 }
 function taskRow_(t){
   var pr=TASK_PRIORITIES.indexOf(t.priority)>=0?t.priority:'medium';
-  var cl=(Array.isArray(t.checklist)?t.checklist:[]).filter(function(x){return x&&String(x.text||'').trim();}).map(function(x){return {text:String(x.text).trim(),done:!!x.done};});
-  return {title:String(t.title||'').trim(),detail:String(t.detail||''),assignedTo:String(t.assignedTo||''),due:String(t.due||''),dueTime:String(t.dueTime||''),teamId:String(t.teamId||''),priority:pr,checklistJSON:JSON.stringify(cl)};
+  var cl=(Array.isArray(t.checklist)?t.checklist:[]).filter(function(x){return x&&String(x.text||'').trim();}).map(function(x){
+    var o={text:String(x.text).trim().slice(0,240),done:!!x.done};
+    if(x.done&&x.doneBy){ o.doneBy=String(x.doneBy); o.doneName=String(x.doneName||''); o.doneAt=String(x.doneAt||''); }
+    if(x.claimBy){ o.claimBy=String(x.claimBy); o.claimName=String(x.claimName||''); }
+    return o;
+  });
+  return {title:String(t.title||'').trim(),detail:String(t.detail||''),assignedTo:String(t.assignedTo||''),due:String(t.due||''),dueTime:String(t.dueTime||''),teamId:String(t.teamId||''),priority:pr,
+    taskType:taskType_(t.taskType),photoProof:t.photoProof?'TRUE':'FALSE',checklistJSON:JSON.stringify(cl)};
 }
-var TASK_LABELS={title:'Title',detail:'Details',assignedTo:'Assigned to',due:'Due date',dueTime:'Due time',teamId:'Team',priority:'Priority',checklistJSON:'Checklist'};
+var TASK_LABELS={title:'Title',detail:'Details',assignedTo:'Assigned to',due:'Due date',dueTime:'Due time',teamId:'Team',priority:'Priority',taskType:'Type',photoProof:'Photo proof',checklistJSON:'Checklist'};
 function api_saveTask(p){
   var me=userByToken_(p.token), t=p.task||{};
   if(!canTask_(me,p.eventId,t.teamId)) throw 'You do not have access to add this task.';
@@ -1412,7 +1428,7 @@ function api_saveTask(p){
   else{
     var dup=readAll_('Tasks').filter(function(x){ return x.eventId===p.eventId && recent_(x.createdAt,24) && similar_(x.title,row.title) && x.teamId===row.teamId && x.assignedTo===row.assignedTo && dayGap_(x.due,row.due)<=1; })[0];
     if(dup) dupStop_(me,'task',dup.taskId,dup.createdBy,dup.createdAt,false);
-    row.updatedAt=now_(); row.updatedBy=me.userId; id=uid_('t'); row.taskId=id; row.eventId=p.eventId; row.status='todo'; row.progress='0'; row.createdBy=me.userId; row.createdAt=now_(); appendRow_('Tasks',row); }
+    row.updatedAt=now_(); row.updatedBy=me.userId; id=uid_('t'); row.taskId=id; row.eventId=p.eventId; row.status='todo'; row.progress='0'; row.acksJSON='[]'; row.createdBy=me.userId; row.createdAt=now_(); appendRow_('Tasks',row); }
   if(row.assignedTo && row.assignedTo!==me.userId && (!old||old.assignedTo!==row.assignedTo)) notify_(p.eventId,row.assignedTo,me.fullName+' assigned you a task: '+row.title,id);
   else if(!row.assignedTo && row.teamId && (!old||old.teamId!==row.teamId)){ var tm=find_('Teams','teamId',row.teamId);
     if(tm){ var tmIds={}; if(tm.headId&&tm.headId!==me.userId) tmIds[tm.headId]=1; readAll_('TeamMembers').forEach(function(m){if(m.teamId===tm.teamId&&m.userId!==me.userId) tmIds[m.userId]=1;}); Object.keys(tmIds).forEach(function(uid2){ notify_(p.eventId,uid2,'New task for '+tm.name+': '+row.title,id); }); } }
@@ -1439,8 +1455,14 @@ function api_updateTask(p){
   }
   var dupNote=!st && note && !(p.files||[]).length && readAll_('TaskUpdates').some(function(x){return x.taskId===t.taskId&&x.userId===me.userId&&x.kind==='comment'&&recent_(x.at,1/6)&&similar_(x.text,note);});
   if(dupNote && !(p.checklist&&Array.isArray(p.checklist)) && p.progress===undefined) return api_eventData({token:p.token,eventId:t.eventId});
-  if(p.checklist&&Array.isArray(p.checklist)){ patch.checklistJSON=JSON.stringify(p.checklist.map(function(x){return {text:String(x.text||''),done:!!x.done};})); }
+  if(p.checklist&&Array.isArray(p.checklist)){ patch.checklistJSON=JSON.stringify(p.checklist.map(function(x){
+    var o={text:String(x.text||'').trim().slice(0,240),done:!!x.done};
+    if(o.done){ o.doneBy=String(x.doneBy||me.userId); o.doneName=String(x.doneName||me.fullName); o.doneAt=String(x.doneAt||now_()); }
+    if(x.claimBy){ o.claimBy=String(x.claimBy); o.claimName=String(x.claimName||''); }
+    return o;
+  })); }
   var files=saveFiles_(p.files,'task-'+t.taskId);
+  if(T_(t.photoProof) && st==='done' && !files.length && !readAll_('TaskUpdates').some(function(x){return x.taskId===t.taskId&&jp_(x.filesJSON).length>0;})) throw 'Photo proof is required to mark this task Done.';
   updateWhere_('Tasks','taskId',t.taskId,patch);
   if(!dupNote && (st||note||files.length)){
     _tuCount=null; appendRow_('TaskUpdates',{id:uid_('tu'),taskId:t.taskId,eventId:t.eventId,userId:me.userId,kind:st?'status':'comment',status:st||'',progress:st?patch.progress:'',text:note,filesJSON:JSON.stringify(files),at:now_()});
@@ -1453,6 +1475,45 @@ function api_updateTask(p){
   return api_eventData({token:p.token,eventId:t.eventId});
 }
 function api_setTaskDone(p){ return api_updateTask({token:p.token,taskId:p.taskId,status:p.done?'done':'todo'}); }
+function api_taskCheckAction(p){
+  var me=userByToken_(p.token), t=find_('Tasks','taskId',p.taskId); if(!t) throw 'Task not found.';
+  need_(me,t.eventId,['admin','volunteer']);
+  if(!canUpdateTask_(me,t)) throw 'This task is assigned to someone else.';
+  var cl=jp_(t.checklistJSON), act=String(p.action||'toggle');
+  if(act==='add'){
+    var txt=String(p.text||'').trim().slice(0,240); if(!txt) throw 'Enter an item.';
+    cl.push({text:txt,done:false});
+  }else{
+    var i=Number(p.index); if(isNaN(i)||i<0||i>=cl.length) throw 'Item not found.';
+    var it=Object.assign({},cl[i]);
+    if(act==='toggle'){
+      it.done=!it.done;
+      if(it.done){ it.doneBy=me.userId; it.doneName=me.fullName; it.doneAt=now_(); }
+      else{ delete it.doneBy; delete it.doneName; delete it.doneAt; }
+    }else if(act==='claim'){
+      it.claimBy=me.userId; it.claimName=me.fullName;
+    }else if(act==='unclaim'){
+      if(it.claimBy && it.claimBy!==me.userId && !canTask_(me,t.eventId,t.teamId)) throw 'Claimed by '+it.claimName+'.';
+      delete it.claimBy; delete it.claimName;
+    }else throw 'Unknown action.';
+    cl[i]=it;
+  }
+  updateWhere_('Tasks','taskId',t.taskId,{checklistJSON:JSON.stringify(cl),updatedAt:now_(),updatedBy:me.userId});
+  return {task:taskOut_(find_('Tasks','taskId',t.taskId)),data:api_eventData({token:p.token,eventId:t.eventId})};
+}
+function api_taskRollAck(p){
+  var me=userByToken_(p.token), t=find_('Tasks','taskId',p.taskId); if(!t) throw 'Task not found.';
+  need_(me,t.eventId,['admin','volunteer']);
+  if(!canUpdateTask_(me,t)) throw 'You are not in this task target.';
+  var acks=jp_(t.acksJSON), done=p.done!==false, files=done?saveFiles_(p.files,'task-'+t.taskId):[];
+  if(done && T_(t.photoProof) && !files.length) throw 'Please attach a photo proof first.';
+  acks=acks.filter(function(a){return a.userId!==me.userId;});
+  if(done) acks.push({userId:me.userId,name:me.fullName,photoId:me.photoId||'',at:now_(),note:String(p.note||'').trim().slice(0,240),files:files});
+  updateWhere_('Tasks','taskId',t.taskId,{acksJSON:JSON.stringify(acks),updatedAt:now_(),updatedBy:me.userId});
+  if(done){ _tuCount=null; appendRow_('TaskUpdates',{id:uid_('tu'),taskId:t.taskId,eventId:t.eventId,userId:me.userId,kind:'comment',status:'',progress:'',text:('Confirmed done ✓'+(p.note?' — '+String(p.note).trim():'')),filesJSON:JSON.stringify(files),at:now_()});
+    log_(t.eventId,me,'Task confirmed',t.title,me.userId,{link:'task:'+t.taskId}); }
+  return {detail:api_taskDetail({token:p.token,taskId:t.taskId}),data:api_eventData({token:p.token,eventId:t.eventId})};
+}
 function api_taskDetail(p){
   var me=userByToken_(p.token), t=find_('Tasks','taskId',p.taskId); if(!t) throw 'Task not found.';
   need_(me,t.eventId,['admin','volunteer']);
@@ -1761,7 +1822,7 @@ function api_editArtist(p){
     if(mb&&readAll_('Users').some(function(x){return x.userId!==u.userId&&digits_(x.mobile)===mb;})) throw 'That mobile number is used by another account.'; patch.mobile=mb; }
   if((patch.email!==undefined&&patch.email!==u.email)||(patch.mobile!==undefined&&patch.mobile!==u.mobile)){ deleteRowsWhere_('Sessions',function(x){return x.userId===u.userId;}); }
   if(!patch.fullName&&f.fullName!==undefined) throw 'Name cannot be empty.';
-  if(p.photo) patch.photoId=saveFile_(SUB_PHOTOS,p.photo,'profile-'+u.userId+'.jpg');
+  if(p.photo){ if(u.photoId) trash_(u.photoId); patch.photoId=saveFile_(SUB_PHOTOS,p.photo,'profile-'+u.userId+'-'+Date.now()+'.jpg'); }
   else if(p.removePhoto&&u.photoId){ trash_(u.photoId); patch.photoId=''; }
   updateWhere_('Users','userId',u.userId,patch); log_('',me,'Artist profile edited',u.fullName,u.userId);
   return api_artistsDb({token:p.token});
@@ -2240,7 +2301,6 @@ function api_saveArtistServices(p){
   log_(p.eventId,me,'Artist services saved',p.certReleased!==undefined?(p.certReleased?'Certificates released':'Certificates hidden'):'');
   var out=api_eventData({token:p.token,eventId:p.eventId});
   if(roleOf_(me,p.eventId)==='admin'){ var ee=find_('Events','eventId',p.eventId); out.cert={released:T_(ee.certReleased),fileId:ee.certFileId||'',layout:jo_(ee.certLayoutJSON)}; }
-  out.chatUnread=chatUnreadTotal_(ev,me);
   return out;
 }
 
@@ -2269,7 +2329,6 @@ function calOccurrences_(e,from,to){
     if(d>to||(until&&d>until)) break;
     if(d>=from) out.push(d);
   }
-  out.chatUnread=chatUnreadTotal_(ev,me);
   return out;
 }
 function calNth_(st,rep,n){
@@ -2562,7 +2621,6 @@ function api_exportMyData(p){
     notifications:pick('Notifications',['text','at'],function(x){return x.userId===me.userId;}),
     activity:pick('Activity',['action','detail','at'],function(x){return x.actorId===me.userId;})};
   log_('',me,'Downloaded own data','',me.userId);
-  out.chatUnread=chatUnreadTotal_(ev,me);
   return out;
 }
 function trash_(id){ if(!id) return; try{ DriveApp.getFileById(id).setTrashed(true); }catch(e){} }
@@ -2572,8 +2630,10 @@ function eraseUser_(u,me,why){
   readAll_('Portfolio').filter(function(x){return x.userId===uid;}).forEach(function(x){ files.push(x.fileId); readAll_('Likes').filter(function(l){return l.portfolioId===x.id;}).forEach(function(l){ deleteWhere_('Likes','id',l.id); }); deleteWhere_('Portfolio','id',x.id); });
   readAll_('EventMedia').filter(function(x){return x.userId===uid;}).forEach(function(x){ files.push(x.fileId); deleteWhere_('EventMedia','id',x.id); });
   [['Sessions','userId','id'],['TeamMembers','userId','id'],['Badges','userId','id'],['Notifications','userId','id'],['Guestbook','userId','id'],['Enquiries','userId','id'],['ContactLog','userId','id'],['Ratings','userId','id'],
-   ['SectionAccess','userId','grantId'],['AccessRequests','userId','reqId'],['CalRemind','userId','id'],['CalAcks','userId','id'],['Reports','userId','id']].forEach(function(s){
-    readAll_(s[0]).filter(function(x){return x[s[1]]===uid;}).forEach(function(x){ deleteWhere_(s[0],s[2],x[s[2]]); }); });
+   ['SectionAccess','userId','grantId'],['AccessRequests','userId','reqId'],['CalRemind','userId','id'],['CalAcks','userId','id'],['Reports','userId','id'],
+   ['Scores','userId','id'],['StageLog','userId','id'],['ProfileAccess','ownerId','id'],['ProfileAccess','requesterId','id'],['ChatReads','userId','id'],['ChatMsgs','senderId','msgId'],['MatLoans','toUserId','id'],['Ops','userId','id']].forEach(function(s){
+    deleteRowsWhere_(s[0],function(x){return x[s[1]]===uid;}); });
+  readAll_('ResFiles').filter(function(x){return x.createdBy===uid;}).forEach(function(x){ if(x.fileId) files.push(x.fileId); deleteWhere_('ResFiles','resId',x.resId); });
   readAll_('CalEntries').filter(function(x){return x.ownerId===uid&&x.kind==='personal';}).forEach(function(x){ deleteWhere_('CalEntries','id',x.id); });
   readAll_('Teams').filter(function(t){return t.headId===uid;}).forEach(function(t){ updateWhere_('Teams','teamId',t.teamId,{headId:''}); });
   files.forEach(trash_);
@@ -2595,14 +2655,14 @@ function api_deleteMyAccount(p){
 // Daily: delete Aadhaar and health details some days after a person's last event ended
 function retentionCleanup_(){
   var days=retentionDays_(), cutoff=new Date(Date.now()-days*864e5), evEnd={};
-  readAll_('Events').forEach(function(e){ evEnd[e.eventId]=new Date(String(e.endDate||e.startDate||'2999-01-01').slice(0,10)+'T23:59:59+05:30'); });
+  readAll_('Events').forEach(function(e){ var ds=String(e.endDate||e.startDate||'').slice(0,10); evEnd[e.eventId]=isValidYmd_(ds)?new Date(ds+'T23:59:59+05:30'):new Date('2999-01-01T23:59:59+05:30'); });
   var last={}; readAll_('Roles').forEach(function(r){ var d=evEnd[r.eventId]; if(d&&(!last[r.userId]||d>last[r.userId])) last[r.userId]=d; });
   var n=0;
   readAll_('Users').forEach(function(u){
-    var has=u.aadhaarNumber||u.aadhaarFileId||u.allergies||u.accessNeeds||u.bloodGroup; if(!has) return;
+    var has=u.aadhaarNumber||u.aadhaarFileId||u.allergies||u.medications||u.dietaryNotes||u.firstAidAlert||u.foodPref||u.accessNeeds||u.bloodGroup; if(!has) return;
     var ref=last[u.userId]||(u.createdAt?new Date(u.createdAt):null); if(!ref||ref>cutoff) return;
     trash_(u.aadhaarFileId);
-    updateWhere_('Users','userId',u.userId,{aadhaarNumber:'',aadhaarFileId:'',consentAt:'',allergies:'',accessNeeds:'',bloodGroup:''}); n++;
+    updateWhere_('Users','userId',u.userId,{aadhaarNumber:'',aadhaarFileId:'',consentAt:'',allergies:'',medications:'',dietaryNotes:'',firstAidAlert:'',foodPref:'',accessNeeds:'',bloodGroup:''}); n++;
   });
   if(n) log_('',{userId:'system',fullName:'Automatic clean-up'},'Old Aadhaar and health details deleted',n+' people · '+days+' days after their last event','');
   return n;
@@ -2953,12 +3013,17 @@ function ensureOsoaCodes_(){
   var users=readAll_('Users'), roles=readAll_('Roles');
   var missing=users.filter(function(u){return !T_(u.deletedAt)&&!String(u.osoaCode||'').trim();});
   if(!missing.length) return;
-  missing.sort(function(a,b){return String(a.createdAt||'').localeCompare(String(b.createdAt||''));});
-  missing.forEach(function(u){
-    var code=genOsoaCode_(u,users,roles);
-    u.osoaCode=code;
-    updateWhere_('Users','userId',u.userId,{osoaCode:code});
-  });
+  var lk=LockService.getScriptLock(); try{ lk.waitLock(10000); }catch(e){ lk=null; }
+  try{
+    users=readAll_('Users'); roles=readAll_('Roles');
+    missing=users.filter(function(u){return !T_(u.deletedAt)&&!String(u.osoaCode||'').trim();});
+    missing.sort(function(a,b){return String(a.createdAt||'').localeCompare(String(b.createdAt||''));});
+    missing.forEach(function(u){
+      var code=genOsoaCode_(u,users,roles);
+      u.osoaCode=code;
+      updateWhere_('Users','userId',u.userId,{osoaCode:code});
+    });
+  }finally{ if(lk) try{ lk.releaseLock(); }catch(e){} }
 }
 
 /* ---- Super admin: people ---- */
@@ -3003,6 +3068,8 @@ function api_adminUpdateUser(p){
   if(!isSuper_(me) && !(p.eventId && roleOf_(me,p.eventId)==='admin')) throw 'Only Admins can edit profiles.';
   var u=user_(p.userId); if(!u||T_(u.deletedAt)) throw 'User not found.';
   if(isDev_(u) && u.userId!==me.userId) throw 'The Developer profile can only be edited by the developer.';
+  if(isSuper_(u) && !isSuper_(me)) throw 'Only Admins can edit an Admin account.';
+  if(!isSuper_(me) && !(roleOf_(u,p.eventId)||headTeamIds_(u,p.eventId).length||myTeamIds_(u,p.eventId).length)) throw 'This person is not in your event.';
   var f=p.fields||{}, patch={}, ch=[];
   if(f.fullName!==undefined){ var fn=String(f.fullName||'').trim(); if(!fn) throw 'Name cannot be empty.'; if(fn!==u.fullName){ patch.fullName=fn; ch.push(['Name',u.fullName,fn]); } }
   if(f.dob!==undefined){ var db=String(f.dob||'').trim().slice(0,10); if(db&&!isValidYmd_(db)) throw 'Invalid date of birth.'; if(db!==u.dob){ patch.dob=db; ch.push(['DOB',u.dob||'',db]); } }
@@ -3032,7 +3099,7 @@ function api_exportEventDoc(p){
   var b=doc.getBody(), roles=rolesOf_(e.eventId);
   b.appendParagraph(e.name).setHeading(DocumentApp.ParagraphHeading.TITLE);
   b.appendParagraph('Date: '+e.startDate+(e.endDate?' to '+e.endDate:'')+'   Venue: '+(e.venue||'-')+', '+(e.city||'')+'   Status: '+e.status);
-  b.appendParagraph('Updated: '+Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'dd MMM yyyy, hh:mm a'));
+  b.appendParagraph('Updated: '+Utilities.formatDate(new Date(),'Asia/Kolkata','dd MMM yyyy, hh:mm a'));
   [['Artists','artist'],['Volunteers','volunteer'],['Admins','admin']].forEach(function(g){
     var list=roles.filter(function(r){return r.role===g[1];}); if(!list.length) return;
     b.appendParagraph(g[0]+' ('+list.length+')').setHeading(DocumentApp.ParagraphHeading.HEADING2);
@@ -3101,7 +3168,9 @@ function mergeDuplicateUsers_(){
   var refs=[['Roles','userId'],['TeamMembers','userId'],['Teams','headId'],['Tasks','assignedTo'],['Tasks','createdBy'],['TaskUpdates','userId'],['Badges','userId'],
     ['Expenses','requestedBy'],['Expenses','approvedBy'],['Expenses','paidByUser'],['Income','createdBy'],['CalEntries','ownerId'],['Notifications','userId'],
     ['SectionAccess','userId'],['AccessRequests','userId'],['ProfileAccess','ownerId'],['ProfileAccess','requesterId'],['Ratings','userId'],['Scores','userId'],
-    ['Portfolio','userId'],['MatLoans','userId'],['MatIssues','reportedBy'],['ContactLog','userId'],['EventMedia','addedBy'],['Activity','actorId']];
+    ['Portfolio','userId'],['MatLoans','toUserId'],['MatLoans','givenBy'],['MatIssues','byUser'],['ContactLog','userId'],['EventMedia','addedBy'],['EventMedia','userId'],['Activity','actorId'],
+    ['ChatMsgs','senderId'],['ChatReads','userId'],['StageLog','userId'],['StageLog','byUser'],['DeptItems','createdBy'],['CalAcks','userId'],['CalRemind','userId'],['CalSent','userId'],
+    ['ResFolders','createdBy'],['ResFiles','createdBy']];
   var merged=0;
   Object.keys(groups).forEach(function(k){
     var g=groups[k]; if(g.length<2) return;
@@ -3310,8 +3379,13 @@ function chatReadsMap_(ev,uid){
 }
 function chatSetRead_(ev,uid,roomId,at){
   var ts=at||now_(), ex=readAll_('ChatReads').filter(function(r){ return r.eventId===ev&&r.userId===uid&&r.roomId===roomId; })[0];
-  if(ex){ if(ts>(ex.lastReadAt||'')) updateWhere_('ChatReads','id',ex.id,{lastReadAt:ts}); }
-  else appendRow_('ChatReads',{id:uid_('cr'),eventId:ev,userId:uid,roomId:roomId,lastReadAt:ts});
+  if(ex && ts<=(ex.lastReadAt||'')) return;
+  var lk=LockService.getScriptLock(); try{ lk.waitLock(8000); }catch(e){ lk=null; }
+  try{
+    ex=readAll_('ChatReads').filter(function(r){ return r.eventId===ev&&r.userId===uid&&r.roomId===roomId; })[0];
+    if(ex){ if(ts>(ex.lastReadAt||'')) updateWhere_('ChatReads','id',ex.id,{lastReadAt:ts}); }
+    else appendRow_('ChatReads',{id:uid_('cr'),eventId:ev,userId:uid,roomId:roomId,lastReadAt:ts});
+  }finally{ if(lk) try{ lk.releaseLock(); }catch(e){} }
 }
 function chatUnreadTotal_(ev,me){
   var role=roleOf_(me,ev); if(role!=='admin'&&role!=='volunteer'&&!isSuper_(me)) return 0;
@@ -3369,16 +3443,19 @@ function api_chatInit(p){
 function api_chatMessages(p){
   var me=userByToken_(p.token), ev=p.eventId, rm=String(p.roomId||'');
   chatRoomAccess_(me,ev,rm);
-  var list=readAll_('ChatMsgs').filter(function(m){
+  var allRm=readAll_('ChatMsgs').filter(function(m){
     if(m.eventId!==ev||m.roomId!==rm) return false;
-    if(p.after&&String(m.at||'')<=String(p.after)) return false;
     var cj=jo_(m.cipherJSON); return !!cj.text;
   });
+  var latest=allRm.length?String(allRm[allRm.length-1].at||''):'';
+  var rds=chatReadsMap_(ev,me.userId), prev=String(rds[rm]||'');
+  var hasUnread=allRm.some(function(m){ return m.senderId!==me.userId && String(m.at||'')>prev; });
+  if(hasUnread && latest>prev) chatSetRead_(ev,me.userId,rm,latest);
+  var list=allRm.filter(function(m){ return !p.after || String(m.at||'')>String(p.after); });
   list=list.slice(-100).map(function(m){
     var su=user_(m.senderId)||{}, cj=jo_(m.cipherJSON);
     return {msgId:m.msgId,roomId:m.roomId,senderId:m.senderId,senderName:su.fullName||'Unknown',senderPhoto:su.photoId||'',text:String(cj.text||''),replyTo:m.replyTo||'',at:m.at};
   });
-  chatSetRead_(ev,me.userId,rm,now_());
   return {roomId:rm,msgs:list};
 }
 function api_chatSend(p){
@@ -3393,3 +3470,123 @@ function api_chatSend(p){
   return api_chatMessages({token:p.token,eventId:ev,roomId:rm});
 }
 function api_chatWrapRoom(p){ return {ok:true}; }
+
+/* ============================================================
+ *  v2.15.0: RESOURCES / BRAND KIT (Folders + Files + Links)
+ * ========================================================== */
+var RES_CATS=['Logos','Templates','Posters','Guidelines','Docs','Media Kit','Other'];
+function canRes_(me,ev){
+  if(isSuper_(me)) return true;
+  var r=roleOf_(me,ev); return r==='admin'||r==='volunteer';
+}
+function isResAdmin_(me,ev){ return isSuper_(me) || roleOf_(me,ev)==='admin'; }
+function api_resourcesList(p){
+  var me=userByToken_(p.token), ev=String(p.eventId||'');
+  if(!canRes_(me,ev)) throw 'Only volunteers and admins can open Resources.';
+  var isAdm=isResAdmin_(me,ev);
+  var folders=readAll_('ResFolders').filter(function(f){ return f.scope==='global'||f.eventId===ev; });
+  var files=readAll_('ResFiles').filter(function(x){ return x.scope==='global'||x.eventId===ev; });
+  var byF={};
+  files.forEach(function(x){ (byF[x.folderId]=byF[x.folderId]||[]).push(x); });
+  var uName=function(id){ var u=id?user_(id):null; return u?u.fullName:'Team'; };
+  var fOut=folders.map(function(f){
+    var list=(byF[f.folderId]||[]).sort(function(a,b){return String(b.createdAt).localeCompare(String(a.createdAt));});
+    var tot=0, thumbs=[];
+    list.forEach(function(x){
+      tot+=num_(x.sizeBytes);
+      if(thumbs.length<4 && x.fileId && String(x.mimeType||'').indexOf('image/')===0) thumbs.push(x.fileId);
+    });
+    return {folderId:f.folderId,eventId:f.eventId||'',scope:f.scope||'event',title:f.title,category:f.category||'Other',desc:f.desc||'',
+      locked:T_(f.locked),createdBy:f.createdBy,createdName:uName(f.createdBy),createdAt:f.createdAt,updatedAt:f.updatedAt||f.createdAt,
+      canEdit:isAdm||f.createdBy===me.userId,canDelete:isAdm||f.createdBy===me.userId,count:list.length,totalBytes:tot,thumbs:thumbs};
+  }).sort(function(a,b){ return (b.scope==='global')-(a.scope==='global') || String(b.updatedAt).localeCompare(String(a.updatedAt)); });
+  var xOut=files.map(function(x){
+    return {resId:x.resId,folderId:x.folderId,eventId:x.eventId||'',scope:x.scope||'event',title:x.title||x.fileName,
+      fileName:x.fileName||x.title||'file',mimeType:x.mimeType||'',sizeBytes:num_(x.sizeBytes),fileId:x.fileId||'',linkUrl:x.linkUrl||'',
+      kind:x.kind||(x.linkUrl?'link':'file'),isImage:!!(x.fileId&&String(x.mimeType||'').indexOf('image/')===0),
+      createdBy:x.createdBy,createdName:uName(x.createdBy),createdAt:x.createdAt,canDelete:isAdm||x.createdBy===me.userId};
+  }).sort(function(a,b){return String(b.createdAt).localeCompare(String(a.createdAt));});
+  return {folders:fOut,files:xOut,categories:RES_CATS,isAdmin:isAdm};
+}
+function api_saveResFolder(p){
+  var me=userByToken_(p.token), ev=String(p.eventId||'');
+  if(!canRes_(me,ev)) throw 'Only volunteers and admins can add resource folders.';
+  var f=p.folder||{}, title=String(f.title||'').trim().slice(0,80); if(!title) throw 'Enter a folder name.';
+  var isAdm=isResAdmin_(me,ev), cat=RES_CATS.indexOf(f.category)>=0?f.category:'Other';
+  var scope=(f.scope==='global'&&isAdm)?'global':'event';
+  if(f.folderId){
+    var ex=find_('ResFolders','folderId',f.folderId); if(!ex) throw 'Folder not found.';
+    if(!isAdm && ex.createdBy!==me.userId) throw 'Only the creator or an Admin can edit this folder.';
+    var patch={title:title,category:cat,desc:String(f.desc||'').trim().slice(0,240),updatedAt:now_()};
+    if(isAdm && f.locked!==undefined) patch.locked=f.locked?'TRUE':'FALSE';
+    if(isAdm && f.scope) patch.scope=f.scope==='global'?'global':'event';
+    updateWhere_('ResFolders','folderId',ex.folderId,patch);
+  }else{
+    appendRow_('ResFolders',{folderId:uid_('rf'),eventId:scope==='global'?'':ev,scope:scope,title:title,category:cat,
+      desc:String(f.desc||'').trim().slice(0,240),locked:(isAdm&&f.locked)?'TRUE':'FALSE',createdBy:me.userId,createdAt:now_(),updatedAt:now_()});
+    log_(ev,me,'Resource folder created',title);
+  }
+  return api_resourcesList({token:p.token,eventId:ev});
+}
+function api_deleteResFolder(p){
+  var me=userByToken_(p.token), f=find_('ResFolders','folderId',p.folderId); if(!f) throw 'Folder not found.';
+  var ev=String(p.eventId||f.eventId||'');
+  if(!canRes_(me,ev)) throw 'No access.';
+  var isAdm=isResAdmin_(me,ev);
+  if(!isAdm && f.createdBy!==me.userId) throw 'Only the creator or an Admin can delete this folder.';
+  var files=readAll_('ResFiles').filter(function(x){return x.folderId===f.folderId;});
+  if(!isAdm && files.some(function(x){return x.createdBy!==me.userId;})) throw 'This folder contains files uploaded by others. Only an Admin can delete the whole folder.';
+  files.forEach(function(x){ if(x.fileId) trash_(x.fileId); });
+  deleteRowsWhere_('ResFiles',function(x){return x.folderId===f.folderId;});
+  deleteWhere_('ResFolders','folderId',f.folderId);
+  log_(ev,me,'Resource folder deleted',f.title);
+  return api_resourcesList({token:p.token,eventId:ev});
+}
+function api_saveResFile(p){
+  var me=userByToken_(p.token), f=find_('ResFolders','folderId',p.folderId); if(!f) throw 'Folder not found.';
+  var ev=String(p.eventId||f.eventId||'');
+  if(!canRes_(me,ev)) throw 'No access.';
+  var isAdm=isResAdmin_(me,ev);
+  if(T_(f.locked) && !isAdm) throw 'This official folder is locked by Admins.';
+  var scope=f.scope||'event', fev=scope==='global'?'':(f.eventId||ev);
+  if(p.linkUrl){
+    var u=String(p.linkUrl||'').trim(); if(!/^https?:\/\//i.test(u)) throw 'Link must start with https:// or http://.';
+    var ttl=String(p.title||'').trim().slice(0,100)||'External link';
+    appendRow_('ResFiles',{resId:uid_('rs'),folderId:f.folderId,eventId:fev,scope:scope,title:ttl,fileName:ttl,mimeType:'text/url',sizeBytes:'0',fileId:'',linkUrl:u,kind:'link',createdBy:me.userId,createdAt:now_()});
+  }else{
+    var list=(p.files||[]).slice(0,8); if(!list.length) throw 'Please select at least 1 file.';
+    list.forEach(function(it,idx){
+      var rawName=String(it.name||('resource-'+(idx+1))).trim().slice(0,120);
+      var m=/^data:([^;,]+)(;[^,]*)?;base64,(.*)$/.exec(String(it.data||''));
+      if(!m) throw 'Could not read '+rawName+'.';
+      var mime=String(m[1]).toLowerCase().trim();
+      var approxBytes=Math.floor(m[3].length*0.75);
+      var fid=saveFile_(SUB_RES,it.data,'res-'+Date.now()+'-'+idx+'-'+rawName.replace(/[^\w.\-]/g,'_').slice(-60));
+      var ttl=String(it.title||rawName).replace(/\.[^.]+$/,'').slice(0,100)||rawName;
+      appendRow_('ResFiles',{resId:uid_('rs'),folderId:f.folderId,eventId:fev,scope:scope,title:ttl,fileName:rawName,mimeType:mime,sizeBytes:String(num_(it.size)||approxBytes),fileId:fid,linkUrl:'',kind:'file',createdBy:me.userId,createdAt:now_()});
+    });
+  }
+  updateWhere_('ResFolders','folderId',f.folderId,{updatedAt:now_()});
+  log_(ev,me,'Added to Resources',f.title);
+  return api_resourcesList({token:p.token,eventId:ev});
+}
+function api_deleteResFile(p){
+  var me=userByToken_(p.token), x=find_('ResFiles','resId',p.resId); if(!x) throw 'File not found.';
+  var ev=String(p.eventId||x.eventId||'');
+  if(!canRes_(me,ev)) throw 'No access.';
+  var isAdm=isResAdmin_(me,ev);
+  if(!isAdm && x.createdBy!==me.userId) throw 'You can only remove files that you uploaded.';
+  if(x.fileId) trash_(x.fileId);
+  deleteWhere_('ResFiles','resId',x.resId);
+  log_(ev,me,'Resource removed',x.fileName||x.title);
+  return api_resourcesList({token:p.token,eventId:ev});
+}
+function api_resFileData(p){
+  var me=userByToken_(p.token), x=find_('ResFiles','resId',p.resId); if(!x||!x.fileId) throw 'File not found.';
+  var ev=String(p.eventId||x.eventId||'');
+  if(!canRes_(me,ev)) throw 'You do not have access to this file.';
+  var b=DriveApp.getFileById(x.fileId).getBlob(), by=b.getBytes();
+  var mime=imgSniff_(by)||String(b.getContentType()||x.mimeType||'application/octet-stream').toLowerCase();
+  if(RES_TYPES.indexOf(mime)<0) throw 'This file type is blocked.';
+  return {resId:x.resId,name:x.fileName||(x.title||'file'),mimeType:mime,sizeBytes:by.length,data:'data:'+mime+';base64,'+Utilities.base64Encode(by)};
+}

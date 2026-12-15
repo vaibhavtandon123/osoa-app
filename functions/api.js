@@ -11,9 +11,14 @@ export async function onRequestPost(context) {
   const { request, env } = context;
   const url = env.APPS_SCRIPT_URL;
   if (!url) return json({ e: "Server not configured (APPS_SCRIPT_URL missing)." });
+  const reqOrigin = request.headers.get("Origin"), selfOrigin = new URL(request.url).origin;
+  const fetchSite = request.headers.get("Sec-Fetch-Site") || "";
+  if (fetchSite === "cross-site" || (reqOrigin && reqOrigin !== selfOrigin)) return json({ e: "Forbidden origin." });
+  const rawText = await request.text().catch(() => "");
+  if (!rawText || rawText.length > 22 * 1024 * 1024) return json({ e: "Request too large." });
   let req;
-  try { req = JSON.parse(await request.text()); } catch (_) { return json({ e: "Bad request." }); }
-  if (!req || typeof req.fn !== "string") return json({ e: "Bad request." });
+  try { req = JSON.parse(rawText); } catch (_) { return json({ e: "Bad request." }); }
+  if (!req || typeof req.fn !== "string" || !/^api_[A-Za-z0-9_]+$/.test(req.fn)) return json({ e: "Bad request." });
   const body = JSON.stringify({
     fn: req.fn,
     arg: req.arg,
