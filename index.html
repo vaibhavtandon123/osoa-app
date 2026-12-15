@@ -876,16 +876,16 @@ body.side .tab .ticon svg{width:17px;height:17px}
 
 
 /* v2.15.3: department boxes on More (Swiggy style) */
-.dgrid{display:flex;flex-direction:column;gap:10px;margin:0 0 6px}
-.drow{display:flex;justify-content:center;gap:10px}
-.dbox{position:relative;flex:0 0 calc((100% - 30px)/4);min-width:0;height:86px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;padding:11px 6px 9px 9px;background:var(--card);border:1px solid var(--line);border-radius:18px;cursor:pointer;font-family:inherit;color:var(--txt);box-shadow:0 1px 3px rgba(0,0,0,.04);transition:transform .12s}
+.dptgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 6px}
+.dsec{display:flex;align-items:center;justify-content:space-between}.dsee{display:inline-flex;align-items:center;gap:2px;background:none;border:0;padding:4px 0;font:inherit;font-size:13px;font-weight:600;color:var(--acc);cursor:pointer;text-transform:none;letter-spacing:0}.dsee svg{width:15px;height:15px}
+.dbox{position:relative;min-width:0;height:86px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;padding:11px 6px 9px 9px;background:var(--card);border:1px solid var(--line);border-radius:18px;cursor:pointer;font-family:inherit;color:var(--txt);box-shadow:0 1px 3px rgba(0,0,0,.04);transition:transform .12s}
 .dbox:active{transform:scale(.95)}
 .dbox svg{width:24px;height:24px;flex:none}
 .dbox .dnm{font-size:13px;font-weight:600;line-height:1.22;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:normal;overflow-wrap:normal;hyphens:none;width:100%}
 .dbox .dot{position:absolute;top:8px;right:8px}
 .dbox .dmine{position:absolute;top:10px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--acc)}
 @media(min-width:600px){.dbox{height:104px;padding:12px 10px 10px 12px}.dbox .dnm{font-size:14px}}
-@media(min-width:900px){.dgrid{max-width:620px}}
+@media(min-width:900px){.dptgrid{max-width:640px}}
 /* v2.15.3: clearer glass bar + smooth hold-and-drag pill */
 @media(max-width:899px){
   .tabs{background:rgba(255,255,255,.2);backdrop-filter:blur(14px) saturate(190%) brightness(1.04);-webkit-backdrop-filter:blur(14px) saturate(190%) brightness(1.04);
@@ -898,6 +898,17 @@ body.side .tab .ticon svg{width:17px;height:17px}
   .tab-pill.settle{transition:transform .42s cubic-bezier(.34,1.45,.64,1),width .28s ease}
   .tabs .in.dragging .tab{transition:color .12s}
   .tabs .in.dragging .tab.hov{color:var(--acc)}
+}
+
+/* v2.17.1: phone menu as see-through as the reference video */
+@media(max-width:899px){
+  .tabs{background:rgba(255,255,255,.07)!important;backdrop-filter:blur(9px) saturate(170%) brightness(1.03);-webkit-backdrop-filter:blur(9px) saturate(170%) brightness(1.03);
+    border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 8px 26px rgba(17,17,22,.13),inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(255,255,255,.2)!important}
+  [data-theme=dark] .tabs{background:rgba(20,20,24,.1)!important;border-color:rgba(255,255,255,.16)!important;box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14)!important}
+  .tab{text-shadow:0 0 3px #fff,0 0 8px rgba(255,255,255,.9)}
+  [data-theme=dark] .tab{text-shadow:0 0 3px #000,0 0 8px rgba(0,0,0,.85)}
+  .tab-pill{background:rgba(255,255,255,.62)!important}
+  [data-theme=dark] .tab-pill{background:rgba(40,40,46,.55)!important}
 }
 </style>
 </head>
@@ -919,8 +930,9 @@ body.side .tab .ticon svg{width:17px;height:17px}
 <script>
 /* ===================== OSOA Desk — frontend ===================== */
 var VERSIONS=[
-  {v:'2.15.3',d:'15 Dec 2026',s:'Departments as boxes on More, clearer glass menu you can drag, cleaner Resources',p:['More: every department is a box (like Swiggy), up to 4 per row, rows balance themselves as departments are added','Teams can have a short name for their box (Edit team, Short name)','Phone menu: more see-through glass; hold and drag to glide between tabs, the highlight follows your finger and settles where you let go','Resources: removed the oversized search icon']},
-  {v:'2.15.2',d:'15 Dec 2026',s:'WhatsApp-style chat with ticks, faster messages, cleaner home and steadier photos',p:['Chat opens full screen with WhatsApp-style bubbles, day labels and the time inside each message','Ticks on your messages: one tick sent, two grey ticks delivered, two blue ticks read','Messages show the moment you tap Send, and the chat only fetches new messages, so it feels much faster','Home: small round shortcuts and a compact New button; event cards are shorter and show days to go','Organisers row has its own box in Teams, and profile photos no longer blink when you tap around']},
+  {v:'2.17.1',d:'15 Dec 2026',s:'Departments: your 4 most-used in one row, plus See all; clearer glass menu',p:['More: one row of your 4 most-used departments, full width; it changes only when another department is used clearly more (at least 3 opens)','See all opens every department in the same boxes','A department with something waiting borrows a box until it is cleared','Phone menu is now as see-through as iOS glass, with labels kept readable']},
+  {v:'2.17.0',d:'15 Dec 2026',s:'Departments as boxes on More, clearer glass menu you can drag, cleaner Resources',p:['More: every department is a box (like Swiggy), up to 4 per row, rows balance themselves as departments are added','Teams can have a short name for their box (Edit team, Short name)','Phone menu: more see-through glass; hold and drag to glide between tabs, the highlight follows your finger and settles where you let go','Resources: removed the oversized search icon']},
+  {v:'2.16.0',d:'15 Dec 2026',s:'WhatsApp-style chat with ticks, faster messages, cleaner home and steadier photos',p:['Chat opens full screen with WhatsApp-style bubbles, day labels and the time inside each message','Ticks on your messages: one tick sent, two grey ticks delivered, two blue ticks read','Messages show the moment you tap Send, and the chat only fetches new messages, so it feels much faster','Home: small round shortcuts and a compact New button; event cards are shorter and show days to go','Organisers row has its own box in Teams, and profile photos no longer blink when you tap around']},
   {v:'2.15.1',d:'15 Dec 2026',s:'More transparent liquid-glass dock with sliding pill, right-aligned mobile topbar & cleaner launch animation',p:['Fixed mobile topbar right-icon spacing after hiding OSOA 2 text (OSOA logo left, all icons flush right)','Made the floating bottom bar more transparent and added a smooth VN-style sliding glass droplet indicator when switching tabs','Removed duplicate "ONE STATE ONE ARTIST" text in Golden Brushstroke launch and cleared static center logo from Apple startup canvases']},
   {v:'2.15.0',d:'15 Dec 2026',s:'Resources Brand Kit, Crazy Tasks, Liquid-Glass Nav, Brushstroke Launch & Security Audit',p:['Added Resources (Brand Kit & Event Files) under More → Activity in Instagram Saved Collections style with individual / Select / Download-all ZIP, native phone Share & creator-only delete rules','Upgraded Tasks with 3 types: Shopping / Checklist (bulk paste, live who-ticked & item claim), Team Roll-Call (1-tap "Maine kar diya" Done vs Pending + Remind), plus optional Photo proof & Reuse','Refreshed mobile UX with frosted liquid-glass floating bottom bar, segregated More sections, OSOA logo event switcher, tabular-nums numbers & Golden Brushstroke launch animation','Fixed blank Team Chat group icons, phone chat scroll & Back button, DP fail preview revert, 3XL t-shirt option & major backend stability / security audit fixes']},
   {v:'2.14.0',d:'15 Dec 2026',s:'Instagram-style clean Edit Profile for members & Admin edits',p:['Centered profile photo with "Edit picture" action and auto-save on My profile & Admin Edit profile','Clean borderless row layout ("Label | Value" with subtle dividers) for basic, personal, emergency and health fields in Light & Dark themes']},
@@ -1798,7 +1810,7 @@ function syncTabPill(){
   pl.style.width=w+'px';pl.style.transform='translate3d('+x+'px,0,0)';
   window._tabPill={x:x,w:w};
 }
-function setTab(t){if(S.data&&S.data.role){
+function setTab(t){try{deptOpened(deptIdForTab(t));}catch(e){}if(S.data&&S.data.role){
     if(isMainTab(S.data,t)){S._nav=[];}
     else if(S.tab&&S.tab!==t){S._nav=S._nav||[];S._nav.push({tab:S.tab,sub:Object.assign({},S.sub),dept:S._dept,scroll:window.scrollY||0});if(S._nav.length>25)S._nav.shift();try{history.pushState({tab:t},'');}catch(x){}}
   }
@@ -2525,13 +2537,36 @@ function actOpen(id){var x=(S.data.activity||[]).filter(function(a){return a.id=
 /* ---- MORE ---- */
 // v2.15.3: short label for a department box (2 lines max); the full name shows on its page
 function deptShort(n){n=String(n||'').replace(/\(.*?\)/g,' ').replace(/[-–—&,]+/g,' ').replace(/\s+/g,' ').trim();var w=n.split(' ').filter(function(x){return x&&!/^(and|of|the)$/i.test(x);});return w.slice(0,2).join(' ')||String(n||'');}
-// rows of at most 4 boxes, all the same size; shorter rows come first and are centred (7 = 3 + 4, 9 = 3 + 3 + 3, 10 = 3 + 3 + 4)
-function deptRows(n){if(!n)return [];var r=Math.ceil(n/4),base=Math.floor(n/r),extra=n%r,out=[];for(var i=0;i<r;i++)out.push(base+(i>=r-extra?1:0));return out;}
-function deptGrid(list){if(!list.length)return '';var rows=deptRows(list.length),k=0,h='<div class="msec">Departments</div><div class="dgrid">';
-  rows.forEach(function(c){h+='<div class="drow">';for(var i=0;i<c;i++){var x=list[k++];
-    h+='<button type="button" class="dbox" title="'+esc(x.name)+'" onclick="'+x.js+'">'+ic(x.icon)+'<span class="dnm">'+esc(x.short)+'</span>'+(x.badge?'<span class="dot">'+x.badge+'</span>':'')+(x.mine?'<i class="dmine" title="You lead this team"></i>':'')+'</button>';}
-    h+='</div>';});
-  return h+'</div>';}
+// v2.17.1: Departments on More = one row of the 4 most-used departments (counted on this device). The row is stable:
+// a department only comes in when it has been opened at least 3 times more than the weakest one, and it takes that box's place.
+function dKey(k){return 'osoa-'+k+':'+(S.ev||'')+':'+((S.me&&S.me.userId)||'');}
+function dGet(k,def){try{var v=JSON.parse(localStorage.getItem(dKey(k))||'null');return v==null?def:v;}catch(e){return def;}}
+function dSet(k,v){try{localStorage.setItem(dKey(k),JSON.stringify(v));}catch(e){}}
+function deptOpened(id){if(!id)return;var c=dGet('dcnt',{});c[id]=(c[id]||0)+1;dSet('dcnt',c);}
+function deptIdForTab(t){var tm=(S.data&&S.data.teams)||[];if(!t)return '';if(t.indexOf('dept:')===0)return t.slice(5);
+  var k={selection:'selection',finance:'finance',materials:'materials'}[t];if(!k)return '';var hit=tm.filter(function(x){return deptKind(x)===k;})[0];return hit?hit.teamId:'';}
+function deptTop4(list){
+  var c=dGet('dcnt',{}),ids=list.map(function(x){return x.id;}),me=S.me&&S.me.userId,tm={};((S.data&&S.data.teams)||[]).forEach(function(t){tm[t.teamId]=t;});
+  var mine=function(id){var t=tm[id];return t&&(t.headId===me||(t.members||[]).some(function(m){return m.userId===me;}))?1:0;};
+  var slots=dGet('dtop',[]).filter(function(id){return ids.indexOf(id)>=0;});
+  var rank=ids.slice().sort(function(a,b){return mine(b)-mine(a)||(c[b]||0)-(c[a]||0)||ids.indexOf(a)-ids.indexOf(b);});
+  rank.forEach(function(id){if(slots.length<4&&slots.indexOf(id)<0)slots.push(id);});
+  for(var guard=0;guard<4;guard++){
+    var out=ids.filter(function(id){return slots.indexOf(id)<0;});if(!out.length)break;
+    var best=out.sort(function(a,b){return (c[b]||0)-(c[a]||0);})[0],wi=0;
+    slots.forEach(function(id,k){if((c[id]||0)<=(c[slots[wi]]||0))wi=k;});
+    if((c[best]||0)>=(c[slots[wi]]||0)+3)slots[wi]=best;else break;}
+  dSet('dtop',slots);
+  // a department with something waiting (red number) borrows the weakest box until it is cleared
+  var show=slots.slice(),byId={};list.forEach(function(x){byId[x.id]=x;});
+  // it always uses the right-most free box, so the other boxes never move
+  list.filter(function(x){return x.badge&&show.indexOf(x.id)<0;}).forEach(function(x){for(var k=show.length-1;k>=0;k--){if(!byId[show[k]].badge){show[k]=x.id;return;}}});
+  return show.map(function(id){return byId[id];}).filter(Boolean);}
+function dBox(x){return '<button type="button" class="dbox" title="'+esc(x.name)+'" onclick="closeSheet&&$(\'sheetbg\')&&closeSheet();'+x.js+'">'+ic(x.icon)+'<span class="dnm">'+esc(x.short)+'</span>'+(x.badge?'<span class="dot">'+x.badge+'</span>':'')+(x.mine?'<i class="dmine" title="You lead this team"></i>':'')+'</button>';}
+function deptGrid(list){if(!list.length)return '';_dAll=list;var top=deptTop4(list);
+  return '<div class="msec dsec"><span>Departments</span>'+(list.length>4?'<button type="button" class="dsee" onclick="deptAll()">See all '+ic('chevR')+'</button>':'')+'</div><div class="dptgrid">'+top.map(dBox).join('')+'</div>';}
+var _dAll=[];
+function deptAll(){sheet('All departments','<div class="dptgrid">'+_dAll.map(dBox).join('')+'</div>');setTimeout(fitDeptNames,30);}
 // a word never breaks in the middle: long words make that box's text a little smaller instead
 function fitDeptNames(){[].forEach.call(document.querySelectorAll('.dbox .dnm'),function(el){el.style.fontSize='';var fs=parseFloat(getComputedStyle(el).fontSize),w=el.clientWidth;if(!w)return;
   var words=el.textContent.split(' '),c=document.createElement('canvas').getContext('2d'),f=getComputedStyle(el);
@@ -2550,7 +2585,7 @@ function drawMore(){var d=S.data,sup=S.me.isSuper,admin=d.role==='admin',head=(d
     else if(k==='finance'){if(admin||d.role==='volunteer'){js="setTab('finance')";bd=finBadge(d);}}
     else if(k==='materials'){if(admin||d.role==='volunteer')js="setTab('materials')";}
     else js="setTab('dept:"+t.teamId+"')";
-    if(js)depts.push({icon:deptIcon(t),name:t.name,short:t.shortName||deptShort(t.name),js:js,badge:bd,mine:t.headId===S.me.userId});});
+    if(js)depts.push({id:t.teamId,icon:deptIcon(t),name:t.name,short:t.shortName||deptShort(t.name),js:js,badge:bd,mine:t.headId===S.me.userId});});
   res.push(['bell','Announcements',"setTab('announcements')"],['cal','Schedule',canTasks?'schedPage()':"setTab('schedule')"]);
   if(admin||head)res.push(['activity','Activity',"setTab('activity')",0,'phone']);
   res.push(['folder','Resources & Brand Kit',"setTab('resources')"]);
