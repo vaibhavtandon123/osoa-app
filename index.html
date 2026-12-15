@@ -717,7 +717,7 @@ body.side .tab .ticon svg{width:17px;height:17px}
 .dpmenu label,.dpmenu button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:9px 10px;border-radius:8px;font-size:13.5px;font-weight:500;cursor:pointer;text-align:left;color:var(--txt);margin:0}
 .dpmenu button.bad{color:var(--bad)}
 @media(hover:hover){.dpmenu label:hover,.dpmenu button:hover{background:var(--card2)}}
-/* v2.13.0: encrypted in-app chat */
+/* v2.13.2: team & DM in-app chat */
 .chatwrap{display:grid;grid-template-columns:270px 1fr;gap:12px;align-items:stretch}
 .chatside{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 140px);overflow-y:auto}
 .chroom{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:11px;cursor:pointer;border:1px solid transparent;text-align:left;background:none;width:100%;color:var(--txt)}
@@ -754,6 +754,7 @@ body.side .tab .ticon svg{width:17px;height:17px}
 <script>
 /* ===================== OSOA Desk — frontend ===================== */
 var VERSIONS=[
+  {v:'2.13.2',d:'15 Dec 2026',s:'Instant Team Chat without encryption setup & full offline send support',p:['Removed encryption key setup so you can message any team member immediately even if they are offline or haven\'t opened the update yet','Offline outbox support for chat: messages sent while offline stay in the chat and sync automatically when internet returns']},
   {v:'2.13.1',d:'15 Dec 2026',s:'Mobile Chat full-screen fit, iOS keyboard handling, clean composer & phone topbar polish',p:['Mobile Chat fits header, messages and Send box cleanly on one screen with zero scrolling and adapts dynamically when the iPhone/Android keyboard opens','Single-line crisp composer placeholder ("Message or @mention…") without wrapping or cutting off, plus auto-grow height','Cleaner iPhone top bar inside events: avoids duplicate "ONE STATE O... / MANAGEMENT DE..." clipping','Auto-registers encryption key on login/Home screen so team members unlock private DMs faster']},
   {v:'2.13.0',d:'15 Dec 2026',s:'End-to-End Encrypted In-App Chat, Birthday calendar fix, Auto-save DP everywhere & UI polish',p:['End-to-End Encrypted In-App Chat (WebCrypto ECDH + AES-GCM): All Team common group, automatic team groups, and 1-to-1 private @ DMs with live unread sync','Fixed Birthday calendar & dashboard missing Developer/Team Leads without a Roles row, plus legacy sheet date parsing','Auto-save DP immediately without pressing Save in Edit profile, Admin Edit user, Artist registration & Artists DB','Fixed false Offline pill when internet is working, Account popup green dot & sync text clutter, OSOA 2 home card stretched logo, equal-height dropdowns, sidebar event title cut & ?v=2 icon cache']},
   {v:'2.12.0',d:'15 Dec 2026',s:'Official OSOA branding, Unique IDs, View-only Check-in/Finance/Materials, Settings tabs & DP camera edit',p:['Official OSOA logo and clean unstretched splash screens across iPhone, iPad, Android and Mac','Unique 9-digit OSOA IDs for every account, view-only Check-in / Finance / Materials for volunteers, colorful sidebar icons and compact top-bar access timer','Reorganised Settings into Appearance, Sound, Sync and Account tabs, plus Delete account moved into Privacy policy','Compact Camera icon on profile DP with instant preview + auto-save and Update / Remove menu','Fixed Android notifications scroll, iPhone keyboard sheet scroll, birthday date parsing and 360px phone text wrapping']},
@@ -836,12 +837,11 @@ function isAuthErr(e){return /log in again|expired/i.test(String(e&&e.message||e
 // changes that get a "change id" so the server never saves the same change twice (bad network, offline sync)
 var CID_FNS={api_saveTask:1,api_updateTask:1,api_checkIn:1,api_saveCalEntry:1,api_deleteCalEntry:1,api_setCalRemind:1,api_ackCalEntry:1,api_requestExpense:1,api_saveIncome:1,api_saveVendor:1,api_saveScheduleItem:1,api_saveAnnouncement:1,
   api_requestJoin:1,api_registerArtist:1,api_addTeamMember:1,api_giveBadge:1,api_addEventMedia:1,api_savePortfolio:1,api_addContact:1,api_importArtists:1,api_markNotificationsRead:1,
-  api_saveDeptItem:1,api_deleteDeptItem:1,api_requestProfileAccess:1,api_decideProfileAccess:1,api_fixDataHealth:1};
+  api_saveDeptItem:1,api_deleteDeptItem:1,api_requestProfileAccess:1,api_decideProfileAccess:1,api_fixDataHealth:1,api_chatSend:1};
 // changes that can be made without internet; they wait on this phone and sync later
-var OFF_FNS={api_updateTask:1,api_checkIn:1,api_saveCalEntry:1,api_deleteCalEntry:1,api_setCalRemind:1,api_ackCalEntry:1,api_requestExpense:1,api_markNotificationsRead:1,api_saveDeptItem:1};
+var OFF_FNS={api_updateTask:1,api_checkIn:1,api_saveCalEntry:1,api_deleteCalEntry:1,api_setCalRemind:1,api_ackCalEntry:1,api_requestExpense:1,api_markNotificationsRead:1,api_saveDeptItem:1,api_chatSend:1};
 S.online=navigator.onLine!==false;S.dataAt=0;S.refreshFail=0;S.syncing=false;S._nav=[];
-function setMe(m){S.me=m;if(m&&m.userId){try{localStorage.setItem('osoa-last-uid',m.userId);}catch(e){}cacheSet('me',m);
-  if(S.token&&navigator.onLine!==false&&window.crypto&&window.crypto.subtle&&(!m.hasChatKey||!chLoadLocal(m.userId))&&typeof chatEnsureKeys==='function'){setTimeout(function(){chatEnsureKeys(false).catch(function(){});},350);}}}
+function setMe(m){S.me=m;if(m&&m.userId){try{localStorage.setItem('osoa-last-uid',m.userId);}catch(e){}cacheSet('me',m);}}
 function qKey(k){return 'osoa-'+k+':'+((S.me&&S.me.userId)||(cacheGet('me')||{}).userId||localStorage.getItem('osoa-last-uid')||'x');}
 function qGet(k){try{var v=JSON.parse(localStorage.getItem(qKey(k))||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}}
 function qSet(k,v){try{localStorage.setItem(qKey(k),JSON.stringify(v));}catch(e){toast('Phone storage is full — this change could not be kept offline',1);}syncUI();}
@@ -866,7 +866,7 @@ function flushQueue(){if(_flushing)return _flushing;if(!S.token||!navigator.onLi
   _flushing=step().then(function(){_flushing=null;S.syncing=false;syncUI();
     var nf=qGet('f').length;if(dropped.length)toast(dropped.length+' change'+(dropped.length>1?'s were':' was')+' already saved by someone else — not saved twice');
     else if(nf)toast(nf+' change'+(nf>1?'s':'')+' could not be saved — open Settings › Sync',1);else if(ok)toast('Synced '+ok+' change'+(ok>1?'s':''));
-    if((ok||nf||dropped.length)&&S.ev&&S.data){reloadEvent().catch(function(){});if(typeof CAL!=='undefined'&&CAL.ev===S.ev)calFetch(true).catch(function(){});}
+    if((ok||nf||dropped.length)&&S.ev&&S.data){reloadEvent().catch(function(){});if(typeof CAL!=='undefined'&&CAL.ev===S.ev)calFetch(true).catch(function(){});if(S.tab==='chat'&&typeof chatPoll==='function')chatPoll();}
     if(needRetry&&navigator.onLine&&S.token)_retryTm=setTimeout(function(){flushQueue();},30000);
     return ok;},function(){_flushing=null;S.syncing=false;syncUI();return 0;});
   return _flushing;}
@@ -1187,7 +1187,7 @@ function shell(o){
   return '<div class="top"><div class="wrap topin">'+(o.back?'<button class="ib topback" onclick="'+o.back+'" aria-label="Back">'+ic('back')+'</button>':'')+logo+
     '<div class="ttl'+(o.tap?' tap':'')+(o.brand?' brand':'')+'" '+(o.tap?'onclick="'+o.tap+'"':'')+'><b>'+esc(o.title)+'</b>'+(o.subtitle?'<small>'+esc(o.subtitle)+(o.tap?' ▾':'')+'</small>':'')+'</div>'+right+'</div></div>';
 }
-function logoutLocal(keepQueue){if(_retryTm){clearTimeout(_retryTm);_retryTm=null;}window._lk='';window._ch=null;_chStamp=null;S.token='';S.me=null;S.ev=null;S.data=null;S.pub=null;S.tab='';S.sub={};S.dataAt=0;S._nav=[];S._dept=null;S._reopenTeam=null;localStorage.removeItem('osoa-token');if(!keepQueue){try{localStorage.removeItem('osoa-last-uid');}catch(e){}}cacheClear();
+function logoutLocal(keepQueue){if(_retryTm){clearTimeout(_retryTm);_retryTm=null;}window._ch=null;_chStamp=null;S.token='';S.me=null;S.ev=null;S.data=null;S.pub=null;S.tab='';S.sub={};S.dataAt=0;S._nav=[];S._dept=null;S._reopenTeam=null;localStorage.removeItem('osoa-token');if(!keepQueue){try{localStorage.removeItem('osoa-last-uid');}catch(e){}}cacheClear();
   try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('cal:')===0)localStorage.removeItem(k);});}catch(e){}
   try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({type:'LOGOUT'});}catch(e){}
   if(typeof CAL!=='undefined'&&CAL){CAL.data=null;CAL.ev=null;CAL.showing='';}if(typeof MT!=='undefined')MT=null;_fcache={};syncUI();}
@@ -1208,7 +1208,7 @@ function afterAuth(r){
   if(r&&r.otp){return showOtp(r);}
   S.token=r.token;setMe(r.me);localStorage.setItem('osoa-token',r.token);if(r.device)localStorage.setItem('osoa-device',r.device);
   toast('Welcome, '+r.me.fullName.split(' ')[0]);setTimeout(function(){flushQueue();syncUI();},800);var back=sessionStorage.getItem('osoa-back');sessionStorage.removeItem('osoa-back');go(back||'#/');}
-function doLogin(b){$('err').textContent='';busy(b,1);var pw=$('f_pass').value;call('api_login',{username:$('f_user').value,password:pw,device:localStorage.getItem('osoa-device')||'',deviceName:deviceName()}).then(function(r){window._lk=pw;afterAuth(r);}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
+function doLogin(b){$('err').textContent='';busy(b,1);call('api_login',{username:$('f_user').value,password:$('f_pass').value,device:localStorage.getItem('osoa-device')||'',deviceName:deviceName()}).then(afterAuth).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
 var _otp=null;
 function showOtp(r){_otp=r.challenge;
   $('auth').innerHTML='<div class="authlogo"><div class="logo">'+ic('shield').replace('<svg','<svg style="width:30px;height:30px;color:#fff"')+'</div><h1 style="margin:6px 0 0">2-step verification</h1><p class="sub" style="margin:0;text-align:center">We sent a 6-digit code to <b>'+esc(r.email)+'</b>.</p></div>'+
@@ -1271,7 +1271,7 @@ function doSignup(b){$('err').textContent='';busy(b,1);var vol=_suType==='volunt
   p.dob=$('s_dob')?$('s_dob').value:'';if($('s_par')&&!$('s_par').classList.contains('hide')){p.parentName=$('s_pn').value;p.parentPhone=$('s_pp').value;p.parentEmail=$('s_pe').value;p.parentConsent=$('s_pc').checked;p.parentPublic=$('s_ppub').checked;}
   var say=function(m){b.innerHTML='<span class="spin"></span> '+m;};if(fileOf('s_photo')||$('s_aadimg'))say('Preparing photos…');
   Promise.all([fileOf('s_photo')?readImg(fileOf('s_photo'),600).catch(function(e){throw 'Profile photo: '+e;}):'',vol&&$('s_aadimg')&&fileOf('s_aadimg')?readImg(fileOf('s_aadimg'),1600).catch(function(e){throw 'Aadhaar photo: '+e;}):'']).then(function(r){p.photo=r[0]||undefined;p.aadhaarImage=r[1]||undefined;say('Creating your account…');p.deviceName=deviceName();return call('api_signup',p);})
-  .then(function(r){window._lk=spw;afterAuth(r);}).catch(function(e){busy(b,0);var m=errMsg(e);if(/already (taken|registered)/i.test(m))m+=' If you just tried to sign up, your account may already be created — try logging in.';$('err').textContent=m;$('err').scrollIntoView({block:'center',behavior:'smooth'});});}
+  .then(afterAuth).catch(function(e){busy(b,0);var m=errMsg(e);if(/already (taken|registered)/i.test(m))m+=' If you just tried to sign up, your account may already be created — try logging in.';$('err').textContent=m;$('err').scrollIntoView({block:'center',behavior:'smooth'});});}
 
 /* ============ EVENTS LIST ============ */
 function aadOn(){return !!(S.settings&&S.settings.aadhaarOn);}
@@ -2163,7 +2163,7 @@ function drawMore(){var d=S.data,sup=S.me.isSuper,admin=d.role==='admin',head=(d
   if(d.role==='volunteer'&&d.selection)it.push(['star','Artist Selection',"setTab('selection')",0,'phone']);
   it.push(['check','Check-in & Artists',"setTab('artists')",0,'phone'],['list','Tasks',"setTab('tasks')",0,'phone']);
   if(d.role==='volunteer')it.push(['wallet','Finance',"setTab('finance')",finBadge(d),'phone']);
-  it.push(['chat','Team Chat (Encrypted)',"setTab('chat')",d.chatUnread||0,'phone']);
+  it.push(['chat','Team Chat',"setTab('chat')",d.chatUnread||0,'phone']);
   it.push(['inbox','Requests',"setTab('requests')",badgeCount(d),'phone']);
   if(d.role==='admin'||d.role==='volunteer')it.push(['palette','Stationery & Materials',"setTab('materials')",0,'phone']);
   (d.teams||[]).filter(function(t){return ['selection','finance','materials'].indexOf(deptKind(t))<0;}).forEach(function(t){it.push([deptIcon(t),t.name+' workspace',"setTab('dept:"+t.teamId+"')",0,'phone']);});
@@ -3259,7 +3259,7 @@ function presence(){if(!S.token||!S.ev||document.hidden||!navigator.onLine||!S.d
     if(typeof r.chatUnread==='number'&&S.data&&r.chatUnread!==S.data.chatUnread){S.data.chatUnread=r.chatUnread;chatUpdateBadge();}
     [].forEach.call(document.querySelectorAll('.av[data-uid]'),function(a){a.classList.toggle('online',!!S.online[a.getAttribute('data-uid')]);});}).catch(function(){});}
 function seenLine(uid){var x=S.seen&&S.seen[uid];if(!x)return '';return '<span class="seen">'+(S.online&&S.online[uid]?'<b class="ondot"></b>Online now':'Last used '+esc(ago(x.lastUsed)))+(x.lastLogin?' · Last login '+esc(fmtTime(x.lastLogin)):'')+'</span>';}
-function startAlerts(){if(!_prT){_prT=setInterval(presence,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)presence();});}setTimeout(presence,1200);if(S.ev&&CAL.ev!==S.ev&&S.data&&S.data.role){CAL.ev=null;CAL.data=null;setTimeout(function(){if(!CAL.data)calFetch(false).catch(function(){});},1500);}if(S.ev&&S.data&&(S.data.role==='admin'||S.data.role==='volunteer'))setTimeout(function(){chatWarm();},1800);startIdle();if(_alertT)return;call('api_publicInit',{token:S.token}).then(function(r){if(r&&r.settings){S.settings=r.settings;try{localStorage.setItem('osoa-settings',JSON.stringify(S.settings));}catch(x){}}}).catch(function(){});_alertT=setInterval(alertTick,4000);setTimeout(checkAlerts,4000);document.addEventListener('visibilitychange',function(){if(!document.hidden)checkAlerts();});}
+function startAlerts(){if(!_prT){_prT=setInterval(presence,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)presence();});}setTimeout(presence,1200);if(S.ev&&CAL.ev!==S.ev&&S.data&&S.data.role){CAL.ev=null;CAL.data=null;setTimeout(function(){if(!CAL.data)calFetch(false).catch(function(){});},1500);}startIdle();if(_alertT)return;call('api_publicInit',{token:S.token}).then(function(r){if(r&&r.settings){S.settings=r.settings;try{localStorage.setItem('osoa-settings',JSON.stringify(S.settings));}catch(x){}}}).catch(function(){});_alertT=setInterval(alertTick,4000);setTimeout(checkAlerts,4000);document.addEventListener('visibilitychange',function(){if(!document.hidden)checkAlerts();});}
 // v2.11.1: people who decide requests get a tiny check every 8 s (only a "something new?" stamp); everyone else once a minute
 var _alN=0,_alStamp=null,_chStamp=null;
 function isDecider(){var d=S.data;return !!d&&(d.role==='admin'||(d.myHeadTeams||[]).length>0||!!d.finance||!!(d.selection&&d.selection.canVerify));}
@@ -3512,171 +3512,8 @@ function deptSave(b,tid,kind,id){$('err').textContent='';busy(b,1);
   M('api_saveDeptItem',{eventId:S.ev,teamId:tid,item:item},{label:($('dp_t').value||'Entry')}).then(function(d){closeSheet();toast('Saved');useData(d);}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
 function deptDel(id){if(!confirmBox('Delete this item?'))return;A('api_deleteDeptItem',{id:id}).then(function(d){closeSheet();toast('Deleted');useData(d);}).catch(function(e){toast(errMsg(e),1);});}
 
-/* ============ END-TO-END ENCRYPTED CHAT (v2.13.0) ============ */
-var _ch={ev:'',init:null,kp:null,kpUid:'',needsUnlock:false,msgs:{},dec:{},decErr:{},rkeys:{},pair:{},room:'all',mobThread:false,pick:null,busy:false,loading:false,err:'',dmq:''}, _chStamp=null;
-function chB64(b){var u=new Uint8Array(b),s='';for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s);}
-function chU8(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
-function chLsKey(uid){return 'osoa-ck:'+uid;}
-function chLoadLocal(uid){try{return JSON.parse(localStorage.getItem(chLsKey(uid))||'null');}catch(e){return null;}}
-function chSaveLocal(uid,obj){try{localStorage.setItem(chLsKey(uid),JSON.stringify(obj));}catch(e){}}
-function chWrapPriv(privJwk,pass){
-  var cs=window.crypto&&window.crypto.subtle;if(!cs||!pass)return Promise.resolve('');
-  var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
-  return cs.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']).then(function(km){
-    return cs.deriveKey({name:'PBKDF2',salt:salt,iterations:100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt']);
-  }).then(function(wk){
-    return cs.encrypt({name:'AES-GCM',iv:iv},wk,new TextEncoder().encode(JSON.stringify(privJwk)));
-  }).then(function(ct){return JSON.stringify({v:1,s:chB64(salt),iv:chB64(iv),ct:chB64(ct)});}).catch(function(){return '';});
-}
-function chUnwrapPriv(wrapStr,pass){
-  var cs=window.crypto&&window.crypto.subtle;if(!cs||!wrapStr||!pass)return Promise.reject('Enter password');
-  var w;try{w=JSON.parse(wrapStr);}catch(e){return Promise.reject('Bad key backup');}
-  return cs.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']).then(function(km){
-    return cs.deriveKey({name:'PBKDF2',salt:chU8(w.s),iterations:100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
-  }).then(function(wk){return cs.decrypt({name:'AES-GCM',iv:chU8(w.iv)},wk,chU8(w.ct));}).then(function(pt){return JSON.parse(new TextDecoder().decode(pt));});
-}
-function chImportPair(obj){
-  var cs=window.crypto.subtle;
-  return Promise.all([cs.importKey('jwk',obj.priv,{name:'ECDH',namedCurve:'P-256'},true,['deriveKey']),cs.importKey('jwk',obj.pub,{name:'ECDH',namedCurve:'P-256'},true,[])])
-    .then(function(ks){return {privKey:ks[0],pubKey:ks[1],pubJwk:obj.pub,privJwk:obj.priv,pubStr:JSON.stringify(obj.pub)};});
-}
-function chatEnsureKeys(forceNew){
-  var cs=window.crypto&&window.crypto.subtle,uid=S.me&&S.me.userId;
-  if(!cs||!uid)return Promise.reject('End-to-end encryption requires HTTPS.');
-  if(_ch.kp&&_ch.kpUid===uid&&!forceNew)return Promise.resolve(_ch.kp);
-  var loc=forceNew?null:chLoadLocal(uid),srvKey=(_ch.init&&_ch.init.meKey)||{};
-  if(loc&&loc.priv&&loc.pub){
-    var pStr=JSON.stringify(loc.pub);
-    return chImportPair(loc).then(function(kp){
-      _ch.kp=kp;_ch.kpUid=uid;_ch.needsUnlock=false;
-      if(!srvKey.pubKey||srvKey.pubKey!==pStr){
-        return (window._lk&&!srvKey.keyWrap?chWrapPriv(loc.priv,window._lk):Promise.resolve('')).then(function(wr){
-          return A('api_chatKeySet',{pubKey:pStr,keyWrap:wr||undefined});
-        }).then(function(){if(_ch.init&&_ch.init.meKey)_ch.init.meKey.pubKey=pStr;if(_ch.init&&_ch.init.peers)_ch.init.peers.forEach(function(p){if(p.userId===uid)p.pubKey=pStr;});return kp;});
-      }
-      return kp;
-    });
-  }
-  if(!forceNew&&srvKey.keyWrap){
-    if(window._lk){
-      return chUnwrapPriv(srvKey.keyWrap,window._lk).then(function(privJwk){
-        var pubJwk=JSON.parse(srvKey.pubKey),obj={pub:pubJwk,priv:privJwk};
-        chSaveLocal(uid,obj);return chImportPair(obj).then(function(kp){_ch.kp=kp;_ch.kpUid=uid;_ch.needsUnlock=false;return kp;});
-      }).catch(function(){_ch.needsUnlock=true;return {needsUnlock:true};});
-    }
-    _ch.needsUnlock=true;return Promise.resolve({needsUnlock:true});
-  }
-  return cs.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']).then(function(kp){
-    return Promise.all([cs.exportKey('jwk',kp.publicKey),cs.exportKey('jwk',kp.privateKey)]);
-  }).then(function(jwks){
-    var obj={pub:jwks[0],priv:jwks[1]},pStr=JSON.stringify(jwks[0]);
-    chSaveLocal(uid,obj);
-    return (window._lk?chWrapPriv(jwks[1],window._lk):Promise.resolve('')).then(function(wr){
-      return A('api_chatKeySet',{pubKey:pStr,keyWrap:wr||undefined});
-    }).then(function(){return chImportPair(obj);}).then(function(res){
-      _ch.kp=res;_ch.kpUid=uid;_ch.needsUnlock=false;
-      if(_ch.init&&_ch.init.meKey)_ch.init.meKey.pubKey=pStr;
-      if(_ch.init&&_ch.init.peers)_ch.init.peers.forEach(function(p){if(p.userId===uid)p.pubKey=pStr;});
-      return res;
-    });
-  });
-}
-function chUnlockPass(b){var pw=$('ch_pw')?$('ch_pw').value:'';if(!pw){toast('Enter your account password',1);return;}
-  busy(b,1);var srvKey=(_ch.init&&_ch.init.meKey)||{};
-  chUnwrapPriv(srvKey.keyWrap,pw).then(function(privJwk){
-    window._lk=pw;var pubJwk=JSON.parse(srvKey.pubKey),obj={pub:pubJwk,priv:privJwk};
-    chSaveLocal(S.me.userId,obj);return chImportPair(obj);
-  }).then(function(kp){_ch.kp=kp;_ch.kpUid=S.me.userId;_ch.needsUnlock=false;toast('Chat unlocked');drawChat();})
-  .catch(function(){busy(b,0);toast('Incorrect password',1);});}
-function chResetKey(b){if(!confirmBox('Create a new encryption key on this device? Older messages encrypted only with your previous key cannot be read here.'))return;
-  busy(b,1);_ch.kp=null;_ch.rkeys={};_ch.pair={};chatEnsureKeys(true).then(function(){toast('New chat key created');drawChat();}).catch(function(e){busy(b,0);toast(errMsg(e),1);});}
-function chDerive(myPriv,peerPubStr){
-  if(_ch.pair[peerPubStr])return _ch.pair[peerPubStr];
-  var cs=window.crypto.subtle,pj;try{pj=JSON.parse(peerPubStr);}catch(e){return Promise.reject('Bad peer key');}
-  _ch.pair[peerPubStr]=cs.importKey('jwk',pj,{name:'ECDH',namedCurve:'P-256'},false,[]).then(function(pk){
-    return cs.deriveKey({name:'ECDH',public:pk},myPriv,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-  });
-  return _ch.pair[peerPubStr];
-}
-function chAesEnc(aesKey,plain){var iv=crypto.getRandomValues(new Uint8Array(12));
-  return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},aesKey,new TextEncoder().encode(plain)).then(function(ct){return {iv:chB64(iv),ct:chB64(ct)};});}
-function chAesDec(aesKey,ivB64,ctB64){
-  return crypto.subtle.decrypt({name:'AES-GCM',iv:chU8(ivB64)},aesKey,chU8(ctB64)).then(function(pt){return new TextDecoder().decode(pt);});}
-function chSaveRkLocal(rid,rawB64){try{localStorage.setItem('osoa-rk:'+S.ev+':'+S.me.userId+':'+rid,rawB64);}catch(e){}}
-function chLoadRkLocal(rid){try{return localStorage.getItem('osoa-rk:'+S.ev+':'+S.me.userId+':'+rid)||'';}catch(e){return '';}}
-function chWrapRawForPeers(rawU8,memberIds,existingKeys){
-  var kp=_ch.kp;if(!kp||!kp.privKey||!_ch.init)return Promise.resolve({});
-  var peerMap={};(_ch.init.peers||[]).forEach(function(p){peerMap[p.userId]=p;});
-  if(S.me&&!peerMap[S.me.userId])peerMap[S.me.userId]={userId:S.me.userId,pubKey:kp.pubStr};
-  var out={},tasks=[];
-  (memberIds||Object.keys(peerMap)).forEach(function(uid){
-    var p=peerMap[uid],pk=(p&&p.pubKey)||(uid===S.me.userId?kp.pubStr:'');
-    if(!pk||(existingKeys&&existingKeys[uid]))return;
-    tasks.push(chDerive(kp.privKey,pk).then(function(kdf){
-      var iv=crypto.getRandomValues(new Uint8Array(12));
-      return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},kdf,rawU8).then(function(wk){
-        out[uid]={fp:kp.pubStr,iv:chB64(iv),wk:chB64(wk)};
-      });
-    }).catch(function(){}));
-  });
-  return Promise.all(tasks).then(function(){return out;});
-}
-function chRoomKey(roomId,allowCreate){
-  var rm=chatRoomObj(roomId)||{},keys=rm.keys||{},kp=_ch.kp;
-  if(!kp||!kp.privKey)return Promise.reject('Encryption key locked');
-  var fromServer=function(){
-    var mine=keys[S.me.userId];if(!mine||!mine.fp||!mine.iv||!mine.wk)return Promise.resolve(null);
-    return chDerive(kp.privKey,mine.fp).then(function(kdf){
-      return crypto.subtle.decrypt({name:'AES-GCM',iv:chU8(mine.iv)},kdf,chU8(mine.wk));
-    }).then(function(raw){
-      var rawU8=new Uint8Array(raw);chSaveRkLocal(roomId,chB64(rawU8));
-      return crypto.subtle.importKey('raw',rawU8,{name:'AES-GCM'},true,['encrypt','decrypt']).then(function(ak){return {key:ak,raw:rawU8};});
-    }).catch(function(){return null;});
-  };
-  var cached=_ch.rkeys[roomId];
-  var base=cached?Promise.resolve(cached):fromServer().then(function(res){
-    if(res)return res;
-    var loc=chLoadRkLocal(roomId);
-    if(loc){var rU8=chU8(loc);return crypto.subtle.importKey('raw',rU8,{name:'AES-GCM'},true,['encrypt','decrypt']).then(function(ak){return {key:ak,raw:rU8};}).catch(function(){return null;});}
-    return null;
-  });
-  return base.then(function(res){
-    if(res){
-      _ch.rkeys[roomId]=res;
-      return chWrapRawForPeers(res.raw,rm.memberIds,keys).then(function(add){
-        if(Object.keys(add).length){
-          rm.keys=Object.assign({},keys,add);
-          if(!allowCreate)A('api_chatWrapRoom',{eventId:S.ev,roomId:roomId,roomKeys:add}).catch(function(){});
-        }
-        return {key:res.key,newWraps:Object.keys(add).length?add:null};
-      });
-    }
-    if(!allowCreate)return null;
-    var rawNew=crypto.getRandomValues(new Uint8Array(32));chSaveRkLocal(roomId,chB64(rawNew));
-    return crypto.subtle.importKey('raw',rawNew,{name:'AES-GCM'},true,['encrypt','decrypt']).then(function(ak){
-      var obj={key:ak,raw:rawNew};_ch.rkeys[roomId]=obj;
-      return chWrapRawForPeers(rawNew,rm.memberIds,keys).then(function(wraps){
-        rm.keys=Object.assign({},keys,wraps);return {key:ak,newWraps:wraps};
-      });
-    });
-  });
-}
-function chDecryptMsg(m,roomObj){
-  var c=m&&m.cipher;if(!c||!c.iv||!c.ct){_ch.decErr[m.msgId]='[Unencrypted or invalid]';return Promise.resolve();}
-  if(_ch.dec[m.msgId]!==undefined)return Promise.resolve(_ch.dec[m.msgId]);
-  var kp=_ch.kp;if(!kp||!kp.privKey){_ch.decErr[m.msgId]='🔒 Unlock key to read';return Promise.resolve();}
-  if(String(m.roomId).indexOf('dm:')===0){
-    var pub=(m.senderId===S.me.userId)?(c.rpub||c.spub):c.spub;
-    if(!pub){_ch.decErr[m.msgId]='🔒 Encrypted message';return Promise.resolve();}
-    return chDerive(kp.privKey,pub).then(function(ak){return chAesDec(ak,c.iv,c.ct);}).then(function(js){
-      var o=JSON.parse(js);delete _ch.decErr[m.msgId];_ch.dec[m.msgId]=o.t||'';return _ch.dec[m.msgId];
-    }).catch(function(){_ch.decErr[m.msgId]='🔒 Encrypted with another device key';});
-  }
-  return chRoomKey(m.roomId,false).then(function(rk){
-    if(!rk||!rk.key){_ch.decErr[m.msgId]='🔒 Waiting for room key sync…';return;}
-    return chAesDec(rk.key,c.iv,c.ct).then(function(js){var o=JSON.parse(js);delete _ch.decErr[m.msgId];_ch.dec[m.msgId]=o.t||'';return _ch.dec[m.msgId];});
-  }).catch(function(){_ch.decErr[m.msgId]='🔒 Unable to decrypt';});
-}
+/* ============ TEAM CHAT & PERSONAL DMs (v2.13.2) ============ */
+var _ch={ev:'',init:null,msgs:{},room:'all',mobThread:false,busy:false,loading:false,dmq:''}, _chStamp=null;
 function chatPeer(uid){return ((_ch.init&&_ch.init.peers)||[]).filter(function(p){return p.userId===uid;})[0]||null;}
 function chatRoomObj(rid){
   var rs=(_ch.init&&_ch.init.rooms)||[];
@@ -3695,19 +3532,12 @@ function chatUpdateBadge(){
     var d=b.querySelector('.dot');if(u){if(!d){d=document.createElement('span');d.className='dot';b.appendChild(d);}d.textContent=u;}else if(d)d.remove();
   });
 }
-function chatWarm(){
-  if(!S.ev||!S.token||!window.crypto||!window.crypto.subtle)return;
-  var ev=S.ev;
-  A('api_chatInit',{eventId:ev}).then(function(r){
-    if(S.ev!==ev)return;_ch.ev=ev;_ch.init=r;chatUpdateBadge();return chatEnsureKeys(false);
-  }).catch(function(){});
-}
 function openDm(uid){
   if(!uid||!S.me||uid===S.me.userId)return;
   if(!S.data||(S.data.role!=='admin'&&S.data.role!=='volunteer')){toast('Team chat is for organisers and volunteers',1);return;}
   _ch.room='dm:'+[S.me.userId,uid].sort().join(':');_ch.mobThread=true;_ch.dmq='';setTab('chat');
 }
-function chatSelectRoom(rid){_ch.room=rid;_ch.mobThread=true;_ch.pick=null;drawChatThread();chatLoadRoom(rid);}
+function chatSelectRoom(rid){_ch.room=rid;_ch.mobThread=true;drawChatThread();chatLoadRoom(rid);}
 function chatMobileBack(){_ch.mobThread=false;document.body.classList.remove('chat-thread','kb-open');var m=$('chatmain');if(m)m.style.height='';var w=$('chatwrap');if(w)w.classList.remove('thread');}
 function chatSyncKb(){
   var m=$('chatmain');
@@ -3727,26 +3557,23 @@ function chatPoll(){
   if(!S.ev||!isChatter())return;
   var ev=S.ev;
   A('api_chatInit',{eventId:ev}).then(function(r){
-    if(S.ev!==ev)return;_ch.ev=ev;_ch.init=r;chatUpdateBadge();
+    if(S.ev!==ev)return;_ch.ev=ev;_ch.init=r;cacheSet('chatinit:'+ev,r);chatUpdateBadge();
     if(S.tab==='chat'){chatRenderRooms();chatLoadRoom(_ch.room,true);}
   }).catch(function(){});
 }
 function drawChat(){
   var d=S.data;if(!d||(d.role!=='admin'&&d.role!=='volunteer')){$('main').innerHTML='<div class="empty">'+ic('lock')+'<p>Team chat is for organisers and volunteers.</p></div>';return;}
   document.body.classList.toggle('chat-thread',!!_ch.mobThread);
-  $('main').innerHTML='<div class="row chat-toprow" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><h1 class="grow" style="margin:0">Team Chat</h1><span class="che2ee">'+ic('shield')+'End-to-End Encrypted</span></div><div id="chatwrap" class="chatwrap'+(_ch.mobThread?' thread':'')+'"><div class="chatside" id="chatside">'+skel(4)+'</div><div class="chatmain" id="chatmain">'+skel(3)+'</div></div>';
+  $('main').innerHTML='<div class="row chat-toprow" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><h1 class="grow" style="margin:0">Team Chat</h1></div><div id="chatwrap" class="chatwrap'+(_ch.mobThread?' thread':'')+'"><div class="chatside" id="chatside">'+skel(4)+'</div><div class="chatmain" id="chatmain">'+skel(3)+'</div></div>';
   _ch.loading=true;
-  var ev=S.ev;
+  var ev=S.ev, ci=cacheGet('chatinit:'+ev);
+  if(ci){_ch.ev=ev;_ch.init=ci;if(!chatRoomObj(_ch.room))_ch.room=(ci.rooms[0]&&ci.rooms[0].roomId)||'all';chatRenderRooms();drawChatThread();chatLoadRoom(_ch.room,true);}
   A('api_chatInit',{eventId:ev}).then(function(r){
     if(S.ev!==ev||S.tab!=='chat')return;
-    _ch.ev=ev;_ch.init=r;_ch.loading=false;chatUpdateBadge();
-    return chatEnsureKeys(false).then(function(){
-      if(S.ev!==ev||S.tab!=='chat')return;
-      if(!chatRoomObj(_ch.room))_ch.room=(r.rooms[0]&&r.rooms[0].roomId)||'all';
-      chatRenderRooms();drawChatThread();
-      if(!_ch.needsUnlock)chatLoadRoom(_ch.room);
-    });
-  }).catch(function(e){_ch.loading=false;if($('chatmain'))$('chatmain').innerHTML='<div class="empty">'+ic('info')+'<p>'+esc(errMsg(e))+'</p></div>';});
+    _ch.ev=ev;_ch.init=r;_ch.loading=false;cacheSet('chatinit:'+ev,r);chatUpdateBadge();
+    if(!chatRoomObj(_ch.room))_ch.room=(r.rooms[0]&&r.rooms[0].roomId)||'all';
+    chatRenderRooms();drawChatThread();chatLoadRoom(_ch.room);
+  }).catch(function(e){_ch.loading=false;if(!_ch.init&&$('chatmain'))$('chatmain').innerHTML='<div class="empty">'+ic('info')+'<p>'+esc(errMsg(e))+'</p></div>';});
 }
 function chatRenderRooms(){
   var side=$('chatside');if(!side||!_ch.init)return;
@@ -3756,7 +3583,7 @@ function chatRenderRooms(){
     var ico=r.kind==='dm'?avatar({userId:r.peerId,fullName:r.name,photoId:r.photoId},'sm'):'<div class="av sm" style="background:color-mix(in srgb,var(--acc) 18%,var(--card2));color:var(--acc)">'+(r.kind==='all'?ic('users'):ic('sitemap'))+'</div>';
     return '<button type="button" class="chroom'+(_ch.room===r.roomId?' on':'')+'" onclick="chatSelectRoom(\''+jsq(r.roomId)+'\')">'+ico+
       '<div class="grow" style="min-width:0"><b style="display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.name)+'</b>'+
-      '<small class="mut" style="display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(r.kind==='dm'?'Direct encrypted message':(r.memberIds||[]).length+' members')+(r.lastAt?' · '+esc(ago(r.lastAt)):'')+'</small></div>'+
+      '<small class="mut" style="display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(r.kind==='dm'?'Direct message':(r.memberIds||[]).length+' members')+(r.lastAt?' · '+esc(ago(r.lastAt)):'')+'</small></div>'+
       (r.unread?'<span class="dot">'+r.unread+'</span>':'')+'</button>';
   };
   var dmMatches=q?peers.filter(function(p){return p.userId!==S.me.userId&&(String(p.fullName||'').toLowerCase().indexOf(q)>=0||String(p.username||'').toLowerCase().indexOf(q)>=0);}):[];
@@ -3782,14 +3609,9 @@ function drawChatThread(){
   document.body.classList.toggle('chat-thread',S.tab==='chat'&&!!_ch.mobThread);
   var rm=chatRoomObj(_ch.room)||{roomId:_ch.room,kind:'all',name:'All Team'},peer=rm.kind==='dm'?chatPeer(rm.peerId):null;
   var ico=rm.kind==='dm'?avatar({userId:rm.peerId,fullName:rm.name,photoId:rm.photoId},'sm'):'<div class="av sm" style="background:color-mix(in srgb,var(--acc) 18%,var(--card2));color:var(--acc)">'+(rm.kind==='all'?ic('users'):ic('sitemap'))+'</div>';
-  var sub=rm.kind==='dm'?(peer?'@'+esc(peer.username)+(peer.pubKey?' · Key verified':' · Waiting for @'+esc(peer.username)+' to open Chat once'):''):(rm.memberIds||[]).length+' members · Group E2EE';
-  var head='<div class="chhead"><button type="button" class="ib sm chmobback" onclick="chatMobileBack()" aria-label="Chats">'+ic('back')+'</button>'+ico+'<div class="grow" style="min-width:0"><b style="display:block;font-size:15px">'+esc(rm.name)+'</b><small class="mut" style="display:block;font-size:12px">'+sub+'</small></div><span class="che2ee" title="Encrypted with WebCrypto ECDH + AES-256-GCM before leaving your device">'+ic('lock')+'Encrypted</span></div>';
-  if(_ch.needsUnlock){
-    main.innerHTML=head+'<div style="padding:22px;max-width:380px;margin:auto;text-align:center"><div class="si t-green" style="margin:0 auto 10px">'+ic('lock')+'</div><h3 style="margin:0 0 6px">Unlock encrypted messages</h3><p class="sub" style="margin-top:0">Enter your OSOA account password to restore your chat key on this device.</p><input id="ch_pw" type="password" placeholder="Account password" onkeydown="if(event.key===\'Enter\')chUnlockPass($(\'ch_ubtn\'))"><button id="ch_ubtn" class="btn p full" style="margin-top:10px" onclick="chUnlockPass(this)">Unlock</button><button class="btn sm full" style="margin-top:10px" onclick="chResetKey(this)">Reset key for new messages</button></div>';
-    return;
-  }
-  var waitNote=(rm.kind==='dm'&&peer&&!peer.pubKey)?'<div class="warnbox" style="margin:0 12px 6px;padding:8px 11px;font-size:12.5px;border-radius:10px"><b>@'+esc(peer.username)+'</b> needs to open OSOA Desk once (V2.13+) to activate private E2EE DMs. Meanwhile you can message them in <a href="javascript:chatSelectRoom(\'all\')"><b>All Team</b></a>.</div>':'';
-  main.innerHTML=head+'<div class="chmsgs" id="ch_msgs">'+skel(2)+'</div>'+waitNote+
+  var sub=rm.kind==='dm'?(peer?'@'+esc(peer.username)+(S.online&&S.online[peer.userId]?' · Online':' · Direct message'):'Direct message'):(rm.memberIds||[]).length+' members';
+  var head='<div class="chhead"><button type="button" class="ib sm chmobback" onclick="chatMobileBack()" aria-label="Chats">'+ic('back')+'</button>'+ico+'<div class="grow" style="min-width:0"><b style="display:block;font-size:15px">'+esc(rm.name)+'</b><small class="mut" style="display:block;font-size:12px">'+sub+'</small></div></div>';
+  main.innerHTML=head+'<div class="chmsgs" id="ch_msgs">'+skel(2)+'</div>'+
     '<div class="chcomp"><div id="ch_pick" class="chpick hide"></div><textarea id="ch_in" rows="1" placeholder="Message or @mention…" oninput="this.style.height=\'42px\';this.style.height=Math.min(110,this.scrollHeight)+\'px\';chatAtCheck(this)" onfocus="chatSyncKb()" onblur="setTimeout(chatSyncKb,120)" onkeydown="chatKey(event)"></textarea><button type="button" class="btn p sm" id="ch_send" onclick="chatSend(this)">Send</button></div>';
   chatPaintMsgs();chatSyncKb();
 }
@@ -3797,21 +3619,26 @@ function chatFmtText(txt){
   var by={};((_ch.init&&_ch.init.peers)||[]).forEach(function(u){if(u.username)by[u.username.toLowerCase()]=u;});
   return esc(txt).replace(/@([A-Za-z0-9._]{2,40})/g,function(all,un){
     var u=by[un.toLowerCase()];
-    return u?'<a class="mention" href="javascript:openDm(\''+u.userId+'\')" title="Start private E2EE chat with @'+esc(u.username)+'">@'+esc(u.username)+'</a>':all;
+    return u?'<a class="mention" href="javascript:openDm(\''+u.userId+'\')" title="Message @'+esc(u.username)+'">@'+esc(u.username)+'</a>':all;
   });
 }
 function chatPaintMsgs(){
   var box=$('ch_msgs');if(!box)return;
-  var list=_ch.msgs[_ch.room];
-  if(!list){box.innerHTML=skel(2);return;}
-  if(!list.length){box.innerHTML='<div class="empty" style="margin:auto">'+ic('lock')+'<p>End-to-end encrypted chat.<br>Say hi — only participants can read these messages.</p></div>';return;}
+  var srv=_ch.msgs[_ch.room];
+  if(!srv){var cached=cacheGet('chmsg:'+S.ev+':'+_ch.room);if(cached)srv=cached;}
+  var pend=qGet('q').filter(function(x){return x.fn==='api_chatSend'&&x.arg&&x.arg.eventId===S.ev&&x.arg.roomId===_ch.room;}).map(function(x){
+    return {msgId:x.id,roomId:_ch.room,senderId:S.me.userId,senderName:S.me.fullName,senderPhoto:S.me.photoId||'',text:x.arg.text,at:x.at,pending:true};
+  });
+  if(!srv&&!pend.length){box.innerHTML=skel(2);return;}
+  var list=(srv||[]).concat(pend);
+  if(!list.length){box.innerHTML='<div class="empty" style="margin:auto">'+ic('chat')+'<p>No messages yet.<br>Say hi — start the conversation.</p></div>';return;}
   var nearBot=(box.scrollHeight-box.scrollTop-box.clientHeight)<80;
   box.innerHTML=list.map(function(m){
-    var mine=m.senderId===S.me.userId,txt=_ch.dec[m.msgId];if(txt===undefined)txt=(_ch.decErr&&_ch.decErr[m.msgId])||'…';
+    var mine=m.senderId===S.me.userId;
     return '<div class="chmsg'+(mine?' me':'')+'">'+(!mine?avatar({userId:m.senderId,fullName:m.senderName,photoId:m.senderPhoto},'sm'):'')+
       '<div>'+(!mine?'<div style="font-size:11.5px;font-weight:600;color:var(--sub);margin:0 0 2px 4px">'+esc(m.senderName)+'</div>':'')+
-      '<div class="chbub" style="white-space:pre-wrap">'+chatFmtText(txt)+'</div>'+
-      '<div class="chmeta"><span>'+esc(ago(m.at))+'</span><span>🔒</span></div></div></div>';
+      '<div class="chbub" style="white-space:pre-wrap">'+chatFmtText(m.text||'')+'</div>'+
+      '<div class="chmeta"><span>'+(m.pending?'Waiting to sync':esc(ago(m.at)))+'</span></div></div></div>';
   }).join('');
   if(nearBot||!box._scrolled){box.scrollTop=box.scrollHeight;box._scrolled=1;}
 }
@@ -3819,13 +3646,12 @@ function chatLoadRoom(rid,quiet){
   if(!S.ev||!rid)return;var ev=S.ev;
   A('api_chatMessages',{eventId:ev,roomId:rid}).then(function(r){
     if(S.ev!==ev)return;
-    var rm=chatRoomObj(rid);if(rm&&r.keys)rm.keys=r.keys;
+    var rm=chatRoomObj(rid);
     if(rm){rm.unread=0;chatUpdateBadge();chatRenderRooms();}
     _ch.msgs[rid]=r.msgs||[];
-    return Promise.all((_ch.msgs[rid]||[]).map(function(m){return chDecryptMsg(m,rm);})).then(function(){
-      if(S.tab==='chat'&&_ch.room===rid)chatPaintMsgs();
-    });
-  }).catch(function(e){if(!quiet&&$('ch_msgs'))$('ch_msgs').innerHTML='<div class="err" style="padding:12px">'+esc(errMsg(e))+'</div>';});
+    cacheSet('chmsg:'+ev+':'+rid,_ch.msgs[rid]);
+    if(S.tab==='chat'&&_ch.room===rid)chatPaintMsgs();
+  }).catch(function(e){if(!quiet&&$('ch_msgs')){var cached=cacheGet('chmsg:'+ev+':'+rid);if(cached){_ch.msgs[rid]=cached;chatPaintMsgs();}else $('ch_msgs').innerHTML='<div class="err" style="padding:12px">'+esc(errMsg(e))+'</div>';}});
 }
 function chatAtCheck(el){
   var pk=$('ch_pick');if(!pk)return;
@@ -3847,31 +3673,11 @@ function chatKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chatSend
 function chatSend(b){
   var el=$('ch_in'),txt=(el?el.value:'').trim(),rid=_ch.room;if(!txt||_ch.busy)return;
   _ch.busy=true;if(b)busy(b,1);
-  chatEnsureKeys(false).then(function(kp){
-    if(kp&&kp.needsUnlock)throw 'Please unlock your encrypted chat first.';
-    var payload=JSON.stringify({v:1,t:txt,ts:Date.now()});
-    if(String(rid).indexOf('dm:')===0){
-      var pts=rid.slice(3).split(':'),pid=(pts[0]===S.me.userId)?pts[1]:pts[0];
-      var checkPeer=function(){var p=chatPeer(pid);return (p&&p.pubKey)?Promise.resolve(p):A('api_chatInit',{eventId:S.ev}).then(function(ri){_ch.init=ri;return chatPeer(pid);});};
-      return checkPeer().then(function(peer){
-        if(!peer||!peer.pubKey)throw 'Wait for @'+(peer?peer.username:'this person')+' to open Chat once to exchange encryption keys.';
-        return chDerive(kp.privKey,peer.pubKey).then(function(ak){return chAesEnc(ak,payload);}).then(function(enc){
-          return {cipher:{v:1,spub:kp.pubStr,rpub:peer.pubKey,iv:enc.iv,ct:enc.ct}};
-        });
-      });
-    }
-    return chRoomKey(rid,true).then(function(rk){
-      return chAesEnc(rk.key,payload).then(function(enc){return {cipher:{v:1,k:1,iv:enc.iv,ct:enc.ct},roomKeys:rk.newWraps||undefined};});
-    });
-  }).then(function(pkg){
-    return A('api_chatSend',Object.assign({eventId:S.ev,roomId:rid},pkg));
-  }).then(function(r){
+  var rm=chatRoomObj(rid), ev=S.ev;
+  M('api_chatSend',{eventId:ev,roomId:rid,text:txt},{label:'Message to '+(rm?rm.name:'Team')}).then(function(r){
     _ch.busy=false;if(b)busy(b,0);if(el){el.value='';el.style.height='42px';}if($('ch_pick'))$('ch_pick').classList.add('hide');
-    var rm=chatRoomObj(rid);if(rm&&r.keys)rm.keys=r.keys;
-    _ch.msgs[rid]=r.msgs||[];
-    return Promise.all((_ch.msgs[rid]||[]).map(function(m){return chDecryptMsg(m,rm);})).then(function(){
-      if(S.tab==='chat'&&_ch.room===rid){if($('ch_msgs'))$('ch_msgs')._scrolled=0;chatPaintMsgs();}
-    });
+    if(r&&!r.queued){_ch.msgs[rid]=r.msgs||[];cacheSet('chmsg:'+ev+':'+rid,_ch.msgs[rid]);}
+    if(S.tab==='chat'&&_ch.room===rid){if($('ch_msgs'))$('ch_msgs')._scrolled=0;chatPaintMsgs();}
   }).catch(function(e){_ch.busy=false;if(b)busy(b,0);toast(errMsg(e),1);});
 }
 
