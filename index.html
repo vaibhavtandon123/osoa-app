@@ -874,6 +874,31 @@ body.side .tab .ticon svg{width:17px;height:17px}
   body.chat-thread.kb-open .chcomp{padding-bottom:8px}
 }
 
+
+/* v2.15.3: department boxes on More (Swiggy style) */
+.dgrid{display:flex;flex-direction:column;gap:10px;margin:0 0 6px}
+.drow{display:flex;justify-content:center;gap:10px}
+.dbox{position:relative;flex:0 0 calc((100% - 30px)/4);min-width:0;height:86px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;padding:11px 6px 9px 9px;background:var(--card);border:1px solid var(--line);border-radius:18px;cursor:pointer;font-family:inherit;color:var(--txt);box-shadow:0 1px 3px rgba(0,0,0,.04);transition:transform .12s}
+.dbox:active{transform:scale(.95)}
+.dbox svg{width:24px;height:24px;flex:none}
+.dbox .dnm{font-size:13px;font-weight:600;line-height:1.22;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:normal;overflow-wrap:normal;hyphens:none;width:100%}
+.dbox .dot{position:absolute;top:8px;right:8px}
+.dbox .dmine{position:absolute;top:10px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--acc)}
+@media(min-width:600px){.dbox{height:104px;padding:12px 10px 10px 12px}.dbox .dnm{font-size:14px}}
+@media(min-width:900px){.dgrid{max-width:620px}}
+/* v2.15.3: clearer glass bar + smooth hold-and-drag pill */
+@media(max-width:899px){
+  .tabs{background:rgba(255,255,255,.2);backdrop-filter:blur(14px) saturate(190%) brightness(1.04);-webkit-backdrop-filter:blur(14px) saturate(190%) brightness(1.04);
+    border:1px solid rgba(255,255,255,.55);box-shadow:0 10px 30px rgba(17,17,22,.14),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(255,255,255,.25)}
+  [data-theme=dark] .tabs{background:rgba(28,28,32,.24);border-color:rgba(255,255,255,.14);box-shadow:0 12px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.16)}
+  .tabs .in{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .tab{text-shadow:0 0 6px rgba(255,255,255,.7)}[data-theme=dark] .tab{text-shadow:0 0 6px rgba(0,0,0,.6)}
+  .tab-pill{background:rgba(255,255,255,.42);border-color:rgba(255,255,255,.9);will-change:transform}
+  .tab-pill.drag{transition:none!important;animation:none!important;background:rgba(255,255,255,.28);box-shadow:0 8px 22px rgba(17,17,22,.16),inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.5)}
+  .tab-pill.settle{transition:transform .42s cubic-bezier(.34,1.45,.64,1),width .28s ease}
+  .tabs .in.dragging .tab{transition:color .12s}
+  .tabs .in.dragging .tab.hov{color:var(--acc)}
+}
 </style>
 </head>
 <body>
@@ -894,6 +919,7 @@ body.side .tab .ticon svg{width:17px;height:17px}
 <script>
 /* ===================== OSOA Desk — frontend ===================== */
 var VERSIONS=[
+  {v:'2.15.3',d:'15 Dec 2026',s:'Departments as boxes on More, clearer glass menu you can drag, cleaner Resources',p:['More: every department is a box (like Swiggy), up to 4 per row, rows balance themselves as departments are added','Teams can have a short name for their box (Edit team, Short name)','Phone menu: more see-through glass; hold and drag to glide between tabs, the highlight follows your finger and settles where you let go','Resources: removed the oversized search icon']},
   {v:'2.15.2',d:'15 Dec 2026',s:'WhatsApp-style chat with ticks, faster messages, cleaner home and steadier photos',p:['Chat opens full screen with WhatsApp-style bubbles, day labels and the time inside each message','Ticks on your messages: one tick sent, two grey ticks delivered, two blue ticks read','Messages show the moment you tap Send, and the chat only fetches new messages, so it feels much faster','Home: small round shortcuts and a compact New button; event cards are shorter and show days to go','Organisers row has its own box in Teams, and profile photos no longer blink when you tap around']},
   {v:'2.15.1',d:'15 Dec 2026',s:'More transparent liquid-glass dock with sliding pill, right-aligned mobile topbar & cleaner launch animation',p:['Fixed mobile topbar right-icon spacing after hiding OSOA 2 text (OSOA logo left, all icons flush right)','Made the floating bottom bar more transparent and added a smooth VN-style sliding glass droplet indicator when switching tabs','Removed duplicate "ONE STATE ONE ARTIST" text in Golden Brushstroke launch and cleared static center logo from Apple startup canvases']},
   {v:'2.15.0',d:'15 Dec 2026',s:'Resources Brand Kit, Crazy Tasks, Liquid-Glass Nav, Brushstroke Launch & Security Audit',p:['Added Resources (Brand Kit & Event Files) under More → Activity in Instagram Saved Collections style with individual / Select / Download-all ZIP, native phone Share & creator-only delete rules','Upgraded Tasks with 3 types: Shopping / Checklist (bulk paste, live who-ticked & item claim), Team Roll-Call (1-tap "Maine kar diya" Done vs Pending + Remind), plus optional Photo proof & Reuse','Refreshed mobile UX with frosted liquid-glass floating bottom bar, segregated More sections, OSOA logo event switcher, tabular-nums numbers & Golden Brushstroke launch animation','Fixed blank Team Chat group icons, phone chat scroll & Back button, DP fail preview revert, 3XL t-shirt option & major backend stability / security audit fixes']},
@@ -1733,6 +1759,32 @@ function drawEvent(){if(!$('tabs'))return;var d=S.data,t=tabsFor(d);
     ahome:drawAHome,aprofile:drawAProfile,updates:drawUpdates,schedule:drawScheduleTab,public:drawGuest,announcements:drawAnnPage,activity:drawActivity,resources:drawResources,access:drawRequests,materials:drawMaterials,health:drawDataHealth,chat:drawChat}[S.tab];}
   (f||drawDash)();if(S.tab!=='public'){var bb=backBarHtml(),gb=grantBar();if(gb)$('main').insertAdjacentHTML('afterbegin',gb);if(bb)$('main').insertAdjacentHTML('afterbegin',bb);}syncUI();hydrateFiles();
 }
+// v2.15.3: hold-and-drag on the phone menu — the glass pill follows the finger and settles on the nearest tab (no jumps)
+(function(){var D=null,SUP=0;
+  function tabsOf(inn){return [].filter.call(inn.querySelectorAll('.tab'),function(t){return t.offsetWidth>0&&getComputedStyle(t).display!=='none';});}
+  function nearest(cx,tabs){var best=null,bd=1e9;(tabs||D.tabs).forEach(function(t){var b=t.getBoundingClientRect(),c=b.left+b.width/2,dd=Math.abs(c-cx);if(dd<bd){bd=dd;best=t;}});return best;}
+  function place(cx){var w=D.w,x=cx-D.r.left-w/2;x=Math.max(0,Math.min(D.inn.clientWidth-w,x));D.pl.style.transform='translate3d('+x+'px,0,0) scale(1.12,1.08)';
+    var t=nearest(cx);D.tabs.forEach(function(q){q.classList.toggle('hov',q===t);});}
+  function start(cx){if(!D||D.on)return;D.on=1;D.inn.classList.add('dragging');D.pl.classList.remove('settle','glide');D.pl.classList.add('drag');
+    try{D.inn.setPointerCapture(D.id);}catch(e){}place(cx);}
+  function end(cx,cancel){if(!D)return;clearTimeout(D.tm);var d=D;D=null;if(!d.on)return;
+    d.inn.classList.remove('dragging');d.tabs.forEach(function(q){q.classList.remove('hov');});
+    var t=cancel?d.inn.querySelector('.tab.on:not(.desk)'):nearest(cx,d.tabs);d.pl.classList.remove('drag');d.pl.classList.add('settle');
+    if(t){d.pl.style.width=t.offsetWidth+'px';d.pl.style.transform='translate3d('+t.offsetLeft+'px,0,0)';window._tabPill={x:t.offsetLeft,w:t.offsetWidth};}
+    setTimeout(function(){d.pl.classList.remove('settle');},460);
+    if(!cancel&&t){SUP=Date.now()+400;if(!t.classList.contains('on'))setTimeout(function(){t.click();},60);}}
+  document.addEventListener('pointerdown',function(e){if(window.innerWidth>=900||(e.button&&e.button>0))return;var inn=e.target.closest&&e.target.closest('.tabs .in');var pl=$('tabPill');if(!inn||!pl)return;
+    var tabs=tabsOf(inn);if(!tabs.length)return;
+    D={inn:inn,pl:pl,r:inn.getBoundingClientRect(),tabs:tabs,x0:e.clientX,y0:e.clientY,id:e.pointerId,w:pl.offsetWidth||tabs[0].offsetWidth,on:0};
+    var cx=e.clientX;D.tm=setTimeout(function(){if(D)start(cx);},170);},{passive:true});
+  document.addEventListener('pointermove',function(e){if(!D||e.pointerId!==D.id)return;var dx=e.clientX-D.x0,dy=e.clientY-D.y0;
+    if(!D.on){if(Math.abs(dx)>6&&Math.abs(dx)>Math.abs(dy))start(e.clientX);else if(Math.abs(dy)>12){clearTimeout(D.tm);D=null;}return;}
+    place(e.clientX);},{passive:true});
+  document.addEventListener('pointerup',function(e){if(D&&e.pointerId===D.id)end(e.clientX,false);},{passive:true});
+  document.addEventListener('pointercancel',function(e){if(D&&e.pointerId===D.id)end(e.clientX,true);},{passive:true});
+  document.addEventListener('click',function(e){if(Date.now()<SUP&&e.isTrusted&&e.target.closest&&e.target.closest('.tabs .in')){e.stopPropagation();e.preventDefault();}},true);
+  window._tabDragState=function(){return D;};
+})();
 function syncTabPill(){
   var pl=$('tabPill'), on=document.querySelector('.tabs .in .tab.on:not(.desk)');
   if(!pl||!on||window.innerWidth>=900){if(pl)pl.style.display='none';return;}
@@ -2116,9 +2168,10 @@ function teamForm(id){var t=id?S.data.teams.filter(function(x){return x.teamId==
   var sug=(S.data.teamSuggestions||[]).filter(function(n){return have.indexOf(n.toLowerCase())<0;});
   sheet(id?'Edit team':'Add team',(id?'':'<label style="margin-top:0">Pick a team</label><div class="sug">'+sug.map(function(n){return '<div class="chip" onclick="$(\'tm_name\').value=this.textContent">'+esc(n)+'</div>';}).join('')+'</div>')+
   '<label>Team name</label><input id="tm_name" value="'+esc(t.name)+'" placeholder="Or type your own team name">'+
+  '<label>Short name <span class="mut" style="font-weight:400">(optional, shown on the department box)</span></label><input id="tm_short" maxlength="24" value="'+esc(t.shortName||'')+'" placeholder="e.g. Media, Materials">'+
   '<label>Project Lead (username)</label><input id="tm_head" data-user="1" autocomplete="off" autocapitalize="none" placeholder="Type a name or username" value="'+esc(t.head?t.head.username:'')+'"><p class="mut" style="margin:6px 0 0">The Project Lead can add or remove members, give positions (APL, Coordinator, Senior Volunteer), approve volunteer requests and give section access to their team.</p>'+
   '<div class="err" id="err"></div><button class="btn p full" style="margin-top:14px" onclick="saveTeam(this,\''+(id||'')+'\')">Save team</button>'+(id?'<button class="btn bad full" style="margin-top:8px" onclick="deleteTeam(\''+id+'\')">Delete team</button>':''));}
-function saveTeam(b,id){busy(b,1);$('err').textContent='';A('api_saveTeam',{eventId:S.ev,team:{teamId:id||undefined,name:$('tm_name').value,headUsername:$('tm_head').value}}).then(function(d){closeSheet();toast('Team saved');useData(d);}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
+function saveTeam(b,id){busy(b,1);$('err').textContent='';A('api_saveTeam',{eventId:S.ev,team:{teamId:id||undefined,name:$('tm_name').value,shortName:($('tm_short')||{}).value||'',headUsername:$('tm_head').value}}).then(function(d){closeSheet();toast('Team saved');useData(d);}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
 function deleteTeam(id){bigConfirm('Delete team','The team will be deleted. Members stay in the event as volunteers.','Delete team',function(){A('api_deleteTeam',{teamId:id}).then(function(d){closeSheet();toast('Team deleted');useData(d);}).catch(function(e){toast(errMsg(e),1);});});}
 function memberForm(id){var t=S.data.teams.filter(function(x){return x.teamId===id;})[0];if($('tsheetw'))S._reopenTeam=id;
   sheet('Add to '+t.name,'<label style="margin-top:0">Username (or mobile)</label><input id="mb_user" data-user="1" autocomplete="off" autocapitalize="none" placeholder="Type a name or username" onkeydown="if(event.key===\'Enter\')addMember($(\'mbbtn\'),\''+id+'\')"><p class="mut" style="margin:6px 0 0">They become a volunteer of this event and can see the Team Map.</p><div class="err" id="err"></div><button class="btn p full" id="mbbtn" style="margin-top:14px" onclick="addMember(this,\''+id+'\')">Add member</button>');}
@@ -2470,14 +2523,34 @@ function actOpen(id){var x=(S.data.activity||[]).filter(function(a){return a.id=
   sheet('Activity',h+btn);}
 
 /* ---- MORE ---- */
+// v2.15.3: short label for a department box (2 lines max); the full name shows on its page
+function deptShort(n){n=String(n||'').replace(/\(.*?\)/g,' ').replace(/[-–—&,]+/g,' ').replace(/\s+/g,' ').trim();var w=n.split(' ').filter(function(x){return x&&!/^(and|of|the)$/i.test(x);});return w.slice(0,2).join(' ')||String(n||'');}
+// rows of at most 4 boxes, all the same size; shorter rows come first and are centred (7 = 3 + 4, 9 = 3 + 3 + 3, 10 = 3 + 3 + 4)
+function deptRows(n){if(!n)return [];var r=Math.ceil(n/4),base=Math.floor(n/r),extra=n%r,out=[];for(var i=0;i<r;i++)out.push(base+(i>=r-extra?1:0));return out;}
+function deptGrid(list){if(!list.length)return '';var rows=deptRows(list.length),k=0,h='<div class="msec">Departments</div><div class="dgrid">';
+  rows.forEach(function(c){h+='<div class="drow">';for(var i=0;i<c;i++){var x=list[k++];
+    h+='<button type="button" class="dbox" title="'+esc(x.name)+'" onclick="'+x.js+'">'+ic(x.icon)+'<span class="dnm">'+esc(x.short)+'</span>'+(x.badge?'<span class="dot">'+x.badge+'</span>':'')+(x.mine?'<i class="dmine" title="You lead this team"></i>':'')+'</button>';}
+    h+='</div>';});
+  return h+'</div>';}
+// a word never breaks in the middle: long words make that box's text a little smaller instead
+function fitDeptNames(){[].forEach.call(document.querySelectorAll('.dbox .dnm'),function(el){el.style.fontSize='';var fs=parseFloat(getComputedStyle(el).fontSize),w=el.clientWidth;if(!w)return;
+  var words=el.textContent.split(' '),c=document.createElement('canvas').getContext('2d'),f=getComputedStyle(el);
+  var widest=function(sz){c.font=f.fontWeight+' '+sz+'px '+f.fontFamily;return Math.max.apply(null,words.map(function(x){return c.measureText(x).width;}));};
+  while(fs>9.5&&widest(fs)>w-1)fs-=0.5;el.style.fontSize=fs+'px';});}
+window.addEventListener('resize',function(){if(S.tab==='more')fitDeptNames();});
 function drawMore(){var d=S.data,sup=S.me.isSuper,admin=d.role==='admin',head=(d.myHeadTeams||[]).length,canTasks=d.sections&&d.sections.tasks;
   var ops=[],depts=[],res=[],adm=[],acc=[];
   if(d.role==='volunteer'&&d.selection)ops.push(['star','Artist Selection',"setTab('selection')",0,'phone']);
   ops.push(['check','Check-in & Artists',"setTab('artists')",0,'phone'],['list','Tasks',"setTab('tasks')",0,'phone']);
   if(d.role==='volunteer')ops.push(['wallet','Finance',"setTab('finance')",finBadge(d),'phone']);
   ops.push(['chat','Team Chat',"setTab('chat')",d.chatUnread||0,'phone'],['inbox','Requests',"setTab('requests')",badgeCount(d),'phone']);
-  if(d.role==='admin'||d.role==='volunteer')depts.push(['palette','Stationery & Materials',"setTab('materials')",0,d.canMat?'phone':'']);
-  (d.teams||[]).filter(function(t){return ['selection','finance','materials'].indexOf(deptKind(t))<0;}).forEach(function(t){depts.push([deptIcon(t),t.name,"setTab('dept:"+t.teamId+"')",0,'phone']);});
+  // v2.15.3: every department is a box (Swiggy style); its page opens on tap
+  (d.teams||[]).forEach(function(t){var k=deptKind(t),js=null,bd=0;
+    if(k==='selection'){if(d.selection||admin)js="setTab('selection')";}
+    else if(k==='finance'){if(admin||d.role==='volunteer'){js="setTab('finance')";bd=finBadge(d);}}
+    else if(k==='materials'){if(admin||d.role==='volunteer')js="setTab('materials')";}
+    else js="setTab('dept:"+t.teamId+"')";
+    if(js)depts.push({icon:deptIcon(t),name:t.name,short:t.shortName||deptShort(t.name),js:js,badge:bd,mine:t.headId===S.me.userId});});
   res.push(['bell','Announcements',"setTab('announcements')"],['cal','Schedule',canTasks?'schedPage()':"setTab('schedule')"]);
   if(admin||head)res.push(['activity','Activity',"setTab('activity')",0,'phone']);
   res.push(['folder','Resources & Brand Kit',"setTab('resources')"]);
@@ -2490,9 +2563,9 @@ function drawMore(){var d=S.data,sup=S.me.isSuper,admin=d.role==='admin',head=(d
       return '<div class="mli'+(x[4]==='phone'?' only-phone':'')+'" onclick="'+x[2]+'">'+ic(x[0])+'<div class="grow">'+esc(x[1])+'</div>'+(x[3]?'<span class="dot">'+x[3]+'</span>':'')+ic('chevR').replace('<svg','<svg class="chev"')+'</div>';
     }).join('');
     return '<div class="msec">'+esc(title)+'</div><div class="card menu" style="padding:2px 14px">'+body+'</div>';};
-  var h='<h1>More</h1>'+grp('Operations',ops)+grp('Departments',depts)+grp('Resources & Updates',res)+grp('Admin & Setup',adm)+grp('Account',acc)+
+  var h='<h1>More</h1>'+deptGrid(depts)+grp('Operations',ops)+grp('Resources & Updates',res)+grp('Admin & Setup',adm)+grp('Account',acc)+
     '<div class="only-phone" style="margin-top:20px;text-align:center">'+versionFoot().replace('btn sm full','btn sm')+'</div>';
-  $('main').innerHTML=h;syncUI();}
+  $('main').innerHTML=h;fitDeptNames();syncUI();}
 function drawAnnPage(){var d=S.data,can=d.sections.tasks,l=d.announcements||[];
   var h='<h1>Announcements</h1>';
   if(can)h+='<div class="card"><label style="margin-top:0">Title</label><input id="n_title"><label>Message</label><textarea id="n_body"></textarea><label>Who should see it</label><select id="n_aud"><option value="all">Everyone (volunteers and artists)</option><option value="volunteer">Volunteers only</option><option value="artist">Artists only</option></select><div class="err" id="err"></div><button class="btn p" style="margin-top:12px" onclick="postAnn(this)">Post</button></div>';
@@ -4099,7 +4172,7 @@ function drawResourcesView(){
   });
   var h='<div class="row" style="flex-wrap:wrap;gap:8px"><div class="grow"><h1 style="margin:0">Resources</h1><p class="sub" style="margin:2px 0 0">Logos, posters, fonts & templates for the team</p></div>'+
     '<button class="btn p sm" onclick="resFolderForm()">'+ic('plus')+'New folder</button></div>'+
-    '<div class="search" style="margin:10px 0 6px">'+ic('search')+'<input id="res_q" placeholder="Search folders or kits…" value="'+esc(_res.q)+'" oninput="_res.q=this.value;drawResourcesView()"></div>'+
+    '<div class="search" style="margin:10px 0 6px"><input id="res_q" placeholder="Search folders or kits…" value="'+esc(_res.q)+'" oninput="_res.q=this.value;drawResourcesView()"></div>'+
     '<div class="chips" style="margin-bottom:12px">'+cats.map(function(c){return '<div class="chip '+(cat===c?'on':'')+'" onclick="_res.cat=\''+jsq(c)+'\';drawResourcesView()">'+esc(c)+'</div>';}).join('')+'</div>';
   if(!list.length)h+='<div class="empty">'+ic('folder')+'<p>No folders yet. Tap <b>New folder</b> to add logos or resources.</p></div>';
   else h+='<div class="res-grid">'+list.map(function(f){

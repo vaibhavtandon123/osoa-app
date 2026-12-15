@@ -9,7 +9,7 @@
  *   (first time after this update Google asks for permission once — Allow)
  *************************************************************/
 
-var APP_VERSION = '2.15.2';
+var APP_VERSION = '2.15.3';
 var APP_NAME    = 'OSOA Management Desk';
 
 /* ---- Super admin (no password stored here; set it via "Forgot password") ---- */
@@ -35,7 +35,7 @@ var DOC_TYPES=IMG_TYPES.concat(['application/pdf','video/mp4','video/quicktime',
 var RES_TYPES=DOC_TYPES.concat(['application/zip','application/x-zip-compressed','application/postscript','font/ttf','font/woff','font/woff2','text/plain']);
 var SS_NAME='OSOA Desk — Database';
 var TOKEN_DAYS=30, DEVICE_DAYS=30, BACKUP_KEEP=14;
-var SCHEMA_VERSION='21';
+var SCHEMA_VERSION='22';
 
 var DEFAULT_PROGRAMS=[
   {programId:'p-osoa', name:'One State One Artist', short:'OSOA', deskName:'OSOA Desk', color:'#D4A017'},
@@ -135,7 +135,7 @@ var SCHEMA={
   Ratings:['id','eventId','roleId','userId','stars','at'],
   Badges:['id','eventId','userId','badgeKey','label','icon','tone','note','givenBy','at'],
   Notifications:['id','eventId','userId','text','taskId','isRead','at','kind','link','ref','fromId','done'],
-  Teams:['teamId','eventId','name','headId','sort','createdBy','createdAt','requireVerify'],
+  Teams:['teamId','eventId','name','headId','sort','createdBy','createdAt','requireVerify','shortName'],
   TeamMembers:['id','teamId','eventId','userId','addedBy','addedAt','position'],
   Announcements:['annId','eventId','title','body','audience','createdBy','createdAt'],
   Schedule:['itemId','eventId','day','time','title','detail'],
@@ -1256,7 +1256,7 @@ function teamsOut_(ev,role,me){
     var amApl=mine.some(function(m){return m.userId===me.userId&&m.position==='apl';});
     var head=h?pubUser_(h):null; if(head) head.mobile=h.mobile;
     var order={apl:0,coordinator:1,senior:2};
-    return {teamId:t.teamId,name:t.name,headId:t.headId,head:head,canManage:canManage,canMembers:canManage||amApl,
+    return {teamId:t.teamId,name:t.name,shortName:t.shortName||'',headId:t.headId,head:head,canManage:canManage,canMembers:canManage||amApl,
       deptType:deptType_(t.name),canDept:canDept_(me,ev,t.teamId),
       members:mine.map(function(m){ var u=user_(m.userId)||{}; var o=pubUser_(u); o.memberId=m.id; o.position=m.position||''; if(canManage||amApl) o.mobile=u.mobile; return o; })
         .sort(function(a,b){ var x=order.hasOwnProperty(a.position)?order[a.position]:9, y=order.hasOwnProperty(b.position)?order[b.position]:9; return x-y; })};
@@ -1280,12 +1280,13 @@ function api_saveTeam(p){
   var me=userByToken_(p.token); need_(me,p.eventId,['admin']); var t=p.team||{};
   var name=String(t.name||'').trim(); if(!name) throw 'Please enter a team name.';
   if(teamsOf_(p.eventId).some(function(x){return x.teamId!==t.teamId && x.name.toLowerCase()===name.toLowerCase();})) throw 'This team already exists.';
+  var shortName=String(t.shortName||'').replace(/\s+/g,' ').trim().slice(0,24);
   var headId='';
   if(String(t.headUsername||'').trim()){ var u=userByKey_(t.headUsername); ensureVolunteer_(p.eventId,u,me); headId=u.userId; }
   if(t.teamId){ var t0=find_('Teams','teamId',t.teamId); if(!t0||t0.eventId!==p.eventId) throw 'Team not found.'; }
   var tid=t.teamId;
-  if(tid) updateWhere_('Teams','teamId',tid,{name:name,headId:headId});
-  else{ tid=uid_('tm'); appendRow_('Teams',{teamId:tid,eventId:p.eventId,name:name,headId:headId,sort:teamsOf_(p.eventId).length+1,createdBy:me.userId,createdAt:now_()}); }
+  if(tid) updateWhere_('Teams','teamId',tid,{name:name,headId:headId,shortName:shortName});
+  else{ tid=uid_('tm'); appendRow_('Teams',{teamId:tid,eventId:p.eventId,name:name,headId:headId,shortName:shortName,sort:teamsOf_(p.eventId).length+1,createdBy:me.userId,createdAt:now_()}); }
   if(headId) readAll_('TeamMembers').filter(function(m){return m.teamId===tid&&m.userId===headId;}).forEach(function(m){ deleteWhere_('TeamMembers','id',m.id); });
   log_(p.eventId,me,'Team saved',name+(headId?' — Project Lead: '+user_(headId).fullName:''),headId);
   return api_eventData({token:p.token,eventId:p.eventId});
@@ -3452,7 +3453,7 @@ function api_chatMessages(p){
   var hasUnread=allRm.some(function(m){ return m.senderId!==me.userId && String(m.at||'')>prev; });
   if(hasUnread && latest>prev) chatSetRead_(ev,me.userId,rm,latest);
   if(hasUnread && rm.indexOf('dm:')===0){ var pp=rm.slice(3).split(':'); chatStampSet_(pp[0]===me.userId?pp[1]:pp[0]); }
-  var list=allRm.filter(function(m){ return !p.after || String(m.at||'')>String(p.after); });
+  var list=allRm.filter(function(m){ return !p.after || String(m.at||'')>String(p.after) || (p.include&&m.msgId===p.include); });
   list=list.slice(-100).map(function(m){
     var su=user_(m.senderId)||{}, cj=jo_(m.cipherJSON);
     return {msgId:m.msgId,roomId:m.roomId,senderId:m.senderId,senderName:su.fullName||'Unknown',senderPhoto:su.photoId||'',text:String(cj.text||''),replyTo:m.replyTo||'',at:m.at};
@@ -3483,7 +3484,7 @@ function api_chatSend(p){
   chatSetRead_(ev,me.userId,rm,at);
   acc.members.forEach(function(uid){ if(uid!==me.userId) chatStampSet_(uid); });
   // v2.15.2: only what is new since the app's last message comes back (fast); a full room when the app sends no 'after'
-  return api_chatMessages({token:p.token,eventId:ev,roomId:rm,after:p.after||''});
+  return api_chatMessages({token:p.token,eventId:ev,roomId:rm,after:p.after||'',include:msg.msgId});
 }
 function api_chatWrapRoom(p){ return {ok:true}; }
 
