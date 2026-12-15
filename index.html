@@ -705,6 +705,14 @@ label:has(>a),label:has(>input[type=checkbox]){line-height:1.7}label a{white-spa
 body.side .tab .ticon svg{width:17px;height:17px}
 .gpill{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 10px;border-radius:999px;background:var(--infobg);color:var(--info);border:1px solid color-mix(in srgb,var(--info) 25%,transparent);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;flex:none}
 .gpill svg{width:14px;height:14px}
+.dpw{position:relative;display:inline-block;flex:none}
+.dpw .av.online::after{display:none}
+.dpcam{position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;border-radius:50%;border:2px solid var(--card);background:var(--acc);color:var(--acc-ink);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.dpcam svg{width:14px;height:14px}
+.dpmenu{position:absolute;top:calc(100% + 6px);left:0;min-width:158px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.16);padding:4px;z-index:30;display:flex;flex-direction:column}
+.dpmenu label,.dpmenu button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:9px 10px;border-radius:8px;font-size:13.5px;font-weight:500;cursor:pointer;text-align:left;color:var(--txt);margin:0}
+.dpmenu button.bad{color:var(--bad)}
+@media(hover:hover){.dpmenu label:hover,.dpmenu button:hover{background:var(--card2)}}
 </style>
 </head>
 <body>
@@ -713,6 +721,7 @@ body.side .tab .ticon svg{width:17px;height:17px}
 <script>
 /* ===================== OSOA Desk — frontend ===================== */
 var VERSIONS=[
+  {v:'2.12.0',d:'15 Dec 2026',s:'Official OSOA branding, Unique IDs, View-only Check-in/Finance/Materials, Settings tabs & DP camera edit',p:['Official OSOA logo and clean unstretched splash screens across iPhone, iPad, Android and Mac','Unique 9-digit OSOA IDs for every account, view-only Check-in / Finance / Materials for volunteers, colorful sidebar icons and compact top-bar access timer','Reorganised Settings into Appearance, Sound, Sync and Account tabs, plus Delete account moved into Privacy policy','Compact Camera icon on profile DP with instant preview + auto-save and Update / Remove menu','Fixed Android notifications scroll, iPhone keyboard sheet scroll, birthday date parsing and 360px phone text wrapping']},
   {v:'2.11.6',d:'14 Dec 2026',s:'Selection 1-10 review & weekly slots, iPad scrollable sidebar, clean UI without emojis, Admin edits & Phone Calendar',p:['Selection committee: 1-10 artwork rating (blind until you rate), Left/Right review sheet with Next / Unrated navigation, Decision List with Top-N & Project Lead verify, custom score-sheet criteria by Project Lead, and weekly weekday/date-range interview slots with meeting link','Developer account: View-only in Selection, App Developer badge instead of Admin, hidden from Organisers box while listed in People & Team Members','iPad & desktop sidebar: OSOA Management Desk moved to top-left above Dashboard, smooth sidebar scrolling, and compact Media label in menu','All accounts: merged duplicate accounts safely, real roles shown, Admin & Developer protection, 1-tap Name formatting & Admin/Developer profile editing','Calendar phone view: sticky date bar, Current Time / Today auto-scroll, overdue tasks banner, smoother centered month strip, and compact layout','Removed cartoon emojis across the app and simplified footer to V2.11.6 · Privacy · Terms']},
   {v:'2.11.5',d:'14 Dec 2026',s:'Department workspaces, square people cards, privacy controls, data health & full QA',p:['Department pages for Selection, Finance, Sponsorship, Logistics, Stationery, Social Media, Media & new teams','People page as square role cards with Call/WhatsApp; hide details from volunteers until approved (7-day PL access)','Smart bottom bar + Settings/Data-Health check, Birthday wishes, task progress slider & profile completion prompt','In-app Back button with scroll memory, stronger iPhone status strip & blocked photo downloads','Full A–Z bug fixes across offline queue, calendar multi-day items, finance limits and privacy']},
   {v:'2.11.4',d:'13 Dec 2026',s:'Phone-first dashboard, online dots and people suggestions',p:['Dashboard on phones: tasks first, small number boxes (3 in a row)','Green dot shows who is online right now; admins also see last login and last used','Type a name in Project Lead / Add member boxes to get suggestions (no @ needed)','Pull to refresh: the page slides down and the refresh icon never covers content','Tabs on phones wrap to two lines instead of being cut','Super Admin badge now reads Admin; the developer is listed only in his own team']},
@@ -740,7 +749,7 @@ var VERSIONS=[
   {v:'1.1.0',d:'15 Nov 2026 · 9:16 PM',s:'Teams, Team Map, Budget, desktop layout',p:['Introduced teams with department heads','Added the Team Map and team-level tasks','Added event budgets and expense tracking','Introduced a desktop layout with sidebar navigation']},
   {v:'1.0.0',d:'15 Nov 2026 · 8:02 PM',s:'First version',p:['Launched event selection and the public guest page','Added login and artist registration','Introduced the admin dashboard and volunteer check-in','Added tasks, announcements and the event schedule']}
 ];
-var APPV=VERSIONS[0].v,APPB=9;
+var APPV=VERSIONS[0].v,APPB=1;
 var S={settings:(function(){try{return JSON.parse(localStorage.getItem('osoa-settings')||'null');}catch(x){return null;}})(),token:localStorage.getItem('osoa-token')||'',me:null,programs:[],events:[],cats:[],filter:'all',ev:null,data:null,pub:null,tab:'',sub:{}};
 var $=function(id){return document.getElementById(id);};
 function jsq(s){return esc(String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/[\r\n\u2028\u2029]/g,' ').replace(/</g,'\\x3c'));}
@@ -765,6 +774,7 @@ function safeUrl(u){u=String(u||'').trim();return /^https?:\/\//i.test(u)?u:'';}
 function initials(n){return String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(function(w){return w[0];}).join('').toUpperCase();}
 function avatar(u,cls){var ini=esc(initials(u&&(u.fullName||u.name))),id=u&&u.userId||'';return '<div class="av '+(cls||'')+(id&&S.online&&S.online[id]?' online':'')+'"'+(id?' data-uid="'+esc(id)+'"':'')+'>'+(u&&u.photoId?'<img loading="lazy" decoding="async" alt="" src="'+img(u.photoId)+'" onerror="this.parentNode.textContent=\''+jsq(ini)+'\'">':ini)+'</div>';}
 function fmtDate(d){if(!d)return '';var x=new Date(String(d).length===10?d+'T00:00:00':d);if(isNaN(x))return d;return x.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});}
+function dobYmd(v){var s=String(v||'').trim();if(!s)return '';if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);var d=new Date(s);if(isNaN(d))return '';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function fmtRange(a,b){return b&&b!==a?fmtDate(a)+' – '+fmtDate(b):fmtDate(a);}
 function tvWhen(t){if(!t)return t;var m=String(t).match(/^(\d{4}-\d\d-\d\d)[ T](\d\d):(\d\d)/);if(!m)return t;var x=new Date(m[1]+'T'+m[2]+':'+m[3]+':00');if(isNaN(x))return t;
   return x.toLocaleDateString('en-IN',{day:'numeric',month:'short'})+', '+x.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});}
@@ -1278,11 +1288,58 @@ function sendDev(b){busy(b,1);var f=fileOf('cd_shot');(f?readImg(f,1400):Promise
 function changePass(){sheet('Change password','<label>Current password</label><input id="c_old" type="password"><label>New password</label><input id="c_new" type="password"><div class="err" id="err"></div><button class="btn p full" style="margin-top:14px" onclick="doChangePass(this)">Change password</button>');}
 function doChangePass(b){busy(b,1);A('api_changePassword',{oldPassword:$('c_old').value,newPassword:$('c_new').value}).then(function(){closeSheet();toast('Password changed');}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
 
+var _dpCfg={};
+function dpBox(id,u,autoMode){
+  _dpCfg[id]={name:(u&&(u.fullName||u.name))||'?',autoMode:autoMode||'',rm:false};
+  var has=!!(u&&u.photoId);
+  return '<div class="dpw" id="'+id+'_w" data-has="'+(has?'1':'0')+'">'+
+    '<div id="'+id+'_av" style="cursor:pointer" onclick="dpTap(\''+id+'\')">'+avatar(u,'lg')+'</div>'+
+    '<button type="button" class="dpcam" id="'+id+'_cam" onclick="dpTap(\''+id+'\')" aria-label="Change photo">'+ic('camera')+'</button>'+
+    '<input type="file" accept="image/*" class="hide" id="'+id+'" onchange="dpPicked(\''+id+'\')">'+
+    '<div class="dpmenu hide" id="'+id+'_m">'+
+      '<label for="'+id+'" onclick="$(\''+id+'_m\').classList.add(\'hide\')">'+ic('camera').replace('<svg','<svg style="width:15px;height:15px"')+'Update photo</label>'+
+      '<button type="button" class="bad" onclick="dpRemove(\''+id+'\')">'+ic('trash').replace('<svg','<svg style="width:15px;height:15px"')+'Remove photo</button>'+
+    '</div></div>';
+}
+function dpTap(id){
+  var w=$(id+'_w'),m=$(id+'_m');if(!w)return;
+  if(w.dataset.has==='1'&&m){document.querySelectorAll('.dpmenu').forEach(function(x){if(x!==m)x.classList.add('hide');});m.classList.toggle('hide');}
+  else if($(id))$(id).click();
+}
+function dpPicked(id){
+  var f=fileOf(id),cfg=_dpCfg[id]||{},w=$(id+'_w'),av=$(id+'_av'),cam=$(id+'_cam'),m=$(id+'_m');
+  if(m)m.classList.add('hide');if(!f)return;
+  cfg.rm=false;if(w)w.dataset.has='1';
+  if(cam)cam.innerHTML='<span class="spin" style="width:13px;height:13px;border-width:2px"></span>';
+  readImg(f,600).then(function(d){
+    if(av)av.innerHTML='<div class="av lg"><img src="'+d+'"></div>';
+    if(cfg.autoMode==='me'){
+      return A('api_updateProfile',{photo:d}).then(function(me){
+        setMe(me);var topAv=document.querySelector('.top .av');if(topAv)topAv.outerHTML=avatar(me);
+        if($(id))$(id).value='';if(cam)cam.innerHTML=ic('camera');toast('Profile photo updated');
+      });
+    }
+    if(cam)cam.innerHTML=ic('camera');
+  }).catch(function(e){if(cam)cam.innerHTML=ic('camera');toast(errMsg(e),1);});
+}
+function dpRemove(id){
+  var cfg=_dpCfg[id]||{},w=$(id+'_w'),av=$(id+'_av'),cam=$(id+'_cam'),m=$(id+'_m');
+  if(m)m.classList.add('hide');cfg.rm=true;if($(id))$(id).value='';if(w)w.dataset.has='0';
+  if(av)av.innerHTML=avatar({fullName:cfg.name},'lg');
+  if(cfg.autoMode==='me'){
+    if(cam)cam.innerHTML='<span class="spin" style="width:13px;height:13px;border-width:2px"></span>';
+    A('api_updateProfile',{removePhoto:true}).then(function(me){
+      setMe(me);var topAv=document.querySelector('.top .av');if(topAv)topAv.outerHTML=avatar(me);
+      if(cam)cam.innerHTML=ic('camera');toast('Profile photo removed');
+    }).catch(function(e){if(cam)cam.innerHTML=ic('camera');toast(errMsg(e),1);});
+  }
+}
+document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('.dpw'))document.querySelectorAll('.dpmenu').forEach(function(x){x.classList.add('hide');});});
 /* ---- my profile page ---- */
 function renderMyProfile(){$('app').innerHTML=shell({title:'My profile',subtitle:'',back:"history.back()"})+'<main class="wrap" id="main">'+skel(3)+'</main>';
   A('api_me',{}).then(function(m){S.me=m;var vol=m.accountType!=='artist',hasVol=!!(m.hasVolunteered||m.accountType==='volunteer');
     $('main').innerHTML='<div style="max-width:720px">'+(vol&&!m.hasAadhaar&&aadOn()?'<div class="warnbox" style="margin:0 0 12px">Please complete your profile (including Aadhaar) to join events as a volunteer.</div>':'')+
-    '<div class="card" style="padding:18px"><div class="row" style="flex-wrap:wrap;gap:10px">'+avatar(m,'lg')+'<div class="grow" style="min-width:130px"><b style="font-size:17px">'+esc(m.fullName)+'</b><div class="mut">@'+esc(m.username)+'</div></div><label class="btn sm" style="margin:0">Change photo<input type="file" accept="image/*" class="hide" id="s_photo" onchange="this.parentNode.firstChild.textContent=\'Photo selected\'"></label></div>'+
+    '<div class="card" style="padding:18px"><div class="row" style="gap:12px">'+dpBox('s_photo',m,'me')+'<div class="grow" style="min-width:130px"><b style="font-size:17px">'+esc(m.fullName)+'</b><div class="mut">@'+esc(m.username)+'</div></div></div>'+
     '<label class="req">Full name</label><input id="s_name" value="'+esc(m.fullName)+'"><div class="two"><div><label class="req">Mobile</label><input id="s_mob" inputmode="tel" value="'+esc(m.mobile)+'"></div><div><label class="req">Email</label><input id="s_email" type="email" value="'+esc(m.email)+'"></div></div>'+
     '<div class="two"><div><label class="req">State</label><input id="s_state" list="states" value="'+esc(m.state)+'"></div><div><label class="req">City</label><input id="s_city" value="'+esc(m.city)+'"></div></div>'+
     '<label>Instagram</label><input id="s_ig" autocapitalize="none" placeholder="@yourhandle" value="'+esc(m.instagram)+'"><label>Short bio</label><textarea id="s_bio">'+esc(m.bio)+'</textarea>'+
@@ -1459,7 +1516,7 @@ function scheduleHtml(list,edit){if(!list.length)return '<div class="empty">'+ic
 var _keep=[],_new=[];
 function artistForm(){var m=S.me,r=S.data&&S.data.myRole;_keep=r?r.artworks.slice():[];_new=[];
   sheet(r?'Edit registration':'Artist registration','<p class="sub" style="margin-top:0">Registering as <b>'+esc(m.fullName)+'</b> (@'+esc(m.username)+').</p>'+
-  '<div class="row">'+avatar(m,'lg')+'<label class="btn sm" style="margin:0">'+(m.photoId?'Change photo':'Add your photo')+'<input type="file" accept="image/*" class="hide" id="r_photo" onchange="this.parentNode.firstChild.textContent=\'Photo selected\'"></label></div>'+
+  '<div class="row" style="gap:12px">'+dpBox('r_photo',m)+'<div class="grow"><div style="font-weight:600">'+esc(m.fullName)+'</div><div class="mut">Tap camera on DP to change photo</div></div></div>'+
   '<div class="two"><div><label>State</label><input id="r_state" list="states" value="'+esc(m.state)+'"></div><div><label>City</label><input id="r_city" value="'+esc(m.city)+'"></div></div>'+
   '<label class="req">Art category</label><select id="r_cat">'+opts(S.data.categories,r?r.category:m.category,'Choose…')+'</select>'+
   '<label>Artwork title</label><input id="r_title" value="'+esc(r?r.artTitle:'')+'">'+
@@ -1636,7 +1693,7 @@ function renderProfileBody(p,uid){
   if(p.instagram)kv.push(['Instagram',esc(p.instagram)]);
   if(p.skills)kv.push(['Skills & hobbies',esc(p.skills)]);
   if(p.bloodGroup)kv.push(['Blood group',esc(p.bloodGroup)]);
-  if(p.birthday)kv.push(['Birthday',esc(fmtDate('2000-'+p.birthday).replace(/ \d{4}$/,''))]);
+  if(p.birthday){var bd=/^\d\d-\d\d$/.test(p.birthday)?fmtDate('2000-'+p.birthday).replace(/ \d{4}$/,''):fmtDate(p.birthday);if(bd)kv.push(['Birthday',esc(bd)]);}
   if(S.seen&&S.seen[uid])kv.push(['Last used',S.online&&S.online[uid]?'<span style="color:#16a34a;font-weight:600">● Online now</span>':esc(ago(S.seen[uid].lastUsed))]);
   if(kv.length)h+='<div class="card"><div class="kv">'+kv.map(function(x){return '<div>'+x[0]+'</div><div>'+(x[1]||'—')+'</div>';}).join('')+'</div></div>';
   if(p.bio)h+='<p class="sub">'+esc(p.bio)+'</p>';
@@ -2317,14 +2374,13 @@ function drawPeopleList(){var q=($('pq').value||'').toLowerCase(),l=window._peop
 function toggleSuper(id,v,b){bigConfirm(v?'Make admin':'Remove admin',v?'This person will get full admin access to all events and all data.':'This person will lose admin access.',v?'Give access':'Remove access',function(){busy(b,1);A('api_setSuper',{userId:id,value:v}).then(function(l){window._people=l;drawPeopleList();toast('Updated');}).catch(function(e){busy(b,0);toast(errMsg(e),1);});});}
 function toggleDisabled(id,v,b){var go2=function(){busy(b,1);A('api_setDisabled',{userId:id,value:v}).then(function(l){window._people=l;drawPeopleList();toast('Updated');}).catch(function(e){busy(b,0);toast(errMsg(e),1);});};
   if(v)bigConfirm('Disable account','This account will be disabled and logged out on every device.','Disable',go2);else if(confirmBox('Enable this account?'))go2();}
-function previewEuPhoto(inp){var f=inp&&inp.files&&inp.files[0];if(!f)return;readImg(f,240).then(function(d){var w=$('eu_av');if(w)w.innerHTML='<img src="'+d+'" style="width:68px;height:68px;border-radius:50%;object-fit:cover">';if($('eu_rmphoto'))$('eu_rmphoto').checked=false;});}
 function editUserForm(uid,fromAll){sheet('Edit profile',skel(4));
   var p0=(window._prof&&window._prof.uid===uid&&window._prof.p)?Promise.resolve(window._prof.p):A('api_profile',{userId:uid,eventId:S.ev||''});
   p0.then(function(p){window._eu={uid:uid,fromAll:!!fromAll};
     sheet('Edit · '+p.fullName,
-      '<div class="row" style="gap:12px;margin-bottom:10px"><div id="eu_av">'+avatar(p,'lg')+'</div><div class="grow"><label class="btn sm" style="margin:0;display:inline-flex">Change DP<input type="file" accept="image/*" class="hide" id="eu_photo" onchange="previewEuPhoto(this)"></label>'+(p.photoId?'<label class="row" style="gap:6px;margin:6px 0 0;font-size:12.5px;cursor:pointer;font-weight:400"><input type="checkbox" id="eu_rmphoto" style="width:auto">Remove current DP</label>':'')+'</div></div>'+
+      '<div class="row" style="gap:12px;margin-bottom:10px">'+dpBox('eu_photo',p)+'<div class="grow"><b style="font-size:15px">'+esc(p.fullName)+'</b><div class="mut">@'+esc(p.username)+' · Tap camera to update/remove DP</div></div></div>'+
       '<label style="margin-top:0" class="req">Full name</label><div class="row" style="gap:6px"><input id="eu_name" value="'+esc(p.fullName)+'"><button type="button" class="btn sm" style="flex:none" onclick="$(\'eu_name\').value=toTitleCase($(\'eu_name\').value)" title="Fix ALL CAPS to Title Case">Aa</button></div>'+
-      '<div class="two"><div><label>Date of birth</label><input id="eu_dob" type="date" value="'+esc(String(p.dob||'').slice(0,10))+'"></div><div><label>Blood group</label><select id="eu_bg">'+opts(['','A+','A-','B+','B-','O+','O-','AB+','AB-'],p.bloodGroup)+'</select></div></div>'+
+      '<div class="two"><div><label>Date of birth</label><input id="eu_dob" type="date" value="'+esc(dobYmd(p.dob))+'"></div><div><label>Blood group</label><select id="eu_bg">'+opts(['','A+','A-','B+','B-','O+','O-','AB+','AB-'],p.bloodGroup)+'</select></div></div>'+
       '<div class="two"><div><label>Mobile</label><input id="eu_mob" inputmode="tel" value="'+esc(p.mobile||'')+'"></div><div><label>Email</label><input id="eu_email" type="email" value="'+esc(p.email||'')+'"></div></div>'+
       '<div class="two"><div><label>State</label><input id="eu_state" list="states" value="'+esc(p.state||'')+'"></div><div><label>City</label><input id="eu_city" value="'+esc(p.city||'')+'"></div></div>'+
       '<div class="two"><div><label>Instagram</label><input id="eu_ig" autocapitalize="none" value="'+esc(p.instagram||'')+'"></div><div><label>T-shirt size</label><select id="eu_ts">'+opts(['','XS','S','M','L','XL','XXL','3XL'],p.tshirt)+'</select></div></div>'+
@@ -2337,7 +2393,7 @@ function editUserForm(uid,fromAll){sheet('Edit profile',skel(4));
   }).catch(function(e){closeSheet();toast(errMsg(e),1);});}
 function saveAdminUser(uid,b){busy(b,1);$('eu_err').textContent='';
   var fields={fullName:$('eu_name').value,dob:$('eu_dob').value,bloodGroup:$('eu_bg').value,mobile:$('eu_mob').value,email:$('eu_email').value,state:$('eu_state').value,city:$('eu_city').value,instagram:$('eu_ig').value,tshirt:$('eu_ts').value,address:$('eu_addr').value,emName:$('eu_emn').value,emMobile:$('eu_emm').value,foodPref:$('eu_food').value,allergies:$('eu_allg').value,medications:$('eu_meds').value,firstAidAlert:$('eu_faid').value,bio:$('eu_bio').value};
-  var rm=$('eu_rmphoto')&&$('eu_rmphoto').checked, f=fileOf('eu_photo');
+  var rm=!!(_dpCfg.eu_photo&&_dpCfg.eu_photo.rm), f=fileOf('eu_photo');
   Promise.resolve(f?readImg(f,600):'').then(function(ph){
     return A('api_adminUpdateUser',{eventId:S.ev||'',userId:uid,fields:fields,photo:ph||undefined,removePhoto:(!ph&&rm)?true:undefined});
   }).then(function(r){toast('Profile updated');
@@ -3279,7 +3335,7 @@ function dbProfile(i){var a=window._adb.artists[i],can=window._adb.canEdit;
   (a.links?'<div class="card"><b>Artwork links</b>'+a.links.split(/[\s,]+/).filter(function(x){return /^https?:/.test(x);}).map(function(u,k){return '<div><a target="_blank" rel="noopener" href="'+esc(u)+'">Open artwork '+(k+1)+' ↗</a></div>';}).join('')+'</div>':'')+
   '<h3 style="margin-top:14px">Events</h3><div class="card" style="padding:2px 14px">'+(a.events.length?a.events.map(function(e){return '<div class="li"><div class="grow"><b>'+esc(e.eventName)+'</b><span class="mut">'+esc(e.year)+(e.category?' · '+esc(e.category):'')+(e.artTitle?' · '+esc(e.artTitle):'')+(e.source==='import'?' · Google Form':'')+'</span></div>'+sgPill(e.stage)+'</div>';}).join(''):'<div class="mut" style="padding:10px 0">Not registered in any event yet.</div>')+'</div>');}
 function dbEdit(i){var a=window._adb.artists[i];
-  sheet('Edit artist','<div class="row">'+avatar(a,'lg')+'<label class="btn sm" style="margin:0">Change photo<input type="file" accept="image/*" class="hide" id="db_ph" onchange="this.parentNode.firstChild.textContent=\'Photo selected\'"></label></div>'+
+  sheet('Edit artist','<div class="row" style="gap:12px">'+dpBox('db_ph',a)+'<div class="grow"><b>'+esc(a.fullName)+'</b><div class="mut">Tap camera on DP to change photo</div></div></div>'+
   '<label class="req">Full name</label><input id="db_n" value="'+esc(a.fullName)+'"><div class="two"><div><label>Mobile</label><input id="db_m" inputmode="tel" value="'+esc(a.mobile)+'"></div><div><label>Email</label><input id="db_e" type="email" value="'+esc(a.email)+'"></div></div>'+
   '<div class="two"><div><label>State</label><input id="db_s" list="states" value="'+esc(a.state)+'"></div><div><label>City</label><input id="db_c" value="'+esc(a.city)+'"></div></div>'+
   '<div class="two"><div><label>Category</label><input id="db_cat" value="'+esc(a.category)+'"></div><div><label>Instagram</label><input id="db_ig" value="'+esc(a.instagram)+'"></div></div><label>Bio</label><textarea id="db_b">'+esc(a.bio)+'</textarea>'+statesList()+
