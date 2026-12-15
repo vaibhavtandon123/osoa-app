@@ -176,7 +176,7 @@ input,select,textarea{width:100%;background:var(--card);border:1px solid var(--l
 input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
 input[type=checkbox]{width:18px;height:18px;vertical-align:-3px;margin-right:6px;accent-color:var(--acc)}
 textarea{min-height:84px;resize:vertical}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
 .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .req:after{content:" *";color:var(--bad)}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
@@ -188,7 +188,7 @@ textarea{min-height:84px;resize:vertical}
 .tab.desk{display:none}
 .sidefoot{display:none}
 .sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
-.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:8px 18px calc(22px + var(--safe-b));animation:up .2s}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;max-height:92dvh;overflow:auto;border-radius:20px 20px 0 0;padding:8px 18px calc(22px + var(--safe-b));animation:up .2s}
 @media(min-width:700px){.sheetbg{align-items:center}.sheet{border-radius:20px;max-height:88vh}}
 .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 10px}
 .shead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
@@ -410,7 +410,7 @@ body.side .netpill{left:calc(50% + 118px)}
   .seg{flex-wrap:wrap;gap:4px}.seg button{flex:1 1 auto;min-width:0;white-space:nowrap}
   .ftabs,.mtabs{flex-wrap:wrap;overflow:visible}.ftabs button,.mtabs button{flex:1 1 auto}
   .dmain{display:flex;flex-direction:column}.dmain>.hrow{order:1}.dmain>.datt{order:2}.dmain>.dong{order:3}.dmain>.dst{order:4;margin-top:18px}.dmain>*{order:5}
-  .dmain>.hrow{flex-wrap:nowrap!important;align-items:center!important;gap:10px}.dmain>.hrow .hello{font-size:26px!important}.dmain>.hrow>.btn{flex:none}
+  .dmain>.hrow{align-items:center!important;gap:10px}.dmain>.hrow .hello{font-size:26px!important}.dmain>.hrow>.btn{flex:none}
   .stats.cmp{grid-template-columns:repeat(3,1fr)!important;gap:8px}
   .stats.cmp .stat{padding:10px 10px 9px;border-radius:14px;min-height:0}
   .stats.cmp .stat .row{flex-direction:column;align-items:flex-start!important;gap:6px!important}
@@ -418,7 +418,7 @@ body.side .netpill{left:calc(50% + 118px)}
   .stats.cmp .stat b{font-size:17px;line-height:1.15}.stats.cmp .stat b.long{font-size:13px}
   .stats.cmp .stat small{font-size:11.5px;line-height:1.25;display:block;margin-top:1px}
 }
-.row.hrow>.grow{min-width:0}
+.row.hrow>.grow{flex:1 1 180px;min-width:0}
 /* v2.11.3: page headings get the full line on phones; buttons go below */
 @media(max-width:600px){.row:not(.hrow)>.grow:has(>h1),.row:not(.hrow)>.grow:has(>.hello){flex:1 1 100%!important;min-width:100%}
   .mcard>.row{flex-wrap:wrap}}
@@ -740,7 +740,7 @@ var VERSIONS=[
   {v:'1.1.0',d:'15 Nov 2026 · 9:16 PM',s:'Teams, Team Map, Budget, desktop layout',p:['Introduced teams with department heads','Added the Team Map and team-level tasks','Added event budgets and expense tracking','Introduced a desktop layout with sidebar navigation']},
   {v:'1.0.0',d:'15 Nov 2026 · 8:02 PM',s:'First version',p:['Launched event selection and the public guest page','Added login and artist registration','Introduced the admin dashboard and volunteer check-in','Added tasks, announcements and the event schedule']}
 ];
-var APPV=VERSIONS[0].v,APPB=8;
+var APPV=VERSIONS[0].v,APPB=9;
 var S={settings:(function(){try{return JSON.parse(localStorage.getItem('osoa-settings')||'null');}catch(x){return null;}})(),token:localStorage.getItem('osoa-token')||'',me:null,programs:[],events:[],cats:[],filter:'all',ev:null,data:null,pub:null,tab:'',sub:{}};
 var $=function(id){return document.getElementById(id);};
 function jsq(s){return esc(String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/[\r\n\u2028\u2029]/g,' ').replace(/</g,'\\x3c'));}
@@ -976,13 +976,24 @@ function devOutAll(b){if(!confirmBox('Log out every other phone and computer?'))
 
 /* ---- settings ---- */
 function setOn(k){return localStorage.getItem(k)!=='0';}
-function openSettings(){var t=localStorage.getItem('osoa-theme')||'light';
-  sheet('Settings','<h3 style="margin-top:0">Appearance</h3><div class="card"><div class="seg">'+[['light','Light'],['dark','Dark'],['auto','Same as device']].map(function(x){return '<button class="'+(t===x[0]?'on':'')+'" onclick="localStorage.setItem(\'osoa-theme\',\''+x[0]+'\');applyTheme();openSettings()">'+x[1]+'</button>';}).join('')+'</div>'+
-    '<div class="row" style="margin-top:14px"><div class="grow"><b>Sounds</b><div class="mut">Soft sounds when you save, finish a task or something goes wrong.</div></div><label class="switch"><input type="checkbox" '+(setOn('osoa-snd')?'checked':'')+' onchange="localStorage.setItem(\'osoa-snd\',this.checked?\'1\':\'0\');if(this.checked)fb(\'ok\')"><i></i></label></div>'+
-    '<div class="row" style="margin-top:12px"><div class="grow"><b>Vibration</b><div class="mut">A small buzz on phones that support it.</div></div><label class="switch"><input type="checkbox" '+(setOn('osoa-vib')?'checked':'')+' onchange="localStorage.setItem(\'osoa-vib\',this.checked?\'1\':\'0\');if(this.checked)fb(\'ok\')"><i></i></label></div></div>'+
-    '<h3>Sync</h3><div class="card"><div class="syncst"></div><p class="mut" style="margin:6px 0 0">Changes are saved on this phone first, so the app keeps working without internet. They are sent to the server as soon as you are online.</p><div class="btns" style="margin-top:10px"><button class="btn sm" onclick="syncNow(this)">'+ic('refresh')+'Sync now</button><button class="btn sm" onclick="openSyncCenter()">Changes on this phone</button></div></div>'+
-    '<h3>Account</h3><div class="card menu" style="padding:2px 14px"><div class="li" onclick="openDevices()">'+ic('phone')+'<div class="grow">Logged-in devices</div></div><div class="li" onclick="changePass()">'+ic('lock')+'<div class="grow">Change password</div></div><div class="li" onclick="go(\'#/profile\')">'+ic('user')+'<div class="grow">My profile and my data</div></div></div>'+
-    '<h3>App</h3><div class="card menu" style="padding:2px 14px"><div class="li" onclick="showVersions()">'+ic('info')+'<div class="grow">V'+APPV+'<span class="mut">What\'s new in this release</span></div></div><div class="li" onclick="closeSheet();contactDev()">'+ic('mail')+'<div class="grow">Contact developer<span class="mut">Report a problem or suggest an idea</span></div></div></div>');syncUI();}
+function openSettings(tab){var t=localStorage.getItem('osoa-theme')||'light',st=tab||S._stab||'appearance';S._stab=st;
+  var tabs=[['appearance','Appearance'],['sound','Sound'],['sync','Sync'],['account','Account']];
+  var bar='<div class="seg" style="margin-bottom:12px">'+tabs.map(function(x){return '<button class="'+(st===x[0]?'on':'')+'" onclick="openSettings(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>';
+  var body='';
+  if(st==='appearance'){
+    body='<div class="card"><b style="display:block;margin-bottom:8px">Theme</b><div class="seg">'+[['light','Light'],['dark','Dark'],['auto','Same as device']].map(function(x){return '<button class="'+(t===x[0]?'on':'')+'" onclick="localStorage.setItem(\'osoa-theme\',\''+x[0]+'\');applyTheme();openSettings(\'appearance\')">'+x[1]+'</button>';}).join('')+'</div></div>';
+  }else if(st==='sound'){
+    body='<div class="card"><div class="row"><div class="grow"><b>Sounds</b><div class="mut">Soft sounds when you save, finish a task or something goes wrong.</div></div><label class="switch"><input type="checkbox" '+(setOn('osoa-snd')?'checked':'')+' onchange="localStorage.setItem(\'osoa-snd\',this.checked?\'1\':\'0\');if(this.checked)fb(\'ok\')"><i></i></label></div>'+
+      '<div class="row" style="margin-top:12px"><div class="grow"><b>Vibration</b><div class="mut">A small buzz on phones that support it.</div></div><label class="switch"><input type="checkbox" '+(setOn('osoa-vib')?'checked':'')+' onchange="localStorage.setItem(\'osoa-vib\',this.checked?\'1\':\'0\');if(this.checked)fb(\'ok\')"><i></i></label></div></div>';
+  }else if(st==='sync'){
+    body='<div class="card"><div class="syncst"></div><p class="mut" style="margin:6px 0 0">Changes are saved on this phone first, so the app keeps working without internet. They are sent to the server as soon as you are online.</p><div class="btns" style="margin-top:10px"><button class="btn sm" onclick="syncNow(this)">'+ic('refresh')+'Sync now</button><button class="btn sm" onclick="openSyncCenter()">Changes on this phone</button></div></div>';
+  }else{
+    body='<div class="card menu" style="padding:2px 14px"><div class="li" onclick="openDevices()">'+ic('phone')+'<div class="grow">Logged-in devices</div></div><div class="li" onclick="changePass()">'+ic('lock')+'<div class="grow">Change password</div></div><div class="li" onclick="go(\'#/profile\')">'+ic('user')+'<div class="grow">My profile and my data</div></div></div>';
+  }
+  var foot='<div class="vfoot" style="align-items:center;margin-top:16px;padding-top:10px;border-top:1px solid var(--line)"><div class="vleg"><a class="v" onclick="showVersions()" role="button">V'+APPV+'</a><i>·</i><a onclick="closeSheet();contactDev()" role="button">Contact developer</a></div></div>';
+  var html='<div id="set_wrap">'+bar+body+foot+'</div>';
+  if($('set_wrap')&&$('sbody'))$('sbody').innerHTML=html;else sheet('Settings',html);
+  syncUI();}
 
 /* ---- sounds and vibration ---- */
 var _ac=null;
@@ -1059,9 +1070,17 @@ function setAccent(c){c=c||'#D4A017';document.documentElement.style.setProperty(
 applyTheme();
 
 /* ---- sheets ---- */
+function syncSheetKb(){var bg=$('sheetbg'),sh=bg&&bg.querySelector('.sheet');if(!bg||!sh)return;
+  var vv=window.visualViewport;if(!vv){bg.style.top='';bg.style.bottom='';bg.style.height='';sh.style.maxHeight='';return;}
+  var kb=Math.max(0,Math.round(window.innerHeight-vv.height));
+  if(kb>80){bg.style.top=Math.round(vv.offsetTop)+'px';bg.style.bottom='auto';bg.style.height=Math.round(vv.height)+'px';sh.style.maxHeight=Math.max(200,Math.round(vv.height-12))+'px';}
+  else{bg.style.top='';bg.style.bottom='';bg.style.height='';sh.style.maxHeight='';}}
+if(window.visualViewport){window.visualViewport.addEventListener('resize',syncSheetKb);window.visualViewport.addEventListener('scroll',syncSheetKb);}
+document.addEventListener('focusin',function(e){if($('sheetbg')&&e.target&&e.target.closest&&e.target.closest('.sheet')&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){setTimeout(function(){syncSheetKb();try{e.target.scrollIntoView({block:'nearest'});}catch(x){}},260);}});
+document.addEventListener('focusout',function(){if($('sheetbg'))setTimeout(syncSheetKb,140);});
 function sheet(title,body){if(window._pendBack){clearTimeout(window._pendBack);window._pendBack=null;}var had=!!$('sheetbg');closeSheet('swap');if(!had&&!(history.state&&history.state.sheet)){try{history.pushState({sheet:1},'');}catch(x){}}var bg=document.createElement('div');bg.className='sheetbg';bg.id='sheetbg';
   bg.innerHTML='<div class="sheet"><div class="grab"></div><div class="shead"><h2>'+esc(title)+'</h2><button class="ib" onclick="closeSheet()" aria-label="Close">'+ic('x')+'</button></div><div id="sbody">'+body+'</div></div>';
-  bg.addEventListener('click',function(e){if(e.target===bg)closeSheet();});document.body.appendChild(bg);document.body.style.overflow='hidden';}
+  bg.addEventListener('click',function(e){if(e.target===bg)closeSheet();});document.body.appendChild(bg);document.body.style.overflow='hidden';syncSheetKb();}
 function closeSheet(mode){var b=$('sheetbg');if(b)b.remove();document.body.style.overflow='';
   if(mode==='swap'||mode==='pop'||mode==='nav'||!b)return;
   if(window._pendBack)clearTimeout(window._pendBack);window._pendBack=setTimeout(function(){window._pendBack=null;if(!$('sheetbg')&&history.state&&history.state.sheet){_skipPop=true;history.back();}},0);}
@@ -1263,7 +1282,7 @@ function doChangePass(b){busy(b,1);A('api_changePassword',{oldPassword:$('c_old'
 function renderMyProfile(){$('app').innerHTML=shell({title:'My profile',subtitle:'',back:"history.back()"})+'<main class="wrap" id="main">'+skel(3)+'</main>';
   A('api_me',{}).then(function(m){S.me=m;var vol=m.accountType!=='artist',hasVol=!!(m.hasVolunteered||m.accountType==='volunteer');
     $('main').innerHTML='<div style="max-width:720px">'+(vol&&!m.hasAadhaar&&aadOn()?'<div class="warnbox" style="margin:0 0 12px">Please complete your profile (including Aadhaar) to join events as a volunteer.</div>':'')+
-    '<div class="card" style="padding:18px"><div class="row">'+avatar(m,'lg')+'<div class="grow"><b style="font-size:17px">'+esc(m.fullName)+'</b><div class="mut">@'+esc(m.username)+'</div></div><label class="btn sm" style="margin:0">Change photo<input type="file" accept="image/*" class="hide" id="s_photo" onchange="this.parentNode.firstChild.textContent=\'Photo selected\'"></label></div>'+
+    '<div class="card" style="padding:18px"><div class="row" style="flex-wrap:wrap;gap:10px">'+avatar(m,'lg')+'<div class="grow" style="min-width:130px"><b style="font-size:17px">'+esc(m.fullName)+'</b><div class="mut">@'+esc(m.username)+'</div></div><label class="btn sm" style="margin:0">Change photo<input type="file" accept="image/*" class="hide" id="s_photo" onchange="this.parentNode.firstChild.textContent=\'Photo selected\'"></label></div>'+
     '<label class="req">Full name</label><input id="s_name" value="'+esc(m.fullName)+'"><div class="two"><div><label class="req">Mobile</label><input id="s_mob" inputmode="tel" value="'+esc(m.mobile)+'"></div><div><label class="req">Email</label><input id="s_email" type="email" value="'+esc(m.email)+'"></div></div>'+
     '<div class="two"><div><label class="req">State</label><input id="s_state" list="states" value="'+esc(m.state)+'"></div><div><label class="req">City</label><input id="s_city" value="'+esc(m.city)+'"></div></div>'+
     '<label>Instagram</label><input id="s_ig" autocapitalize="none" placeholder="@yourhandle" value="'+esc(m.instagram)+'"><label>Short bio</label><textarea id="s_bio">'+esc(m.bio)+'</textarea>'+
@@ -1463,12 +1482,12 @@ function submitArtist(b){if($('r_prev')&&$('r_prev').checked){prevArtistPop();re
   .then(function(d){closeSheet();toast('Registration submitted');S.tab='ahome';return A('api_me',{}).then(function(me){setMe(me);useData(d);});}).catch(function(e){busy(b,0);if(e&&e.code==='prev_artist'){prevArtistPop();return;}$('err').textContent=errMsg(e);});}
 
 /* ---- ARTIST views ---- */
-function drawAHome(){var r=S.data.myRole,e=S.data.event,h='';
+function drawAHome(){var r=S.data.myRole||{},e=S.data.event||{},h='';
   var msg={pending:'Your registration is under review. We will inform you by email.',approved:'You are approved for this event. See you there!',rejected:'Your registration was not approved this time.'}[r.status]||'';if(r.stage==='withdrawn')msg='We have noted that you cannot take part this time. We hope to see you at a future edition.';
-  h+='<div class="card"><div class="row"><div class="grow"><div class="mut">Registration status</div><div style="margin-top:4px">'+statusBadge(r.status)+'</div></div>'+(r.checkedIn?'<span class="badge ok">Checked in</span>':'')+'</div><p class="sub" style="margin:8px 0 0">'+msg+(r.status==='rejected'&&r.stage!=='withdrawn'&&r.note?' Reason: '+esc(r.note):'')+'</p></div>';
+  h+='<div class="card"><div class="row"><div class="grow"><div class="mut">Registration status</div><div style="margin-top:4px">'+(r.status?statusBadge(r.status):'<span class="badge">Artist</span>')+'</div></div>'+(r.checkedIn?'<span class="badge ok">Checked in</span>':'')+'</div><p class="sub" style="margin:8px 0 0">'+msg+(r.status==='rejected'&&r.stage!=='withdrawn'&&r.note?' Reason: '+esc(r.note):'')+'</p></div>';
   h+=slotCard();
   if(r.status==='approved'){h+=certCard()+travelCard(r.travel)+materialsCard();}
-  h+='<div class="card"><div class="row"><h3 class="grow">My entry</h3><button class="btn sm" onclick="artistForm()">'+ic('edit')+'Edit</button></div><div class="mut">'+esc(r.category||'')+(r.artTitle?' · '+esc(r.artTitle):'')+'</div><div class="thumbs">'+r.artworks.map(function(id){return '<img loading="lazy" decoding="async" src="'+img(id)+'" onclick="viewImg(\''+id+'\')">';}).join('')+'</div></div>';
+  h+='<div class="card"><div class="row"><h3 class="grow">My entry</h3><button class="btn sm" onclick="artistForm()">'+ic('edit')+'Edit</button></div><div class="mut">'+esc(r.category||'')+(r.artTitle?' · '+esc(r.artTitle):'')+'</div><div class="thumbs">'+(r.artworks||[]).map(function(id){return '<img loading="lazy" decoding="async" src="'+img(id)+'" onclick="viewImg(\''+id+'\')">';}).join('')+'</div></div>';
   h+='<div class="card"><h3>Event</h3><div class="mut">'+esc(fmtRange(e.startDate,e.endDate))+(e.time?' · '+esc(e.time):'')+'</div><div class="mut">'+esc([e.venue,e.city].filter(Boolean).join(', '))+'</div></div>';
   var a=(S.data.announcements||[])[0];if(a)h+='<h2>Latest update</h2>'+annHtml(a,false);
   $('main').innerHTML=h;}
@@ -2995,7 +3014,7 @@ function drawCal(resetScroll){if(!CAL.data){openCalendar();return;}var c=CAL.cur
     if(tl&&(resetScroll||!keep)){
       var nowLine=tl.querySelector('.cvnow'),first2=tl.querySelector('.cvev');
       var targetY=nowLine?Math.max(0,parseInt(nowLine.style.top,10)-1.5*H):(first2?Math.max(0,parseInt(first2.style.top,10)-H):8*H);
-      s3.scrollTop=Math.max(0,tl.offsetTop+targetY-80);
+      s3.scrollTop=targetY>80?Math.max(0,tl.offsetTop+targetY-80):0;
     }else{s3.scrollTop=keep||0;}
   });}
 function calComingUp(){var now=new Date(),end=addDays(now,60),l=calItems(sod(now),end).filter(function(x){return x.e.allDay?ymd(x.d)>=ymd(now):x.d>=now;}),mEnd=new Date(now.getFullYear(),now.getMonth()+1,0,23,59);
@@ -3202,13 +3221,15 @@ var TERMS=[
 ['Liability','The app is provided as it is. [Organiser] is not responsible for losses caused by events outside its control. [Legal review needed.]'],
 ['Contact','[email] · [address]']];
 function legalPage(title,rows){$('app').innerHTML=shell({title:'One State One Artist',subtitle:title,back:"history.length>1?history.back():go('#/')"})+'<main class="wrap" id="main"><div style="max-width:760px;margin:auto"><h1>'+esc(title)+'</h1><p class="mut">Last updated '+LEGAL_UPDATED+'</p>'+
-  rows.map(function(r){return '<div class="card'+(r[0]==='Draft'?' warnbox':'')+'"><h3 style="margin-top:0">'+esc(r[0])+'</h3><p style="white-space:pre-wrap;margin:0">'+esc(r[1])+'</p></div>';}).join('')+'<p class="mut"><a href="#/privacy">Privacy policy</a> · <a href="#/terms">Terms</a></p></div></main>';window.scrollTo(0,0);}
+  rows.map(function(r){return '<div class="card'+(r[0]==='Draft'?' warnbox':'')+'"><h3 style="margin-top:0">'+esc(r[0])+'</h3><p style="white-space:pre-wrap;margin:0">'+esc(r[1])+'</p></div>';}).join('')+
+  (title==='Privacy policy'&&S.token?'<div class="card" style="border-color:color-mix(in srgb,var(--bad) 25%,var(--line))"><b>Delete account</b><div class="mut" style="margin-top:4px">Permanently delete your account, profile, photos, portfolio and ID documents.</div><div class="btns" style="margin-top:10px"><button class="btn sm bad" onclick="deleteAccountForm()">'+ic('trash')+'Delete my account</button></div></div>':'')+
+  '<p class="mut"><a href="#/privacy">Privacy policy</a> · <a href="#/terms">Terms</a></p></div></main>';window.scrollTo(0,0);}
 function legalLinks(){return '<div class="mut" style="font-size:12px;margin-top:8px;text-align:center"><a href="#/privacy">Privacy</a> · <a href="#/terms">Terms</a></div>';}
 /* report content (public page) */
 function reportForm(un){sheet('Report this page','<p class="mut" style="margin-top:0">Tell the organisers what is wrong. They will review it.</p><label>Reason</label><select id="rp_r"><option value="copyright">Uses my work / copyright</option><option value="inappropriate">Inappropriate content</option><option value="wrong_info">Wrong information</option><option value="privacy">Shows private information</option><option value="other">Something else</option></select><label>Details</label><textarea id="rp_d" style="min-height:90px"></textarea><label>Your email or phone (optional, so we can reply)</label><input id="rp_c"><div class="err" id="err"></div><button class="btn p full" style="margin-top:12px" onclick="sendReport(\''+jsq(un)+'\',this)">Send report</button><p class="mut" style="margin:8px 0 0">See our <a href="#/privacy" target="_blank">Privacy policy</a>.</p>');}
 function sendReport(un,b){busy(b,1);$('err').textContent='';call('api_reportContent',{username:un,reason:$('rp_r').value,detail:$('rp_d').value,contact:$('rp_c').value}).then(function(){sheet('Report sent','<div class="empty">'+ic('check')+'<p>Thank you. The organisers will review it.</p></div>');}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
 /* your data: download + delete */
-function yourDataCard(){return '<div class="card"><b>Your data</b><div class="mut" style="margin-top:4px">Download a copy of everything the app holds about you, or delete your account. See the <a href="#/privacy">Privacy policy</a>.</div><div class="btns" style="margin-top:10px"><button class="btn sm" onclick="downloadMyData(this)">'+ic('download')+'Download my data</button><button class="btn sm bad" onclick="deleteAccountForm()">'+ic('trash')+'Delete my account</button></div></div>';}
+function yourDataCard(){return '<div class="card"><b>Your data</b><div class="mut" style="margin-top:4px">Download a copy of everything the app holds about you. To delete your account, see the <a href="#/privacy">Privacy policy</a>.</div><div class="btns" style="margin-top:10px"><button class="btn sm" onclick="downloadMyData(this)">'+ic('download')+'Download my data</button></div></div>';}
 function downloadMyData(b){busy(b,1);A('api_exportMyData',{}).then(function(d){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));a.download='osoa-my-data-'+(S.me&&S.me.username||'me')+'.json';a.click();busy(b,0);toast('Downloaded');}).catch(function(e){busy(b,0);toast(errMsg(e),1);});}
 function deleteAccountForm(){sheet('Delete my account','<div class="warnbox" style="margin-top:0">This permanently deletes your account, profile, photos, portfolio and ID documents. Money records stay for accounting but no longer show your name. This cannot be undone.</div><label>Your password</label><input id="da_p" type="password" autocomplete="current-password"><label>Type DELETE to confirm</label><input id="da_c" autocapitalize="characters"><div class="err" id="err"></div><button class="btn bad full" style="margin-top:12px" onclick="deleteAccount(this)">Delete my account forever</button>');}
 function deleteAccount(b){$('err').textContent='';if($('da_c').value.trim().toUpperCase()!=='DELETE'){$('err').textContent='Type DELETE to confirm.';return;}busy(b,1);
