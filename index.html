@@ -739,6 +739,23 @@ body.side .tab .ticon svg{width:17px;height:17px}
 .chpi{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;cursor:pointer}
 @media(hover:hover){.chpi:hover{background:var(--card2)}}
 .chmobback{display:none}
+/* v2.14.0: clean Instagram-style Edit Profile */
+.ig-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 12px 14px;gap:6px}
+.ig-hero .dpw .av.lg{width:82px;height:82px;font-size:26px}
+.ig-hero .dpmenu{left:50%;transform:translateX(-50%);top:calc(100% + 4px)}
+.dpedit{background:none;border:0;color:var(--acc);font-weight:600;font-size:14px;cursor:pointer;padding:4px 8px;margin-top:2px}
+.ig-sec{font-size:13px;font-weight:700;color:var(--sub);margin:16px 4px 6px}
+.ig-list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.ig-row{display:flex;align-items:center;gap:12px;padding:4px 14px;border-bottom:1px solid var(--line);min-height:48px}
+.ig-row:last-child{border-bottom:0}
+.ig-row.top{align-items:flex-start;padding-top:10px;padding-bottom:8px}
+.ig-row .igl{flex:0 0 116px;margin:0;font-size:13.5px;font-weight:500;color:var(--sub);line-height:1.3}
+@media(max-width:420px){.ig-row .igl{flex-basis:102px;font-size:13px}}
+.ig-row input,.ig-row select,.ig-row textarea{flex:1;min-width:0;border:0;background:transparent;padding:8px 0;border-radius:0;font-size:15px;box-shadow:none!important;min-height:38px;height:auto}
+.ig-row select:not([multiple]){height:38px;min-height:38px}
+.ig-row textarea{min-height:58px;line-height:1.45;resize:vertical}
+.ig-ro{flex:1;font-size:15px;color:var(--mut);padding:8px 0}
+.ig-row input[type=checkbox]{width:18px;height:18px;flex:none}
 @media(max-width:760px){
   body.chat-thread .chat-toprow{display:none}
   body.kb-open #tabs{display:none}
@@ -754,6 +771,7 @@ body.side .tab .ticon svg{width:17px;height:17px}
 <script>
 /* ===================== OSOA Desk — frontend ===================== */
 var VERSIONS=[
+  {v:'2.14.0',d:'15 Dec 2026',s:'Instagram-style clean Edit Profile for members & Admin edits',p:['Centered profile photo with "Edit picture" action and auto-save on My profile & Admin Edit profile','Clean borderless row layout ("Label | Value" with subtle dividers) for basic, personal, emergency and health fields in Light & Dark themes']},
   {v:'2.13.4',d:'15 Dec 2026',s:'More reliable Android & Google Photos upload + DP state fix',p:['Improved photo reader on Android using ObjectURL, createImageBitmap and FileReader fallbacks for Google Photos picker files','Clearer HEIC vs cloud-download error message and prevents empty DP menu state after a failed photo read']},
   {v:'2.13.3',d:'15 Dec 2026',s:'Removed top 1px hairline above navbar & clean event name on phone',p:['Fixed the 1px dark line above the top bar on iPhone/iPad (caused by #topcap 1px extra height over safe-area)','Shows clean "OSOA 2 ▾" beside the logo on mobile instead of truncated "MANAGEMENT DESK · O..."']},
   {v:'2.13.2',d:'15 Dec 2026',s:'Instant Team Chat without encryption setup & full offline send support',p:['Removed encryption key setup so you can message any team member immediately even if they are offline or haven\'t opened the update yet','Offline outbox support for chat: messages sent while offline stay in the chat and sync automatically when internet returns']},
@@ -1362,16 +1380,18 @@ function doChangePass(b){busy(b,1);A('api_changePassword',{oldPassword:$('c_old'
 var _dpCfg={};
 function dpBox(id,u,opts){
   var o=(typeof opts==='string')?{mode:opts}:(opts||{});
-  _dpCfg[id]={name:(u&&(u.fullName||u.name))||'?',autoMode:o.mode||'',uid:o.uid||(u&&u.userId)||'',rm:false,saved:false};
-  var has=!!(u&&u.photoId);
+  _dpCfg[id]={name:(u&&(u.fullName||u.name))||'?',autoMode:o.mode||'',uid:o.uid||(u&&u.userId)||'',ig:!!o.ig,rm:false,saved:false};
+  var has=!!(u&&u.photoId), menu='<div class="dpmenu hide" id="'+id+'_m"><label for="'+id+'" onclick="$(\''+id+'_m\').classList.add(\'hide\')">'+ic('camera').replace('<svg','<svg style="width:15px;height:15px"')+'Update photo</label><button type="button" class="bad" onclick="dpRemove(\''+id+'\')">'+ic('trash').replace('<svg','<svg style="width:15px;height:15px"')+'Remove photo</button></div>';
+  if(o.ig){
+    return '<div class="ig-hero"><div class="dpw" id="'+id+'_w" data-has="'+(has?'1':'0')+'">'+
+      '<div id="'+id+'_av" style="cursor:pointer" onclick="dpTap(\''+id+'\')">'+avatar(u,'lg')+'</div>'+
+      '<input type="file" accept="image/*" class="hide" id="'+id+'" onchange="dpPicked(\''+id+'\')">'+menu+
+      '</div><button type="button" class="dpedit" id="'+id+'_cam" onclick="dpTap(\''+id+'\')">Edit picture</button></div>';
+  }
   return '<div class="dpw" id="'+id+'_w" data-has="'+(has?'1':'0')+'">'+
     '<div id="'+id+'_av" style="cursor:pointer" onclick="dpTap(\''+id+'\')">'+avatar(u,'lg')+'</div>'+
     '<button type="button" class="dpcam" id="'+id+'_cam" onclick="dpTap(\''+id+'\')" aria-label="Change photo">'+ic('camera')+'</button>'+
-    '<input type="file" accept="image/*" class="hide" id="'+id+'" onchange="dpPicked(\''+id+'\')">'+
-    '<div class="dpmenu hide" id="'+id+'_m">'+
-      '<label for="'+id+'" onclick="$(\''+id+'_m\').classList.add(\'hide\')">'+ic('camera').replace('<svg','<svg style="width:15px;height:15px"')+'Update photo</label>'+
-      '<button type="button" class="bad" onclick="dpRemove(\''+id+'\')">'+ic('trash').replace('<svg','<svg style="width:15px;height:15px"')+'Remove photo</button>'+
-    '</div></div>';
+    '<input type="file" accept="image/*" class="hide" id="'+id+'" onchange="dpPicked(\''+id+'\')">'+menu+'</div>';
 }
 function syncAvatars(u){if(!u||!u.userId)return;var ini=esc(initials(u.fullName||u.name));
   [].forEach.call(document.querySelectorAll('.av[data-uid="'+u.userId+'"]'),function(el){
@@ -1397,43 +1417,70 @@ function dpTap(id){
   else if($(id))$(id).click();
 }
 function dpPicked(id){
-  var f=fileOf(id),cfg=_dpCfg[id]||{},w=$(id+'_w'),av=$(id+'_av'),cam=$(id+'_cam'),m=$(id+'_m'),prevHas=w?w.dataset.has:'0';
+  var f=fileOf(id),cfg=_dpCfg[id]||{},w=$(id+'_w'),av=$(id+'_av'),cam=$(id+'_cam'),m=$(id+'_m'),prevHas=w?w.dataset.has:'0',doneLbl=cfg.ig?'Edit picture':ic('camera');
   if(m)m.classList.add('hide');if(!f)return;
-  if(cam)cam.innerHTML='<span class="spin" style="width:13px;height:13px;border-width:2px"></span>';
+  if(cam)cam.innerHTML=cfg.ig?'Saving…':'<span class="spin" style="width:13px;height:13px;border-width:2px"></span>';
   readImg(f,600).then(function(d){
     cfg.rm=false;if(w)w.dataset.has='1';
     if(av)av.innerHTML='<div class="av lg"><img src="'+d+'"></div>';
     if(cfg.autoMode){
       return dpApplyPhoto(cfg,{photo:d}).then(function(){
-        cfg.saved=true;if($(id))$(id).value='';if(cam)cam.innerHTML=ic('camera');toast('Photo updated');
+        cfg.saved=true;if($(id))$(id).value='';if(cam)cam.innerHTML=doneLbl;toast('Photo updated');
       });
     }
-    if(cam)cam.innerHTML=ic('camera');
-  }).catch(function(e){if(w)w.dataset.has=prevHas;if($(id))$(id).value='';if(cam)cam.innerHTML=ic('camera');toast(errMsg(e),1);});
+    if(cam)cam.innerHTML=doneLbl;
+  }).catch(function(e){if(w)w.dataset.has=prevHas;if($(id))$(id).value='';if(cam)cam.innerHTML=doneLbl;toast(errMsg(e),1);});
 }
 function dpRemove(id){
-  var cfg=_dpCfg[id]||{},w=$(id+'_w'),av=$(id+'_av'),cam=$(id+'_cam'),m=$(id+'_m');
+  var cfg=_dpCfg[id]||{},w=$(id+'_w'),av=$(id+'_av'),cam=$(id+'_cam'),m=$(id+'_m'),doneLbl=cfg.ig?'Edit picture':ic('camera');
   if(m)m.classList.add('hide');cfg.rm=true;if($(id))$(id).value='';if(w)w.dataset.has='0';
   if(av)av.innerHTML=avatar({fullName:cfg.name},'lg');
   if(cfg.autoMode){
-    if(cam)cam.innerHTML='<span class="spin" style="width:13px;height:13px;border-width:2px"></span>';
+    if(cam)cam.innerHTML=cfg.ig?'Removing…':'<span class="spin" style="width:13px;height:13px;border-width:2px"></span>';
     dpApplyPhoto(cfg,{removePhoto:true}).then(function(){
-      cfg.rm=false;cfg.saved=true;if(cam)cam.innerHTML=ic('camera');toast('Photo removed');
-    }).catch(function(e){if(cam)cam.innerHTML=ic('camera');toast(errMsg(e),1);});
+      cfg.rm=false;cfg.saved=true;if(cam)cam.innerHTML=doneLbl;toast('Photo removed');
+    }).catch(function(e){if(cam)cam.innerHTML=doneLbl;toast(errMsg(e),1);});
   }
 }
-document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('.dpw'))document.querySelectorAll('.dpmenu').forEach(function(x){x.classList.add('hide');});});
+document.addEventListener('click',function(e){if(!e.target.closest||(!e.target.closest('.dpw')&&!e.target.closest('.dpedit')))document.querySelectorAll('.dpmenu').forEach(function(x){x.classList.add('hide');});});
 /* ---- my profile page ---- */
-function renderMyProfile(){$('app').innerHTML=shell({title:'My profile',subtitle:'',back:"history.back()"})+'<main class="wrap" id="main">'+skel(3)+'</main>';
+function igRow(lbl,ctrl,req,cls){return '<div class="ig-row'+(cls?' '+cls:'')+'"><span class="igl'+(req?' req':'')+'">'+lbl+'</span>'+ctrl+'</div>';}
+function renderMyProfile(){$('app').innerHTML=shell({title:'Edit profile',subtitle:'',back:"history.back()"})+'<main class="wrap" id="main">'+skel(3)+'</main>';
   A('api_me',{}).then(function(m){S.me=m;var vol=m.accountType!=='artist',hasVol=!!(m.hasVolunteered||m.accountType==='volunteer');
-    $('main').innerHTML='<div style="max-width:720px">'+(vol&&!m.hasAadhaar&&aadOn()?'<div class="warnbox" style="margin:0 0 12px">Please complete your profile (including Aadhaar) to join events as a volunteer.</div>':'')+
-    '<div class="card" style="padding:18px"><div class="row" style="gap:12px">'+dpBox('s_photo',m,'me')+'<div class="grow" style="min-width:130px"><b style="font-size:17px">'+esc(m.fullName)+'</b><div class="mut">@'+esc(m.username)+'</div></div></div>'+
-    '<label class="req">Full name</label><input id="s_name" value="'+esc(m.fullName)+'"><div class="two"><div><label class="req">Mobile</label><input id="s_mob" inputmode="tel" value="'+esc(m.mobile)+'"></div><div><label class="req">Email</label><input id="s_email" type="email" value="'+esc(m.email)+'"></div></div>'+
-    '<div class="two"><div><label class="req">State</label><input id="s_state" list="states" value="'+esc(m.state)+'"></div><div><label class="req">City</label><input id="s_city" value="'+esc(m.city)+'"></div></div>'+
-    '<label>Instagram</label><input id="s_ig" autocapitalize="none" placeholder="@yourhandle" value="'+esc(m.instagram)+'"><label>Short bio</label><textarea id="s_bio">'+esc(m.bio)+'</textarea>'+
-    '<div class="row" style="margin-top:14px"><div class="grow"><b>Show my birthday to others</b><div class="mut">Your birthday appears on the dashboard and calendar for team members.</div></div><label class="switch"><input type="checkbox" id="s_showbday" '+(m.showBirthday!==false?'checked':'')+'><i></i></label></div>'+
-    volExtraFields(m)+(hasVol?volHealthFields(m):'')+(vol?aadhaarFields(!m.hasAadhaar)+(m.hasAadhaar&&aadOn()?'<div class="mut" style="margin-top:6px">Aadhaar on file: XXXX XXXX '+esc(m.aadhaarLast4)+'</div>':''):'')+statesList()+
-    '<div class="err" id="err"></div><button class="btn p full" style="margin-top:14px" onclick="saveMyProfile(this,'+vol+','+(vol&&!m.hasAadhaar&&aadOn())+')">Save profile</button></div>'+yourDataCard()+'</div>';
+    $('main').innerHTML='<div style="max-width:640px">'+(vol&&!m.hasAadhaar&&aadOn()?'<div class="warnbox" style="margin:0 0 12px">Please complete your profile (including Aadhaar) to join events as a volunteer.</div>':'')+
+    dpBox('s_photo',m,{mode:'me',ig:1})+
+    '<div class="ig-list">'+
+      igRow('Name','<input id="s_name" value="'+esc(m.fullName)+'" placeholder="Full name">',1)+
+      igRow('Username','<span class="ig-ro">@'+esc(m.username)+'</span>')+
+      igRow('Mobile','<input id="s_mob" inputmode="tel" value="'+esc(m.mobile)+'" placeholder="10 digits">',1)+
+      igRow('Email','<input id="s_email" type="email" value="'+esc(m.email)+'" placeholder="you@email.com">',1)+
+      igRow('State','<input id="s_state" list="states" value="'+esc(m.state)+'" placeholder="State">',1)+
+      igRow('City','<input id="s_city" value="'+esc(m.city)+'" placeholder="City">',1)+
+      igRow('Instagram','<input id="s_ig" autocapitalize="none" placeholder="@yourhandle" value="'+esc(m.instagram)+'">')+
+      igRow('Bio','<textarea id="s_bio" placeholder="Short bio">'+esc(m.bio)+'</textarea>',0,'top')+
+    '</div>'+
+    '<div class="ig-list" style="margin-top:12px"><div class="ig-row" style="padding:10px 14px"><div class="grow"><b>Show my birthday to others</b><div class="mut" style="font-size:12px">Appears on dashboard and calendar for team members</div></div><label class="switch"><input type="checkbox" id="s_showbday" '+(m.showBirthday!==false?'checked':'')+'><i></i></label></div></div>'+
+    '<div class="ig-sec">Personal details</div><div class="ig-list">'+
+      igRow('Date of birth','<input id="s_dob" type="date" value="'+esc(dobYmd(m.dob)||m.dob||'')+'">',1)+
+      igRow('Blood group','<select id="s_blood">'+opts(BLOOD,m.bloodGroup,'Choose…')+'</select>',1)+
+      igRow('Address','<textarea id="s_addr" placeholder="Full address">'+esc(m.address||'')+'</textarea>',1,'top')+
+      igRow('T-shirt size','<select id="s_tshirt">'+opts(TSHIRT,m.tshirt,'Choose…')+'</select>',1)+
+      igRow('Skills','<input id="s_skills" placeholder="Design, painting, anchoring…" value="'+esc(m.skills||'')+'">',1)+
+    '</div>'+
+    '<div class="ig-sec">Emergency contact</div><div class="ig-list">'+
+      igRow('Name','<input id="s_emn" value="'+esc(m.emName||'')+'" placeholder="Contact name">',1)+
+      igRow('Relation','<input id="s_emr" value="'+esc(m.emRelation||'')+'" placeholder="Father, Mother, Spouse…">',1)+
+      igRow('Mobile','<input id="s_emm" inputmode="tel" value="'+esc(m.emMobile||'')+'" placeholder="10 digits">',1)+
+    '</div>'+
+    (hasVol?'<div class="ig-sec">Food & emergency health</div><div class="ig-list">'+
+      igRow('Food','<select id="s_food">'+opts(['','Vegetarian','Jain','Vegan'],m.foodPref||'')+'</select>')+
+      igRow('Allergies','<input id="s_allg" value="'+esc(m.allergies||'')+'" placeholder="Peanuts, dust, medicine…">')+
+      igRow('Medications','<input id="s_meds" value="'+esc(m.medications||'')+'" placeholder="Inhaler, insulin, BP…">')+
+      igRow('Dietary notes','<input id="s_diet" value="'+esc(m.dietaryNotes||'')+'" placeholder="No onion/garlic, low spice…">')+
+      igRow('First-aid alert','<input id="s_faid" value="'+esc(m.firstAidAlert||'')+'" placeholder="Heights, motion sickness…">')+
+    '</div>':'')+
+    (vol&&aadOn()?'<div class="card" style="margin-top:12px">'+aadhaarFields(!m.hasAadhaar)+(m.hasAadhaar?'<div class="mut" style="margin-top:6px">Aadhaar on file: XXXX XXXX '+esc(m.aadhaarLast4)+'</div>':'')+'</div>':'')+
+    statesList()+'<div class="err" id="err"></div><button class="btn p full" style="margin-top:14px" onclick="saveMyProfile(this,'+vol+','+(vol&&!m.hasAadhaar&&aadOn())+')">Save changes</button>'+yourDataCard()+'</div>';
   }).catch(function(e){$('main').innerHTML='<div class="empty">'+esc(errMsg(e))+'</div>';});}
 function saveMyProfile(b,vol,needAad){$('err').textContent='';busy(b,1);
   var p={fullName:$('s_name').value,mobile:$('s_mob').value,email:$('s_email').value,state:$('s_state').value,city:$('s_city').value,instagram:$('s_ig').value,bio:$('s_bio').value,showBirthday:$('s_showbday')?$('s_showbday').checked:true};
@@ -2469,17 +2516,29 @@ function editUserForm(uid,fromAll){sheet('Edit profile',skel(4));
   var p0=(window._prof&&window._prof.uid===uid&&window._prof.p)?Promise.resolve(window._prof.p):A('api_profile',{userId:uid,eventId:S.ev||''});
   p0.then(function(p){window._eu={uid:uid,fromAll:!!fromAll};
     sheet('Edit · '+p.fullName,
-      '<div class="row" style="gap:12px;margin-bottom:10px">'+dpBox('eu_photo',p,{mode:'admin',uid:uid})+'<div class="grow"><b style="font-size:15px">'+esc(p.fullName)+'</b><div class="mut">@'+esc(p.username)+' · Tap camera to update/remove DP (auto-saves)</div></div></div>'+
-      '<label style="margin-top:0" class="req">Full name</label><div class="row" style="gap:6px"><input id="eu_name" value="'+esc(p.fullName)+'"><button type="button" class="btn sm" style="flex:none" onclick="$(\'eu_name\').value=toTitleCase($(\'eu_name\').value)" title="Fix ALL CAPS to Title Case">Aa</button></div>'+
-      '<div class="two"><div><label>Date of birth</label><input id="eu_dob" type="date" value="'+esc(dobYmd(p.dob))+'"></div><div><label>Blood group</label><select id="eu_bg">'+opts(['','A+','A-','B+','B-','O+','O-','AB+','AB-'],p.bloodGroup)+'</select></div></div>'+
-      '<div class="two"><div><label>Mobile</label><input id="eu_mob" inputmode="tel" value="'+esc(p.mobile||'')+'"></div><div><label>Email</label><input id="eu_email" type="email" value="'+esc(p.email||'')+'"></div></div>'+
-      '<div class="two"><div><label>State</label><input id="eu_state" list="states" value="'+esc(p.state||'')+'"></div><div><label>City</label><input id="eu_city" value="'+esc(p.city||'')+'"></div></div>'+
-      '<div class="two"><div><label>Instagram</label><input id="eu_ig" autocapitalize="none" value="'+esc(p.instagram||'')+'"></div><div><label>T-shirt size</label><select id="eu_ts">'+opts(['','XS','S','M','L','XL','XXL','3XL'],p.tshirt)+'</select></div></div>'+
-      '<label>Address</label><input id="eu_addr" value="'+esc(p.address||'')+'">'+
-      '<div class="two"><div><label>Emergency contact</label><input id="eu_emn" value="'+esc(p.emName||'')+'"></div><div><label>Emergency mobile</label><input id="eu_emm" inputmode="tel" value="'+esc(p.emMobile||'')+'"></div></div>'+
-      '<div class="two"><div><label>Food preference</label><select id="eu_food">'+opts(['','Vegetarian','Jain','Vegan'],p.foodPref||'')+'</select></div><div><label>Allergies</label><input id="eu_allg" value="'+esc(p.allergies||'')+'"></div></div>'+
-      '<div class="two"><div><label>Medications / health</label><input id="eu_meds" value="'+esc(p.medications||'')+'"></div><div><label>First-aid / dietary note</label><input id="eu_faid" value="'+esc(p.firstAidAlert||'')+'"></div></div>'+
-      '<label>Bio</label><textarea id="eu_bio" style="min-height:66px">'+esc(p.bio||'')+'</textarea>'+statesList()+
+      dpBox('eu_photo',p,{mode:'admin',uid:uid,ig:1})+
+      '<div class="ig-list">'+
+        igRow('Full name','<input id="eu_name" value="'+esc(p.fullName)+'"><button type="button" class="btn sm" style="flex:none" onclick="$(\'eu_name\').value=toTitleCase($(\'eu_name\').value)" title="Fix ALL CAPS to Title Case">Aa</button>',1)+
+        igRow('Username','<span class="ig-ro">@'+esc(p.username)+'</span>')+
+        igRow('Date of birth','<input id="eu_dob" type="date" value="'+esc(dobYmd(p.dob))+'">')+
+        igRow('Blood group','<select id="eu_bg">'+opts(['','A+','A-','B+','B-','O+','O-','AB+','AB-'],p.bloodGroup)+'</select>')+
+        igRow('Mobile','<input id="eu_mob" inputmode="tel" value="'+esc(p.mobile||'')+'">')+
+        igRow('Email','<input id="eu_email" type="email" value="'+esc(p.email||'')+'">')+
+        igRow('State','<input id="eu_state" list="states" value="'+esc(p.state||'')+'">')+
+        igRow('City','<input id="eu_city" value="'+esc(p.city||'')+'">')+
+        igRow('Instagram','<input id="eu_ig" autocapitalize="none" value="'+esc(p.instagram||'')+'">')+
+        igRow('T-shirt size','<select id="eu_ts">'+opts(['','XS','S','M','L','XL','XXL','3XL'],p.tshirt)+'</select>')+
+        igRow('Address','<input id="eu_addr" value="'+esc(p.address||'')+'">')+
+        igRow('Bio','<textarea id="eu_bio" placeholder="Short bio">'+esc(p.bio||'')+'</textarea>',0,'top')+
+      '</div>'+
+      '<div class="ig-sec">Emergency & health</div><div class="ig-list">'+
+        igRow('Emergency name','<input id="eu_emn" value="'+esc(p.emName||'')+'">')+
+        igRow('Emergency mobile','<input id="eu_emm" inputmode="tel" value="'+esc(p.emMobile||'')+'">')+
+        igRow('Food preference','<select id="eu_food">'+opts(['','Vegetarian','Jain','Vegan'],p.foodPref||'')+'</select>')+
+        igRow('Allergies','<input id="eu_allg" value="'+esc(p.allergies||'')+'">')+
+        igRow('Medications','<input id="eu_meds" value="'+esc(p.medications||'')+'">')+
+        igRow('First-aid alert','<input id="eu_faid" value="'+esc(p.firstAidAlert||'')+'">')+
+      '</div>'+statesList()+
       '<div class="err" id="eu_err"></div><button class="btn p full" style="margin-top:12px" onclick="saveAdminUser(\''+jsq(uid)+'\',this)">Save changes</button>');
   }).catch(function(e){closeSheet();toast(errMsg(e),1);});}
 function saveAdminUser(uid,b){busy(b,1);$('eu_err').textContent='';
