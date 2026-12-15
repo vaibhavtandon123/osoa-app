@@ -358,6 +358,7 @@ textarea{min-height:84px;resize:vertical}
 [data-theme=dark] .tc.pr-low{background:var(--card);color:var(--txt)}
 .ttl.brand b{font-size:15px;letter-spacing:.06em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ttl.brand small{font-size:11px;letter-spacing:.14em;font-weight:600;color:var(--sub)}
 @media(max-width:600px){.ttl.brand b{font-size:13px;letter-spacing:.03em}.ttl.brand small{font-size:10px;letter-spacing:.08em}}
+@media(max-width:520px){.ttl.no-mob-b b{display:none}.ttl.no-mob-b small{font-size:11px;letter-spacing:.03em;color:var(--txt);font-weight:600}}
 .top{background:rgba(255,255,255,.92)}[data-theme=dark] .top{background:color-mix(in srgb,var(--bg) 88%,transparent)}
 .chip.on{background:var(--txt);border-color:var(--txt);color:var(--bg)}
 .sc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;cursor:pointer;box-shadow:var(--sh)}@media(hover:hover){.sc:hover{box-shadow:0 6px 18px rgba(0,0,0,.08)}}
@@ -733,13 +734,16 @@ body.side .tab .ticon svg{width:17px;height:17px}
 .chmeta{font-size:11px;color:var(--mut);margin-top:3px;display:flex;gap:6px;align-items:center}
 .chmsg.me .chmeta{justify-content:flex-end}
 .chcomp{display:flex;gap:8px;align-items:flex-end;padding:10px 12px;border-top:1px solid var(--line);background:var(--card);position:relative}
-.chcomp textarea{min-height:42px;max-height:110px;resize:none;padding:9px 12px;border-radius:12px}
+.chcomp textarea{min-height:42px;max-height:110px;height:42px;line-height:22px;resize:none;padding:9px 12px;border-radius:12px;overflow-y:auto}
 .chpick{position:absolute;left:12px;right:12px;bottom:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.18);max-height:240px;overflow-y:auto;z-index:20;padding:4px}
 .chpi{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;cursor:pointer}
 @media(hover:hover){.chpi:hover{background:var(--card2)}}
 .chmobback{display:none}
 @media(max-width:760px){
-  .chatwrap{grid-template-columns:1fr}.chatmain{height:calc(100vh - 170px);min-height:400px}
+  body.chat-thread .chat-toprow{display:none}
+  body.kb-open #tabs{display:none}
+  .chatwrap{grid-template-columns:1fr}.chatmain{height:calc(100vh - 156px);height:calc(100dvh - 156px - var(--safe-t) - var(--safe-b));min-height:0}
+  .chatwrap.thread .chatmain{height:calc(100vh - 132px);height:calc(100dvh - 132px - var(--safe-t) - var(--safe-b))}
   .chatwrap.thread .chatside{display:none}.chatwrap:not(.thread) .chatmain{display:none}.chmobback{display:inline-flex}
 }
 </style>
@@ -750,6 +754,7 @@ body.side .tab .ticon svg{width:17px;height:17px}
 <script>
 /* ===================== OSOA Desk — frontend ===================== */
 var VERSIONS=[
+  {v:'2.13.1',d:'15 Dec 2026',s:'Mobile Chat full-screen fit, iOS keyboard handling, clean composer & phone topbar polish',p:['Mobile Chat fits header, messages and Send box cleanly on one screen with zero scrolling and adapts dynamically when the iPhone/Android keyboard opens','Single-line crisp composer placeholder ("Message or @mention…") without wrapping or cutting off, plus auto-grow height','Cleaner iPhone top bar inside events: avoids duplicate "ONE STATE O... / MANAGEMENT DE..." clipping','Auto-registers encryption key on login/Home screen so team members unlock private DMs faster']},
   {v:'2.13.0',d:'15 Dec 2026',s:'End-to-End Encrypted In-App Chat, Birthday calendar fix, Auto-save DP everywhere & UI polish',p:['End-to-End Encrypted In-App Chat (WebCrypto ECDH + AES-GCM): All Team common group, automatic team groups, and 1-to-1 private @ DMs with live unread sync','Fixed Birthday calendar & dashboard missing Developer/Team Leads without a Roles row, plus legacy sheet date parsing','Auto-save DP immediately without pressing Save in Edit profile, Admin Edit user, Artist registration & Artists DB','Fixed false Offline pill when internet is working, Account popup green dot & sync text clutter, OSOA 2 home card stretched logo, equal-height dropdowns, sidebar event title cut & ?v=2 icon cache']},
   {v:'2.12.0',d:'15 Dec 2026',s:'Official OSOA branding, Unique IDs, View-only Check-in/Finance/Materials, Settings tabs & DP camera edit',p:['Official OSOA logo and clean unstretched splash screens across iPhone, iPad, Android and Mac','Unique 9-digit OSOA IDs for every account, view-only Check-in / Finance / Materials for volunteers, colorful sidebar icons and compact top-bar access timer','Reorganised Settings into Appearance, Sound, Sync and Account tabs, plus Delete account moved into Privacy policy','Compact Camera icon on profile DP with instant preview + auto-save and Update / Remove menu','Fixed Android notifications scroll, iPhone keyboard sheet scroll, birthday date parsing and 360px phone text wrapping']},
   {v:'2.11.6',d:'14 Dec 2026',s:'Selection 1-10 review & weekly slots, iPad scrollable sidebar, clean UI without emojis, Admin edits & Phone Calendar',p:['Selection committee: 1-10 artwork rating (blind until you rate), Left/Right review sheet with Next / Unrated navigation, Decision List with Top-N & Project Lead verify, custom score-sheet criteria by Project Lead, and weekly weekday/date-range interview slots with meeting link','Developer account: View-only in Selection, App Developer badge instead of Admin, hidden from Organisers box while listed in People & Team Members','iPad & desktop sidebar: OSOA Management Desk moved to top-left above Dashboard, smooth sidebar scrolling, and compact Media label in menu','All accounts: merged duplicate accounts safely, real roles shown, Admin & Developer protection, 1-tap Name formatting & Admin/Developer profile editing','Calendar phone view: sticky date bar, Current Time / Today auto-scroll, overdue tasks banner, smoother centered month strip, and compact layout','Removed cartoon emojis across the app and simplified footer to V2.11.6 · Privacy · Terms']},
@@ -835,7 +840,8 @@ var CID_FNS={api_saveTask:1,api_updateTask:1,api_checkIn:1,api_saveCalEntry:1,ap
 // changes that can be made without internet; they wait on this phone and sync later
 var OFF_FNS={api_updateTask:1,api_checkIn:1,api_saveCalEntry:1,api_deleteCalEntry:1,api_setCalRemind:1,api_ackCalEntry:1,api_requestExpense:1,api_markNotificationsRead:1,api_saveDeptItem:1};
 S.online=navigator.onLine!==false;S.dataAt=0;S.refreshFail=0;S.syncing=false;S._nav=[];
-function setMe(m){S.me=m;if(m&&m.userId){try{localStorage.setItem('osoa-last-uid',m.userId);}catch(e){}cacheSet('me',m);}}
+function setMe(m){S.me=m;if(m&&m.userId){try{localStorage.setItem('osoa-last-uid',m.userId);}catch(e){}cacheSet('me',m);
+  if(S.token&&navigator.onLine!==false&&window.crypto&&window.crypto.subtle&&(!m.hasChatKey||!chLoadLocal(m.userId))&&typeof chatEnsureKeys==='function'){setTimeout(function(){chatEnsureKeys(false).catch(function(){});},350);}}}
 function qKey(k){return 'osoa-'+k+':'+((S.me&&S.me.userId)||(cacheGet('me')||{}).userId||localStorage.getItem('osoa-last-uid')||'x');}
 function qGet(k){try{var v=JSON.parse(localStorage.getItem(qKey(k))||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}}
 function qSet(k,v){try{localStorage.setItem(qKey(k),JSON.stringify(v));}catch(e){toast('Phone storage is full — this change could not be kept offline',1);}syncUI();}
@@ -1143,7 +1149,7 @@ function fileOf(id){var el=$(id);return el&&el.files&&el.files[0];}
 function go(h){if(location.hash===h)route();else location.hash=h;}
 window.addEventListener('hashchange',route);
 function parts(){return location.hash.replace(/^#\/?/,'').split('/');}
-function route(){closeSheet('nav');var vw=document.querySelector('.viewer');if(vw)vw.remove();document.body.classList.remove('side');var p=parts();window.scrollTo(0,0);
+function route(){closeSheet('nav');var vw=document.querySelector('.viewer');if(vw)vw.remove();document.body.classList.remove('side','chat-thread','kb-open');var p=parts();window.scrollTo(0,0);
   if(p[0]==='signup')return renderSignup();
   if(p[0]==='forgot')return renderForgot();
   if(p[0]==='e'&&p[1])return openEvent(p[1]);
@@ -1175,8 +1181,9 @@ function shell(o){
   var right=gp+(o.chat?'<button class="ib bell" onclick="setTab(\'chat\')" aria-label="Chat" title="Chat">'+ic('chat')+(cu?'<span class="dot">'+cu+'</span>':'')+'</button>':'')+(o.cal?'<button class="ib" onclick="openCalendar()" aria-label="Calendar" title="Calendar">'+ic('cal')+'</button>':'')+(o.bell?'<button class="ib bell" onclick="openNotifs()" aria-label="Notifications">'+ic('bell')+(S.data&&S.data.unread?'<span class="dot">'+S.data.unread+'</span>':'')+'</button>':'')+(S.token?'<button class="ib" onclick="openSettings()" aria-label="Settings" title="Settings">'+ic('gear')+'</button>':'<button class="ib themebtn" onclick="cycleTheme()" aria-label="Theme">'+ic(themeIcon())+'</button>');
   right+=S.me?'<div onclick="openAccount()" style="cursor:pointer">'+avatar(S.me)+'</div>':(S.token?'':'<button class="btn sm" onclick="go(\'#/\')">Login</button>');
   if(o.brand&&o.tap){var lg=logo.replace('class="logo','class="logo dhide').replace('>',' style="cursor:pointer" onclick="'+o.tap+'" title="Home">');
+    var mobCls=isOsoaBrand(o.short,o.logoId)?' no-mob-b':'';
     return '<div class="top"><div class="wrap topin">'+(o.back?'<button class="ib topback" onclick="'+o.back+'" aria-label="Back">'+ic('back')+'</button>':'')+lg+
-    '<div class="ttl brand dhide"><b class="hit" onclick="'+o.tap+'" title="Home">'+esc(o.title)+'</b>'+(o.subtitle?'<small class="hit" '+(o.sw?'onclick="'+o.sw+'" title="Switch event"':'')+'>'+esc(o.subtitle)+(o.sw?' ▾':'')+'</small>':'')+'</div>'+right+'</div></div>';}
+    '<div class="ttl brand dhide'+mobCls+'"><b class="hit" onclick="'+o.tap+'" title="Home">'+esc(o.title)+'</b>'+(o.subtitle?'<small class="hit" '+(o.sw?'onclick="'+o.sw+'" title="Switch event"':'')+'>'+esc(o.subtitle)+(o.sw?' ▾':'')+'</small>':'')+'</div>'+right+'</div></div>';}
   return '<div class="top"><div class="wrap topin">'+(o.back?'<button class="ib topback" onclick="'+o.back+'" aria-label="Back">'+ic('back')+'</button>':'')+logo+
     '<div class="ttl'+(o.tap?' tap':'')+(o.brand?' brand':'')+'" '+(o.tap?'onclick="'+o.tap+'"':'')+'><b>'+esc(o.title)+'</b>'+(o.subtitle?'<small>'+esc(o.subtitle)+(o.tap?' ▾':'')+'</small>':'')+'</div>'+right+'</div></div>';
 }
@@ -1508,7 +1515,7 @@ function setTab(t){if(S.data&&S.data.role){
     if(isMainTab(S.data,t)){S._nav=[];}
     else if(S.tab&&S.tab!==t){S._nav=S._nav||[];S._nav.push({tab:S.tab,sub:Object.assign({},S.sub),dept:S._dept,scroll:window.scrollY||0});if(S._nav.length>25)S._nav.shift();try{history.pushState({tab:t},'');}catch(x){}}
   }
-  S.tab=t;clearPtrTransform();drawEvent();window.scrollTo(0,0);}
+  S.tab=t;if(t!=='chat'){document.body.classList.remove('chat-thread','kb-open');}clearPtrTransform();drawEvent();window.scrollTo(0,0);}
 
 /* ---- access timers ---- */
 function grantBar(){return '';}
@@ -3701,7 +3708,21 @@ function openDm(uid){
   _ch.room='dm:'+[S.me.userId,uid].sort().join(':');_ch.mobThread=true;_ch.dmq='';setTab('chat');
 }
 function chatSelectRoom(rid){_ch.room=rid;_ch.mobThread=true;_ch.pick=null;drawChatThread();chatLoadRoom(rid);}
-function chatMobileBack(){_ch.mobThread=false;var w=$('chatwrap');if(w)w.classList.remove('thread');}
+function chatMobileBack(){_ch.mobThread=false;document.body.classList.remove('chat-thread','kb-open');var m=$('chatmain');if(m)m.style.height='';var w=$('chatwrap');if(w)w.classList.remove('thread');}
+function chatSyncKb(){
+  var m=$('chatmain');
+  if(!m||window.innerWidth>760||S.tab!=='chat'||!_ch.mobThread){document.body.classList.remove('kb-open');if(m)m.style.height='';return;}
+  var vv=window.visualViewport?window.visualViewport.height:window.innerHeight;
+  var kb=vv<window.innerHeight*0.8;
+  document.body.classList.toggle('kb-open',kb);
+  if(kb){
+    var topEl=document.querySelector('.top'),tb=topEl?topEl.getBoundingClientRect().bottom:60;
+    m.style.height=Math.max(200,Math.round(vv-tb-14))+'px';
+    window.scrollTo(0,0);
+    var box=$('ch_msgs');if(box)setTimeout(function(){box.scrollTop=box.scrollHeight;},40);
+  }else{m.style.height='';}
+}
+if(window.visualViewport){window.visualViewport.addEventListener('resize',chatSyncKb);window.visualViewport.addEventListener('scroll',chatSyncKb);}
 function chatPoll(){
   if(!S.ev||!isChatter())return;
   var ev=S.ev;
@@ -3712,7 +3733,8 @@ function chatPoll(){
 }
 function drawChat(){
   var d=S.data;if(!d||(d.role!=='admin'&&d.role!=='volunteer')){$('main').innerHTML='<div class="empty">'+ic('lock')+'<p>Team chat is for organisers and volunteers.</p></div>';return;}
-  $('main').innerHTML='<div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><h1 class="grow" style="margin:0">Team Chat</h1><span class="che2ee">'+ic('shield')+'End-to-End Encrypted</span></div><div id="chatwrap" class="chatwrap'+(_ch.mobThread?' thread':'')+'"><div class="chatside" id="chatside">'+skel(4)+'</div><div class="chatmain" id="chatmain">'+skel(3)+'</div></div>';
+  document.body.classList.toggle('chat-thread',!!_ch.mobThread);
+  $('main').innerHTML='<div class="row chat-toprow" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><h1 class="grow" style="margin:0">Team Chat</h1><span class="che2ee">'+ic('shield')+'End-to-End Encrypted</span></div><div id="chatwrap" class="chatwrap'+(_ch.mobThread?' thread':'')+'"><div class="chatside" id="chatside">'+skel(4)+'</div><div class="chatmain" id="chatmain">'+skel(3)+'</div></div>';
   _ch.loading=true;
   var ev=S.ev;
   A('api_chatInit',{eventId:ev}).then(function(r){
@@ -3757,6 +3779,7 @@ function chatRenderRooms(){
 function drawChatThread(){
   var main=$('chatmain'),w=$('chatwrap');if(!main)return;
   if(w)w.classList.toggle('thread',!!_ch.mobThread);
+  document.body.classList.toggle('chat-thread',S.tab==='chat'&&!!_ch.mobThread);
   var rm=chatRoomObj(_ch.room)||{roomId:_ch.room,kind:'all',name:'All Team'},peer=rm.kind==='dm'?chatPeer(rm.peerId):null;
   var ico=rm.kind==='dm'?avatar({userId:rm.peerId,fullName:rm.name,photoId:rm.photoId},'sm'):'<div class="av sm" style="background:color-mix(in srgb,var(--acc) 18%,var(--card2));color:var(--acc)">'+(rm.kind==='all'?ic('users'):ic('sitemap'))+'</div>';
   var sub=rm.kind==='dm'?(peer?'@'+esc(peer.username)+(peer.pubKey?' · Key verified':' · Waiting for @'+esc(peer.username)+' to open Chat once'):''):(rm.memberIds||[]).length+' members · Group E2EE';
@@ -3765,9 +3788,10 @@ function drawChatThread(){
     main.innerHTML=head+'<div style="padding:22px;max-width:380px;margin:auto;text-align:center"><div class="si t-green" style="margin:0 auto 10px">'+ic('lock')+'</div><h3 style="margin:0 0 6px">Unlock encrypted messages</h3><p class="sub" style="margin-top:0">Enter your OSOA account password to restore your chat key on this device.</p><input id="ch_pw" type="password" placeholder="Account password" onkeydown="if(event.key===\'Enter\')chUnlockPass($(\'ch_ubtn\'))"><button id="ch_ubtn" class="btn p full" style="margin-top:10px" onclick="chUnlockPass(this)">Unlock</button><button class="btn sm full" style="margin-top:10px" onclick="chResetKey(this)">Reset key for new messages</button></div>';
     return;
   }
-  main.innerHTML=head+'<div class="chmsgs" id="ch_msgs">'+skel(2)+'</div>'+
-    '<div class="chcomp"><div id="ch_pick" class="chpick hide"></div><textarea id="ch_in" rows="1" placeholder="Encrypted message… type @ to mention or DM" oninput="chatAtCheck(this)" onkeydown="chatKey(event)"></textarea><button type="button" class="btn p sm" id="ch_send" onclick="chatSend(this)">Send</button></div>';
-  chatPaintMsgs();
+  var waitNote=(rm.kind==='dm'&&peer&&!peer.pubKey)?'<div class="warnbox" style="margin:0 12px 6px;padding:8px 11px;font-size:12.5px;border-radius:10px"><b>@'+esc(peer.username)+'</b> needs to open OSOA Desk once (V2.13+) to activate private E2EE DMs. Meanwhile you can message them in <a href="javascript:chatSelectRoom(\'all\')"><b>All Team</b></a>.</div>':'';
+  main.innerHTML=head+'<div class="chmsgs" id="ch_msgs">'+skel(2)+'</div>'+waitNote+
+    '<div class="chcomp"><div id="ch_pick" class="chpick hide"></div><textarea id="ch_in" rows="1" placeholder="Message or @mention…" oninput="this.style.height=\'42px\';this.style.height=Math.min(110,this.scrollHeight)+\'px\';chatAtCheck(this)" onfocus="chatSyncKb()" onblur="setTimeout(chatSyncKb,120)" onkeydown="chatKey(event)"></textarea><button type="button" class="btn p sm" id="ch_send" onclick="chatSend(this)">Send</button></div>';
+  chatPaintMsgs();chatSyncKb();
 }
 function chatFmtText(txt){
   var by={};((_ch.init&&_ch.init.peers)||[]).forEach(function(u){if(u.username)by[u.username.toLowerCase()]=u;});
@@ -3842,7 +3866,7 @@ function chatSend(b){
   }).then(function(pkg){
     return A('api_chatSend',Object.assign({eventId:S.ev,roomId:rid},pkg));
   }).then(function(r){
-    _ch.busy=false;if(b)busy(b,0);if(el)el.value='';if($('ch_pick'))$('ch_pick').classList.add('hide');
+    _ch.busy=false;if(b)busy(b,0);if(el){el.value='';el.style.height='42px';}if($('ch_pick'))$('ch_pick').classList.add('hide');
     var rm=chatRoomObj(rid);if(rm&&r.keys)rm.keys=r.keys;
     _ch.msgs[rid]=r.msgs||[];
     return Promise.all((_ch.msgs[rid]||[]).map(function(m){return chDecryptMsg(m,rm);})).then(function(){

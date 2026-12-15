@@ -1,5 +1,5 @@
 /*************************************************************
- * OSOA DESK  —  Code.gs  (backend)   v2.13.0
+ * OSOA DESK  —  Code.gs  (backend)   v2.13.1
  * Google Apps Script web app. Data in a Google Sheet.
  * Drive folder: My Apps / OSOA Desk / ...
  *
@@ -9,7 +9,7 @@
  *   (first time after this update Google asks for permission once — Allow)
  *************************************************************/
 
-var APP_VERSION = '2.13.0';
+var APP_VERSION = '2.13.1';
 var APP_NAME    = 'OSOA Management Desk';
 
 /* ---- Super admin (no password stored here; set it via "Forgot password") ---- */
@@ -521,6 +521,7 @@ function meInfo_(x){
   var o=pubUser_(x); o.email=x.email; o.mobile=x.mobile; o.bio=x.bio; o.isSuper=isSuper_(x); o.isDev=isDev_(x);
   ['dob','address','bloodGroup','tshirt','skills','emName','emRelation','emMobile','foodPref','allergies','medications','dietaryNotes','firstAidAlert'].forEach(function(k){ o[k]=k==='dob'?(dobYmd_(x[k])||x[k]):x[k]; });
   o.showBirthday=String(x.showBirthday).toUpperCase()!=='FALSE';
+  o.hasChatKey=!!x.chatPubKey;
   o.hasAadhaar=!!x.aadhaarFileId; o.aadhaarLast4=String(x.aadhaarNumber||'').slice(-4);
   o.roles={}; o.hasVolunteered=(x.accountType||'volunteer')==='volunteer';
   readAll_('Roles').forEach(function(r){ if(r.userId===x.userId){ o.roles[r.eventId]={role:r.role,status:r.status}; if(r.role==='volunteer') o.hasVolunteered=true; } });
