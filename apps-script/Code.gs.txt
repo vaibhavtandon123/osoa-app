@@ -9,7 +9,7 @@
  *   (first time after this update Google asks for permission once — Allow)
  *************************************************************/
 
-var APP_VERSION = '2.15.0';
+var APP_VERSION = '2.15.2';
 var APP_NAME    = 'OSOA Management Desk';
 
 /* ---- Super admin (no password stored here; set it via "Forgot password") ---- */
@@ -1363,7 +1363,7 @@ function api_presence(p){
   out.chatUnread=chatUnreadTotal_(ev,me);
   return out;
 }
-function api_alertStamp(p){ var me=userByToken_(p.token), v='', c=''; try{ var cc=CacheService.getScriptCache(); v=cc.get('al:'+me.userId)||''; c=cc.get('ch:'+me.userId)||''; }catch(e){} return {s:v,c:c}; }
+function api_alertStamp(p){ var me=userByToken_(p.token), v='', c=''; try{ var cc=CacheService.getScriptCache(); v=cc.get('al:'+me.userId)||''; c=cc.get('ch:'+me.userId)||''; cc.put('cd:'+me.userId,now_(),21600); }catch(e){} return {s:v,c:c}; }
 // a request was decided: its alert leaves everyone's bell "pinned" list (it stays in Activity)
 function resolveReq_(kind,ref){ if(!ref) return; var who={};
   readAll_('Notifications').forEach(function(n){ if(n.kind===kind&&n.ref===ref&&!T_(n.done)) who[n.userId]=1; });
@@ -3451,12 +3451,27 @@ function api_chatMessages(p){
   var rds=chatReadsMap_(ev,me.userId), prev=String(rds[rm]||'');
   var hasUnread=allRm.some(function(m){ return m.senderId!==me.userId && String(m.at||'')>prev; });
   if(hasUnread && latest>prev) chatSetRead_(ev,me.userId,rm,latest);
+  if(hasUnread && rm.indexOf('dm:')===0){ var pp=rm.slice(3).split(':'); chatStampSet_(pp[0]===me.userId?pp[1]:pp[0]); }
   var list=allRm.filter(function(m){ return !p.after || String(m.at||'')>String(p.after); });
   list=list.slice(-100).map(function(m){
     var su=user_(m.senderId)||{}, cj=jo_(m.cipherJSON);
     return {msgId:m.msgId,roomId:m.roomId,senderId:m.senderId,senderName:su.fullName||'Unknown',senderPhoto:su.photoId||'',text:String(cj.text||''),replyTo:m.replyTo||'',at:m.at};
   });
-  return {roomId:rm,msgs:list};
+  var mine=allRm.filter(function(m){ return m.senderId===me.userId; }).slice(-40);
+  return {roomId:rm,msgs:list,inc:!!p.after,st:mine.length?chatTicks_(ev,rm,me.userId,mine):{}};
+}
+// v2.15.2: WhatsApp ticks for my own messages. s = sent (saved), d = delivered (everyone's app has checked in since), r = read by everyone
+function chatTicks_(ev,rm,meId,mine){
+  var members=[]; try{ var me=user_(meId); members=chatRoomAccess_(me,ev,rm).members||[]; }catch(e){ return {}; }
+  var others=members.filter(function(u){ return u!==meId; }), out={};
+  if(!others.length){ mine.forEach(function(m){ out[m.msgId]='s'; }); return out; }
+  var rd={}; readAll_('ChatReads').forEach(function(r){ if(r.eventId===ev&&r.roomId===rm) rd[r.userId]=String(r.lastReadAt||''); });
+  var dl={}; try{ var keys=[]; others.forEach(function(u){ keys.push('cd:'+u,'pu:'+u); }); var got=CacheService.getScriptCache().getAll(keys);
+    others.forEach(function(u){ var a=String(got['cd:'+u]||''), b=String(got['pu:'+u]||''); dl[u]=a>b?a:b; }); }catch(e){}
+  mine.forEach(function(m){ var at=String(m.at||''), allR=true, allD=true;
+    others.forEach(function(u){ var r=rd[u]||'', d=dl[u]||''; if(r<at) allR=false; if(r<at&&d<at) allD=false; });
+    out[m.msgId]=allR?'r':(allD?'d':'s'); });
+  return out;
 }
 function api_chatSend(p){
   var me=userByToken_(p.token), ev=p.eventId, rm=String(p.roomId||'');
@@ -3467,7 +3482,8 @@ function api_chatSend(p){
   appendRow_('ChatMsgs',msg);
   chatSetRead_(ev,me.userId,rm,at);
   acc.members.forEach(function(uid){ if(uid!==me.userId) chatStampSet_(uid); });
-  return api_chatMessages({token:p.token,eventId:ev,roomId:rm});
+  // v2.15.2: only what is new since the app's last message comes back (fast); a full room when the app sends no 'after'
+  return api_chatMessages({token:p.token,eventId:ev,roomId:rm,after:p.after||''});
 }
 function api_chatWrapRoom(p){ return {ok:true}; }
 

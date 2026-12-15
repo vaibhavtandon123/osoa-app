@@ -823,6 +823,57 @@ body.side .tab .ticon svg{width:17px;height:17px}
 @keyframes laSweep{0%{stroke-dashoffset:420;opacity:0}15%{opacity:.95}100%{stroke-dashoffset:0;opacity:.9}}
 @keyframes laReveal{0%{clip-path:inset(0 100% 0 0);opacity:.2}100%{clip-path:inset(0 0% 0 0);opacity:1}}
 @media(prefers-reduced-motion:reduce){#launchAnim{display:none!important}}
+
+/* v2.15.2: compact events home (small round shortcuts, shorter cover) */
+.hmhead{display:flex;align-items:flex-start;gap:12px;margin:6px 0 14px}.hmhead h1{margin:0}.hmhead .sub{margin:2px 0 0}.hmhead .btn{flex:none;margin-top:4px}
+.qks{display:flex;gap:6px;margin:0 0 16px;overflow-x:auto;scrollbar-width:none}.qks::-webkit-scrollbar{display:none}
+.qk{flex:0 0 72px;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:2px 0;font-size:11.5px;font-weight:600;color:var(--sub);cursor:pointer;font-family:inherit}
+.qk span{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);color:var(--txt);box-shadow:0 1px 3px rgba(0,0,0,.05);transition:transform .12s}
+.qk span svg{width:21px;height:21px}.qk:active span{transform:scale(.92)}
+@media(hover:hover){.qk:hover span{border-color:var(--acc);color:var(--acc)}}
+.ev .cv{height:120px}.ev .cv .lg.bmark{height:58px}
+@media(min-width:900px){.ev .cv{height:140px}.ev .cv .lg.bmark{height:66px}}
+.evcd{display:inline-block;margin-top:6px;font-size:12px;font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);padding:2px 9px;border-radius:999px}
+/* v2.15.2: Organisers look like the Project Lead boxes */
+.org .card .mem{background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:12px;padding:8px 10px;margin-top:6px}
+.org .card .mem .av{width:36px;height:36px}
+
+/* v2.15.2: WhatsApp-style chat */
+.chmsgs{background:#EFEAE2;gap:2px;padding:10px 12px}
+[data-theme=dark] .chmsgs{background:#0B141A}
+.chday{display:flex;justify-content:center;margin:10px 0 6px}.chday span{font-size:11.5px;font-weight:600;color:#54656F;background:rgba(255,255,255,.92);padding:4px 10px;border-radius:8px;box-shadow:0 1px .5px rgba(11,20,26,.13)}
+[data-theme=dark] .chday span{background:#182229;color:#8696A0}
+.wa{display:flex;max-width:84%;margin-top:1px}.wa.first{margin-top:7px}.wa.me{align-self:flex-end;justify-content:flex-end}
+.wab{position:relative;background:#fff;color:#111B21;padding:6px 8px 7px 9px;border-radius:8px;font-size:15px;line-height:1.36;box-shadow:0 1px .5px rgba(11,20,26,.13);min-width:64px;word-break:break-word}
+.wa.me .wab{background:#D9FDD3}
+[data-theme=dark] .wab{background:#202C33;color:#E9EDEF}[data-theme=dark] .wa.me .wab{background:#005C4B}
+.wa.first .wab{border-top-left-radius:0}.wa.me.first .wab{border-top-left-radius:8px;border-top-right-radius:0}
+.wa.first .wab:before{content:'';position:absolute;top:0;left:-7px;border-style:solid;border-width:0 8px 9px 0;border-color:transparent #fff transparent transparent}
+.wa.me.first .wab:before{left:auto;right:-7px;border-width:0 0 9px 8px;border-color:transparent transparent transparent #D9FDD3}
+[data-theme=dark] .wa.first .wab:before{border-right-color:#202C33}[data-theme=dark] .wa.me.first .wab:before{border-right-color:transparent;border-left-color:#005C4B}
+.wan{font-size:12.5px;font-weight:600;margin-bottom:1px}
+.wat{white-space:pre-wrap}
+.wam{float:right;display:inline-flex;align-items:center;gap:3px;margin:7px 0 -4px 10px;font-size:11px;color:#667781;line-height:1;white-space:nowrap;position:relative;top:2px}
+[data-theme=dark] .wam{color:rgba(233,237,239,.6)}
+.tk{width:16px;height:11px;color:#8696A0}.tk.rd{color:#53BDEB}
+.wab .mention{color:#027EB5;font-weight:600}
+.chempty{margin:auto;text-align:center;color:#54656F;font-size:13.5px;background:rgba(255,255,255,.85);padding:14px 18px;border-radius:12px}.chempty svg{width:26px;height:26px}
+.chhead .chname{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chhead .chsub{display:block;font-size:12.5px;color:var(--mut)}.chhead .chsub.on{color:#1FA855}
+.chcomp{align-items:flex-end;gap:8px;padding:8px 10px;border-top:0;background:#F0F2F5}
+[data-theme=dark] .chcomp{background:#202C33}
+.chcomp textarea{min-height:40px;height:40px;max-height:120px;border-radius:21px;padding:9px 16px;line-height:22px;border:0;background:#fff;font-size:15.5px;box-shadow:none}
+[data-theme=dark] .chcomp textarea{background:#2A3942;color:#E9EDEF}
+.chsend{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s}
+.chsend svg{width:20px;height:20px;margin-left:2px}.chsend:active{transform:scale(.9)}
+@media(max-width:760px){
+  body.chat-thread .top,body.chat-thread .tabs{display:none!important}
+  body.chat-thread main.wrap{padding:0!important}
+  body.chat-thread .chatwrap.thread .chatmain{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:45;border:0;border-radius:0;min-height:0}
+  body.chat-thread .chhead{padding:calc(var(--safe-t) + 6px) 10px 8px 6px;gap:8px}
+  body.chat-thread .chcomp{padding-bottom:calc(var(--safe-b) + 8px)}
+  body.chat-thread.kb-open .chcomp{padding-bottom:8px}
+}
+
 </style>
 </head>
 <body>
@@ -843,6 +894,7 @@ body.side .tab .ticon svg{width:17px;height:17px}
 <script>
 /* ===================== OSOA Desk — frontend ===================== */
 var VERSIONS=[
+  {v:'2.15.2',d:'15 Dec 2026',s:'WhatsApp-style chat with ticks, faster messages, cleaner home and steadier photos',p:['Chat opens full screen with WhatsApp-style bubbles, day labels and the time inside each message','Ticks on your messages: one tick sent, two grey ticks delivered, two blue ticks read','Messages show the moment you tap Send, and the chat only fetches new messages, so it feels much faster','Home: small round shortcuts and a compact New button; event cards are shorter and show days to go','Organisers row has its own box in Teams, and profile photos no longer blink when you tap around']},
   {v:'2.15.1',d:'15 Dec 2026',s:'More transparent liquid-glass dock with sliding pill, right-aligned mobile topbar & cleaner launch animation',p:['Fixed mobile topbar right-icon spacing after hiding OSOA 2 text (OSOA logo left, all icons flush right)','Made the floating bottom bar more transparent and added a smooth VN-style sliding glass droplet indicator when switching tabs','Removed duplicate "ONE STATE ONE ARTIST" text in Golden Brushstroke launch and cleared static center logo from Apple startup canvases']},
   {v:'2.15.0',d:'15 Dec 2026',s:'Resources Brand Kit, Crazy Tasks, Liquid-Glass Nav, Brushstroke Launch & Security Audit',p:['Added Resources (Brand Kit & Event Files) under More → Activity in Instagram Saved Collections style with individual / Select / Download-all ZIP, native phone Share & creator-only delete rules','Upgraded Tasks with 3 types: Shopping / Checklist (bulk paste, live who-ticked & item claim), Team Roll-Call (1-tap "Maine kar diya" Done vs Pending + Remind), plus optional Photo proof & Reuse','Refreshed mobile UX with frosted liquid-glass floating bottom bar, segregated More sections, OSOA logo event switcher, tabular-nums numbers & Golden Brushstroke launch animation','Fixed blank Team Chat group icons, phone chat scroll & Back button, DP fail preview revert, 3XL t-shirt option & major backend stability / security audit fixes']},
   {v:'2.14.0',d:'15 Dec 2026',s:'Instagram-style clean Edit Profile for members & Admin edits',p:['Centered profile photo with "Edit picture" action and auto-save on My profile & Admin Edit profile','Clean borderless row layout ("Label | Value" with subtle dividers) for basic, personal, emergency and health fields in Light & Dark themes']},
@@ -902,7 +954,9 @@ function errMsg(e){return String(e&&e.message?e.message:e);}
 function busy(btn,on,txt){if(!btn)return;if(on){if(btn._busy)return;btn._busy=1;btn._t=btn.innerHTML;btn.disabled=true;btn.innerHTML='<span class="spin"></span>';}else{btn._busy=0;btn.disabled=false;btn.innerHTML=txt||btn._t||'';}}
 function safeUrl(u){u=String(u||'').trim();return /^https?:\/\//i.test(u)?u:'';}
 function initials(n){return String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(function(w){return w[0];}).join('').toUpperCase();}
-function avatar(u,cls){var ini=esc(initials(u&&(u.fullName||u.name))),id=u&&u.userId||'';return '<div class="av '+(cls||'')+(id&&S.online&&S.online[id]?' online':'')+'"'+(id?' data-uid="'+esc(id)+'"':'')+'>'+(u&&u.photoId?'<img loading="lazy" decoding="async" alt="" src="'+img(u.photoId)+'" onerror="this.parentNode.textContent=\''+jsq(ini)+'\'">':ini)+'</div>';}
+// v2.15.2: a photo that already loaded once is drawn at once (no lazy / async decode), so it no longer blinks on every tap
+var _imgOk={};
+function avatar(u,cls){var ini=esc(initials(u&&(u.fullName||u.name))),id=u&&u.userId||'';return '<div class="av '+(cls||'')+(id&&S.online&&S.online[id]?' online':'')+'"'+(id?' data-uid="'+esc(id)+'"':'')+'>'+(u&&u.photoId?'<img '+(_imgOk[u.photoId]?'decoding="sync"':'loading="lazy" decoding="async" onload="_imgOk[\''+jsq(u.photoId)+'\']=1"')+' alt="" src="'+img(u.photoId)+'" onerror="this.parentNode.textContent=\''+jsq(ini)+'\'">':ini)+'</div>';}
 function fmtDate(d){if(!d)return '';var x=new Date(String(d).length===10?d+'T00:00:00':d);if(isNaN(x))return d;return x.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});}
 function dobYmd(v){var s=String(v||'').trim();if(!s)return '';if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);var d=new Date(s);if(isNaN(d))return '';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function fmtRange(a,b){return b&&b!==a?fmtDate(a)+' – '+fmtDate(b):fmtDate(a);}
@@ -1049,7 +1103,7 @@ function refreshBtn(b){var i=b&&b.querySelector?b.querySelector('svg'):null;if(i
   var hidePtr=function(){var i=el();i.classList.remove('go');i.style.transition='';i.style.opacity=0;i.style.transform='translate(-50%,-30px)';};
   var reset=function(snap){var m=mn();hidePtr();clearTimeout(rstT);if(m){m.style.transition=snap===false?'none':'transform .44s cubic-bezier(.22,1.28,.36,1)';m.style.transform='';if(snap!==false)rstT=setTimeout(function(){if(!run&&mn())mn().style.transition='';},460);}};
   document.addEventListener('touchstart',function(e){on=false;axis=0;mode='';dyTop=0;topA=null;botA=null;
-    if(run||!S.token||$('sheetbg')||$('alertbg')||document.querySelector('.viewer')||e.touches.length>1)return;
+    if(run||!S.token||$('sheetbg')||$('alertbg')||document.querySelector('.viewer')||document.body.classList.contains('chat-thread')||e.touches.length>1)return;
     var tg=e.target;if(tg&&tg.closest&&tg.closest('.tabs,.top,#sheetbg,#alertbg,.viewer'))return;
     clearTimeout(rstT);x0=e.touches[0].clientX;y0=e.touches[0].clientY;
     if(atTop())topA=y0;if(atBot())botA=y0;on=true;},{passive:true});
@@ -1418,9 +1472,11 @@ function renderHome(guest){
 }
 function drawHome(){
   var sup=S.me&&S.me.isSuper,h='';
-  h+='<h1>'+(S.me?'Hello, '+esc(S.me.fullName.split(' ')[0]):'Events')+'</h1><p class="sub" style="margin:0 0 14px">Choose an event to continue.</p>';
-  if(sup)h+='<div class="btns" style="margin-bottom:14px"><button class="btn p" onclick="editEvent()">'+ic('plus')+'New event</button><button class="btn" onclick="go(\'#/programs\')">'+ic('palette')+'Programs</button><button class="btn" onclick="go(\'#/people\')">'+ic('users')+'People</button><button class="btn" onclick="go(\'#/artistdb\')">'+ic('palette')+'Artists Database</button><button class="btn" onclick="appSettings()">'+ic('gear')+'App settings & Drive copy</button></div>';
-  else if(S.me&&Object.keys(S.me.roles||{}).some(function(k){return S.me.roles[k].role==='admin'&&S.me.roles[k].status==='approved';}))h+='<div class="btns" style="margin-bottom:14px"><button class="btn" onclick="go(\'#/artistdb\')">'+ic('palette')+'Artists Database</button></div>';
+  // v2.15.2: compact header + small round shortcuts (Instagram / Zomato style)
+  h+='<div class="hmhead"><div class="grow" style="min-width:0"><h1>'+(S.me?'Hello, '+esc(S.me.fullName.split(' ')[0]):'Events')+'</h1><p class="sub">Choose an event to continue.</p></div>'+(sup?'<button class="btn p sm" onclick="editEvent()">'+ic('plus')+'New</button>':'')+'</div>';
+  var qk=function(icn,lbl,js){return '<button type="button" class="qk" onclick="'+js+'"><span>'+ic(icn)+'</span>'+lbl+'</button>';};
+  if(sup)h+='<div class="qks">'+qk('palette','Programs',"go('#/programs')")+qk('users','People',"go('#/people')")+qk('star','Artists',"go('#/artistdb')")+qk('gear','Settings','appSettings()')+'</div>';
+  else if(S.me&&Object.keys(S.me.roles||{}).some(function(k){return S.me.roles[k].role==='admin'&&S.me.roles[k].status==='approved';}))h+='<div class="qks">'+qk('star','Artists',"go('#/artistdb')")+'</div>';
   h+='<div class="chips"><div class="chip '+(S.filter==='all'?'on':'')+'" onclick="S.filter=\'all\';drawHome()">All</div>'+S.programs.map(function(p){return '<div class="chip '+(S.filter===p.programId?'on':'')+'" onclick="S.filter=\''+p.programId+'\';drawHome()">'+esc(p.short)+'</div>';}).join('')+'</div>';
   var evs=S.events.filter(function(e){return S.filter==='all'||e.programId===S.filter;});
   if(!evs.length)h+='<div class="empty">'+ic('cal')+'<p>No events here yet.'+(sup?' Tap “New event” to create one.':'')+'</p></div>';
@@ -1428,10 +1484,13 @@ function drawHome(){
   if(S.me)h+='<div class="only-phone" style="text-align:center;margin-top:30px">'+versionFoot().replace('btn sm full','btn sm')+'</div>';
   if($('main'))$('main').innerHTML=h;setAccent((S.filter!=='all'?prog(S.filter).color:'')||'#D4A017');
 }
+function evCountdown(e){var d=e&&e.startDate?Math.ceil((new Date(String(e.startDate).slice(0,10)+'T00:00:00')-new Date(new Date().toDateString()))/86400000):NaN;if(isNaN(d))return '';
+  var en=e.endDate?Math.ceil((new Date(String(e.endDate).slice(0,10)+'T00:00:00')-new Date(new Date().toDateString()))/86400000):d;
+  var t=d>1?d+' days to go':d===1?'Starts tomorrow':d===0?'Starts today':en>=0?'Happening now':'';return t?'<div class="evcd">'+t+'</div>':'';}
 function evCard(e){var p=prog(e.programId),my=S.me&&S.me.roles&&S.me.roles[e.eventId],os=isOsoaBrand(p.short,p.logoId);
   return '<div class="ev" onclick="go(\'#/e/'+e.eventId+'\')"><div class="cv" style="background:'+esc(p.color)+'">'+(e.coverId?'<img loading="lazy" src="'+img(e.coverId)+'"><div class="sh"></div>':'')+
   '<div class="lg'+(os?' bmark':'')+'">'+(p.logoId?'<img loading="lazy" decoding="async" src="'+img(p.logoId)+'">':(os?'<img src="/icons/logo-white.png?v=2" alt="OSOA">':'<span>'+esc(String(p.short||'').slice(0,4))+'</span>'))+'</div>'+(os?'':'<div class="nm">'+esc(p.short)+'</div><div class="fn">'+esc(p.name)+'</div>')+'</div><div class="bd">'+
-  '<div class="row" style="align-items:flex-start"><div class="grow"><h3>'+esc(e.name)+'</h3><div class="mut">'+esc(fmtRange(e.startDate,e.endDate))+(e.city?' · '+esc(e.city):'')+'</div></div>'+statusBadge(e.status)+'</div>'+
+  '<div class="row" style="align-items:flex-start"><div class="grow"><h3>'+esc(e.name)+'</h3><div class="mut">'+esc(fmtRange(e.startDate,e.endDate))+(e.city?' · '+esc(e.city):'')+'</div>'+evCountdown(e)+'</div>'+statusBadge(e.status)+'</div>'+
   '<div class="btns" style="margin-top:8px">'+(my?'<span class="badge acc">You: '+roleName(my.role)+(my.status!=='approved'?' ('+esc(my.status)+')':'')+'</span>':'')+(e.artistCount?'<span class="badge">'+e.artistCount+' artists</span>':'')+(e.stateCount?'<span class="badge">'+e.stateCount+' states</span>':'')+'</div></div></div>';}
 
 /* ============ ACCOUNT ============ */
@@ -3543,7 +3602,7 @@ function alertTick(){if(document.hidden||!S.token||!S.ev||!S.data||!navigator.on
   call('api_alertStamp',{token:S.token}).then(function(r){_alBusy=false;var st=r&&r.s||'',ct=r&&r.c||'';
     if(isDecider()){if(_alStamp!==null&&st!==_alStamp)checkAlerts();else if(_alN%30===0)checkAlerts();_alStamp=st;}
     else if(_alN%15===0)checkAlerts();
-    if(isChatter()&&((_chStamp!==null&&ct!==_chStamp)||(S.tab==='chat'&&_alN%4===0)))chatPoll();
+    if(isChatter()&&((_chStamp!==null&&ct!==_chStamp)||(S.tab==='chat'&&_alN%2===0)))chatPoll();
     _chStamp=ct;})
     .catch(function(){_alBusy=false;if(_alN%4===0)checkAlerts();});}
 function checkAlerts(){if(document.hidden||!S.token||!S.ev||!S.data||!S.data.role||S.data.role==='artist')return;var ev=S.ev;
@@ -3809,28 +3868,27 @@ function openDm(uid){
   _ch.room='dm:'+[S.me.userId,uid].sort().join(':');_ch.mobThread=true;_ch.dmq='';if(window.innerWidth<=760&&!(history.state&&history.state.chatThread)){try{history.pushState({chatThread:1},'');}catch(x){}}setTab('chat');
 }
 function chatSelectRoom(rid){_ch.room=rid;_ch.mobThread=true;if(window.innerWidth<=760&&!(history.state&&history.state.chatThread)){try{history.pushState({chatThread:1},'');}catch(x){}}drawChatThread();chatLoadRoom(rid);}
-function chatMobileBack(fromPop){_ch.mobThread=false;document.body.classList.remove('chat-thread','kb-open');var m=$('chatmain');if(m)m.style.height='';var w=$('chatwrap');if(w)w.classList.remove('thread');
+function chatMobileBack(fromPop){_ch.mobThread=false;document.body.classList.remove('chat-thread','kb-open');var m=$('chatmain');if(m){m.style.height='';m.style.top='';}var w=$('chatwrap');if(w)w.classList.remove('thread');
   if(!fromPop&&history.state&&history.state.chatThread){_skipPop=true;history.back();}}
 function chatSyncKb(){
-  var m=$('chatmain');
-  if(!m||window.innerWidth>760||S.tab!=='chat'||!_ch.mobThread){document.body.classList.remove('kb-open');if(m)m.style.height='';return;}
-  var vv=window.visualViewport?window.visualViewport.height:window.innerHeight;
-  var kb=vv<window.innerHeight*0.8;
-  document.body.classList.toggle('kb-open',kb);
-  if(kb){
-    var topEl=document.querySelector('.top'),tb=topEl?topEl.getBoundingClientRect().bottom:60;
-    m.style.height=Math.max(200,Math.round(vv-tb-14))+'px';
-    window.scrollTo(0,0);
-    var box=$('ch_msgs');if(box)setTimeout(function(){box.scrollTop=box.scrollHeight;},40);
-  }else{m.style.height='';}
+  var m=$('chatmain'),phone=window.innerWidth<=760,thread=phone&&S.tab==='chat'&&_ch.mobThread;
+  if(!m||!thread){document.body.classList.remove('kb-open');if(m){m.style.height='';m.style.top='';}return;}
+  // v2.15.2: the thread fills the visible screen; when the keyboard opens it shrinks to the space above it
+  var vv=window.visualViewport,h=vv?vv.height:window.innerHeight,top=vv?vv.offsetTop:0;
+  document.body.classList.toggle('kb-open',h<window.innerHeight*0.8);
+  m.style.height=Math.round(h)+'px';m.style.top=Math.round(top)+'px';
+  var box=$('ch_msgs');if(box&&box._stick!==false)setTimeout(function(){box.scrollTop=box.scrollHeight;},30);
 }
-if(window.visualViewport){window.visualViewport.addEventListener('resize',chatSyncKb);window.visualViewport.addEventListener('scroll',chatSyncKb);}
-function chatPoll(){
+function chatPoll(full){
   if(!S.ev||!isChatter())return;
-  var ev=S.ev;
+  var ev=S.ev,inThread=S.tab==='chat'&&(_ch.mobThread||window.innerWidth>760);
+  // v2.15.2: an open chat only asks for what is new (fast); the room list refreshes now and then
+  if(inThread)chatLoadRoom(_ch.room,true);
+  if(!full&&inThread&&_ch.initAt&&Date.now()-_ch.initAt<60000)return;
+  _ch.initAt=Date.now();
   A('api_chatInit',{eventId:ev}).then(function(r){
     if(S.ev!==ev)return;_ch.ev=ev;_ch.init=r;cacheSet('chatinit:'+ev,r);chatUpdateBadge();
-    if(S.tab==='chat'){chatRenderRooms();chatLoadRoom(_ch.room,true);}
+    if(S.tab==='chat')chatRenderRooms();
   }).catch(function(){});
 }
 function drawChat(){
@@ -3881,10 +3939,11 @@ function drawChatThread(){
   document.body.classList.toggle('chat-thread',S.tab==='chat'&&!!_ch.mobThread);
   var rm=chatRoomObj(_ch.room)||{roomId:_ch.room,kind:'all',name:'All Team'},peer=rm.kind==='dm'?chatPeer(rm.peerId):null;
   var ico=rm.kind==='dm'?avatar({userId:rm.peerId,fullName:rm.name,photoId:rm.photoId},'sm'):'<div class="av sm" style="background:color-mix(in srgb,var(--acc) 18%,var(--card2));color:var(--acc)">'+(rm.kind==='all'?ic('users'):ic('sitemap'))+'</div>';
-  var sub=rm.kind==='dm'?(peer?'@'+esc(peer.username)+(S.online&&S.online[peer.userId]?' · Online':' · Direct message'):'Direct message'):(rm.memberIds||[]).length+' members';
-  var head='<div class="chhead"><button type="button" class="ib sm chmobback" onclick="chatMobileBack()" aria-label="Chats">'+ic('back')+'</button>'+ico+'<div class="grow" style="min-width:0"><b style="display:block;font-size:15px">'+esc(rm.name)+'</b><small class="mut" style="display:block;font-size:12px">'+sub+'</small></div></div>';
-  main.innerHTML=head+'<div class="chmsgs" id="ch_msgs">'+skel(2)+'</div>'+
-    '<div class="chcomp"><div id="ch_pick" class="chpick hide"></div><textarea id="ch_in" rows="1" placeholder="Message or @mention…" oninput="this.style.height=\'42px\';this.style.height=Math.min(110,this.scrollHeight)+\'px\';chatAtCheck(this)" onfocus="chatSyncKb()" onblur="setTimeout(chatSyncKb,120)" onkeydown="chatKey(event)"></textarea><button type="button" class="btn p sm" id="ch_send" onclick="chatSend(this)">Send</button></div>';
+  var sub=rm.kind==='dm'?(peer&&S.online&&S.online[peer.userId]?'online':(peer?'@'+esc(peer.username):'')):(rm.memberIds||[]).length+' members';
+  var head='<div class="chhead"><button type="button" class="ib sm chmobback" onclick="chatMobileBack()" aria-label="Chats">'+ic('back')+'</button>'+ico+'<div class="grow" style="min-width:0"><b class="chname">'+esc(rm.name)+'</b><small class="chsub'+(sub==='online'?' on':'')+'">'+sub+'</small></div></div>';
+  main.innerHTML=head+'<div class="chmsgs" id="ch_msgs" onscroll="this._stick=(this.scrollHeight-this.scrollTop-this.clientHeight)<80">'+skel(2)+'</div>'+
+    '<div class="chcomp"><div id="ch_pick" class="chpick hide"></div><textarea id="ch_in" rows="1" placeholder="Message" oninput="this.style.height=\'40px\';this.style.height=Math.min(120,this.scrollHeight)+\'px\';chatAtCheck(this)" onfocus="chatSyncKb()" onblur="setTimeout(chatSyncKb,120)" onkeydown="chatKey(event)"></textarea>'+
+    '<button type="button" class="chsend" id="ch_send" aria-label="Send" onmousedown="event.preventDefault()" onclick="chatSend(this)"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3.4 20.4l17.45-7.48a1 1 0 000-1.84L3.4 3.6a1 1 0 00-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg></button></div>';
   chatPaintMsgs();chatSyncKb();
 }
 function chatFmtText(txt){
@@ -3894,36 +3953,58 @@ function chatFmtText(txt){
     return u?'<a class="mention" href="javascript:openDm(\''+u.userId+'\')" title="Message @'+esc(u.username)+'">@'+esc(u.username)+'</a>':all;
   });
 }
+var TICK={s:'<svg class="tk" viewBox="0 0 16 11"><path d="M1.5 5.8l3.3 3.3L11 2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  d:'<svg class="tk" viewBox="0 0 18 11"><path d="M1.2 5.8l3.3 3.3L10.7 2.2M7.4 8.6l.5.5L14.1 2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  p:'<svg class="tk" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.8V8l2.2 1.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'};
+function chatTime(t){try{return new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).toLowerCase();}catch(e){return '';}}
+function chatDay(t){var d=new Date(t),n=new Date();if(isNaN(d))return '';var a=new Date(d.toDateString()),b=new Date(n.toDateString()),k=Math.round((b-a)/86400000);
+  return k===0?'Today':k===1?'Yesterday':d.toLocaleDateString([],{weekday:k<7?'long':undefined,day:'numeric',month:'short',year:d.getFullYear()!==n.getFullYear()?'numeric':undefined});}
+function chatNameColor(id){var c=['#C2410C','#0E7490','#7C3AED','#B45309','#15803D','#BE185D','#1D4ED8','#A16207'],h=0;id=String(id||'');for(var i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))>>>0;return c[h%c.length];}
 function chatPaintMsgs(){
   var box=$('ch_msgs');if(!box)return;
-  var srv=_ch.msgs[_ch.room];
-  if(!srv){var cached=cacheGet('chmsg:'+S.ev+':'+_ch.room);if(cached)srv=cached;}
-  var pend=qGet('q').filter(function(x){return x.fn==='api_chatSend'&&x.arg&&x.arg.eventId===S.ev&&x.arg.roomId===_ch.room;}).map(function(x){
-    return {msgId:x.id,roomId:_ch.room,senderId:S.me.userId,senderName:S.me.fullName,senderPhoto:S.me.photoId||'',text:x.arg.text,at:x.at,pending:true};
+  var rid=_ch.room,srv=_ch.msgs[rid];
+  if(!srv){var cached=cacheGet('chmsg:'+S.ev+':'+rid);if(cached)srv=cached;}
+  var pend=qGet('q').filter(function(x){return x.fn==='api_chatSend'&&x.arg&&x.arg.eventId===S.ev&&x.arg.roomId===rid;}).map(function(x){
+    return {msgId:x.id,roomId:rid,senderId:S.me.userId,senderName:S.me.fullName,text:x.arg.text,at:x.at,pending:true};
   });
-  if(!srv&&!pend.length){box.innerHTML=skel(2);return;}
-  var list=(srv||[]).concat(pend);
-  if(!list.length){box.innerHTML='<div class="empty" style="margin:auto">'+ic('chat')+'<p>No messages yet.<br>Say hi — start the conversation.</p></div>';return;}
-  var nearBot=(box.scrollHeight-box.scrollTop-box.clientHeight)<80;
-  box.innerHTML=list.map(function(m){
-    var mine=m.senderId===S.me.userId;
-    return '<div class="chmsg'+(mine?' me':'')+'">'+(!mine?avatar({userId:m.senderId,fullName:m.senderName,photoId:m.senderPhoto},'sm'):'')+
-      '<div>'+(!mine?'<div style="font-size:11.5px;font-weight:600;color:var(--sub);margin:0 0 2px 4px">'+esc(m.senderName)+'</div>':'')+
-      '<div class="chbub" style="white-space:pre-wrap">'+chatFmtText(m.text||'')+'</div>'+
-      '<div class="chmeta"><span>'+(m.pending?'Waiting to sync':esc(ago(m.at)))+'</span></div></div></div>';
-  }).join('');
-  if(nearBot||!box._scrolled){box.scrollTop=box.scrollHeight;box._scrolled=1;}
+  var out=(_ch.out&&_ch.out[rid])||[];
+  if(!srv&&!pend.length&&!out.length){box.innerHTML=skel(2);return;}
+  var list=(srv||[]).concat(pend,out),st=(_ch.st&&_ch.st[rid])||{},rm=chatRoomObj(rid)||{},grp=rm.kind!=='dm';
+  if(!list.length){box.innerHTML='<div class="chempty">'+ic('chat')+'<p>No messages yet.<br>Say hi and start the conversation.</p></div>';return;}
+  var stick=box._stick!==false,h='',lastDay='',prev=null;
+  list.forEach(function(m){
+    var day=chatDay(m.at);if(day!==lastDay){h+='<div class="chday"><span>'+esc(day)+'</span></div>';lastDay=day;prev=null;}
+    var mine=m.senderId===S.me.userId,first=!prev||prev.senderId!==m.senderId;
+    var tk=mine?(m.pending?TICK.p:(st[m.msgId]==='r'?TICK.d.replace('class="tk"','class="tk rd"'):st[m.msgId]==='d'?TICK.d:TICK.s)):'';
+    h+='<div class="wa'+(mine?' me':'')+(first?' first':'')+'"><div class="wab">'+
+      (grp&&!mine&&first?'<div class="wan" style="color:'+chatNameColor(m.senderId)+'">'+esc(m.senderName||'')+'</div>':'')+
+      '<span class="wat">'+chatFmtText(m.text||'')+'</span><span class="wam">'+esc(chatTime(m.at))+tk+'</span></div></div>';
+    prev=m;
+  });
+  box.innerHTML=h;
+  if(stick||!box._scrolled){box.scrollTop=box.scrollHeight;box._scrolled=1;}
 }
+function chatMerge(rid,r){
+  var old=_ch.msgs[rid]||[],seen={};
+  if(r.inc){old.forEach(function(m){seen[m.msgId]=1;});(r.msgs||[]).forEach(function(m){if(!seen[m.msgId]){old.push(m);seen[m.msgId]=1;}});_ch.msgs[rid]=old.slice(-300);}
+  else _ch.msgs[rid]=r.msgs||[];
+  _ch.st=_ch.st||{};if(r.st)_ch.st[rid]=r.st;
+  cacheSet('chmsg:'+S.ev+':'+rid,_ch.msgs[rid]);
+}
+function chatLastAt(rid){var l=_ch.msgs[rid]||[];return l.length?String(l[l.length-1].at||''):'';}
 function chatLoadRoom(rid,quiet){
   if(!S.ev||!rid)return;var ev=S.ev;
-  A('api_chatMessages',{eventId:ev,roomId:rid}).then(function(r){
-    if(S.ev!==ev)return;
+  if(!_ch.msgs[rid]){var cached=cacheGet('chmsg:'+ev+':'+rid);if(cached)_ch.msgs[rid]=cached;}
+  if(_ch.ld&&_ch.ld[rid])return;_ch.ld=_ch.ld||{};_ch.ld[rid]=1;
+  // v2.15.2: ask only for messages after the newest one we already have
+  var after=chatLastAt(rid);
+  A('api_chatMessages',{eventId:ev,roomId:rid,after:after}).then(function(r){
+    _ch.ld[rid]=0;if(S.ev!==ev)return;
     var rm=chatRoomObj(rid);
-    if(rm){rm.unread=0;chatUpdateBadge();chatRenderRooms();}
-    _ch.msgs[rid]=r.msgs||[];
-    cacheSet('chmsg:'+ev+':'+rid,_ch.msgs[rid]);
+    if(rm&&rm.unread){rm.unread=0;chatUpdateBadge();chatRenderRooms();}
+    chatMerge(rid,r);
     if(S.tab==='chat'&&_ch.room===rid)chatPaintMsgs();
-  }).catch(function(e){if(!quiet&&$('ch_msgs')){var cached=cacheGet('chmsg:'+ev+':'+rid);if(cached){_ch.msgs[rid]=cached;chatPaintMsgs();}else $('ch_msgs').innerHTML='<div class="err" style="padding:12px">'+esc(errMsg(e))+'</div>';}});
+  }).catch(function(e){_ch.ld[rid]=0;if(!quiet&&$('ch_msgs')&&!_ch.msgs[rid])$('ch_msgs').innerHTML='<div class="err" style="padding:12px">'+esc(errMsg(e))+'</div>';});
 }
 function chatAtCheck(el){
   var pk=$('ch_pick');if(!pk)return;
@@ -3941,18 +4022,20 @@ function chatPickUser(un){
   var pos=el.selectionStart||el.value.length,pre=el.value.slice(0,pos).replace(/@[A-Za-z0-9._]*$/,'@'+un+' '),rest=el.value.slice(pos);
   el.value=pre+rest;el.focus();try{el.setSelectionRange(pre.length,pre.length);}catch(e){}
 }
-function chatKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chatSend($('ch_send'));}}
+function chatKey(e){if(e.key==='Enter'&&!e.shiftKey&&window.innerWidth>760){e.preventDefault();chatSend($('ch_send'));}}
 function chatSend(b){
-  var el=$('ch_in'),txt=(el?el.value:'').trim(),rid=_ch.room;if(!txt||_ch.busy)return;
-  _ch.busy=true;if(b)busy(b,1);
-  var rm=chatRoomObj(rid), ev=S.ev;
-  M('api_chatSend',{eventId:ev,roomId:rid,text:txt},{label:'Message to '+(rm?rm.name:'Team')}).then(function(r){
-    _ch.busy=false;if(b)busy(b,0);if(el){el.value='';el.style.height='42px';}if($('ch_pick'))$('ch_pick').classList.add('hide');
-    if(r&&!r.queued){_ch.msgs[rid]=r.msgs||[];cacheSet('chmsg:'+ev+':'+rid,_ch.msgs[rid]);}
-    if(S.tab==='chat'&&_ch.room===rid){if($('ch_msgs'))$('ch_msgs')._scrolled=0;chatPaintMsgs();}
-  }).catch(function(e){_ch.busy=false;if(b)busy(b,0);toast(errMsg(e),1);});
+  var el=$('ch_in'),txt=(el?el.value:'').trim(),rid=_ch.room;if(!txt)return;
+  // v2.15.2: the message shows at once with a clock, the box clears and the keyboard stays; ticks follow when the server answers
+  var ev=S.ev,rm=chatRoomObj(rid),tmp={msgId:'tmp-'+Date.now()+Math.random().toString(36).slice(2,6),roomId:rid,senderId:S.me.userId,senderName:S.me.fullName,text:txt,at:new Date().toISOString(),pending:true};
+  _ch.out=_ch.out||{};(_ch.out[rid]=_ch.out[rid]||[]).push(tmp);
+  if(el){el.value='';el.style.height='40px';el.focus();}if($('ch_pick'))$('ch_pick').classList.add('hide');
+  var box=$('ch_msgs');if(box)box._stick=true;chatPaintMsgs();
+  var drop=function(){_ch.out[rid]=(_ch.out[rid]||[]).filter(function(x){return x!==tmp;});};
+  M('api_chatSend',{eventId:ev,roomId:rid,text:txt,after:chatLastAt(rid)},{label:'Message to '+(rm?rm.name:'Team')}).then(function(r){
+    drop();if(r&&!r.queued&&S.ev===ev)chatMerge(rid,r);
+    if(S.tab==='chat'&&_ch.room===rid)chatPaintMsgs();
+  }).catch(function(e){drop();if(S.tab==='chat'&&_ch.room===rid){chatPaintMsgs();var i=$('ch_in');if(i&&!i.value)i.value=txt;}toast(errMsg(e),1);});
 }
-
 /* ============ v2.15.0: RESOURCES / BRAND KIT (Instagram style + ZIP + Share) ============ */
 var _res={ev:'',data:null,folder:'',cat:'All',q:'',sel:false,picked:{},cache:{}};
 function fmtBytes(n){n=Number(n)||0;if(!n)return '0 B';if(n<1024)return n+' B';if(n<1048576)return Math.round(n/1024)+' KB';return (n/1048576).toFixed(1)+' MB';}
