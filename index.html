@@ -358,7 +358,7 @@ textarea{min-height:84px;resize:vertical}
 [data-theme=dark] .tc.pr-low{background:var(--card);color:var(--txt)}
 .ttl.brand b{font-size:15px;letter-spacing:.06em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ttl.brand small{font-size:11px;letter-spacing:.14em;font-weight:600;color:var(--sub)}
 @media(max-width:600px){.ttl.brand b{font-size:13px;letter-spacing:.03em}.ttl.brand small{font-size:10px;letter-spacing:.08em}}
-@media(max-width:520px){.ttl.no-mob-b b{display:none}.ttl.no-mob-b small{font-size:11px;letter-spacing:.03em;color:var(--txt);font-weight:600}}
+@media(max-width:520px){.ttl.no-mob-b b,.mhide{display:none}.ttl.no-mob-b small{font-size:12px;letter-spacing:.02em;color:var(--txt);font-weight:700}}
 .top{background:rgba(255,255,255,.92)}[data-theme=dark] .top{background:color-mix(in srgb,var(--bg) 88%,transparent)}
 .chip.on{background:var(--txt);border-color:var(--txt);color:var(--bg)}
 .sc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;cursor:pointer;box-shadow:var(--sh)}@media(hover:hover){.sc:hover{box-shadow:0 6px 18px rgba(0,0,0,.08)}}
@@ -558,7 +558,7 @@ svg.tlines .tl2{stroke:var(--line);stroke-width:1.6}
 .pgi .bdg{white-space:normal;margin-top:4px}
 
 /* ---- v2.11.1: solid status-bar strip, top bar, compact footer, status pill ---- */
-#topcap{position:fixed;left:0;right:0;top:0;height:calc(var(--safe-t) + 1px);background:#1F2430;z-index:5000;pointer-events:none}[data-theme=dark] #topcap{background:#0E0E10}
+#topcap{position:fixed;left:0;right:0;top:0;height:var(--safe-t);background:#1F2430;z-index:5000;pointer-events:none}[data-theme=dark] #topcap{background:#0E0E10}
 .top{background:var(--bg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 *{-webkit-tap-highlight-color:transparent}
 .netpill{opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-12px)!important;transition:opacity .2s,transform .2s,visibility .2s}
@@ -754,6 +754,7 @@ body.side .tab .ticon svg{width:17px;height:17px}
 <script>
 /* ===================== OSOA Desk — frontend ===================== */
 var VERSIONS=[
+  {v:'2.13.3',d:'15 Dec 2026',s:'Removed top 1px hairline above navbar & clean event name on phone',p:['Fixed the 1px dark line above the top bar on iPhone/iPad (caused by #topcap 1px extra height over safe-area)','Shows clean "OSOA 2 ▾" beside the logo on mobile instead of truncated "MANAGEMENT DESK · O..."']},
   {v:'2.13.2',d:'15 Dec 2026',s:'Instant Team Chat without encryption setup & full offline send support',p:['Removed encryption key setup so you can message any team member immediately even if they are offline or haven\'t opened the update yet','Offline outbox support for chat: messages sent while offline stay in the chat and sync automatically when internet returns']},
   {v:'2.13.1',d:'15 Dec 2026',s:'Mobile Chat full-screen fit, iOS keyboard handling, clean composer & phone topbar polish',p:['Mobile Chat fits header, messages and Send box cleanly on one screen with zero scrolling and adapts dynamically when the iPhone/Android keyboard opens','Single-line crisp composer placeholder ("Message or @mention…") without wrapping or cutting off, plus auto-grow height','Cleaner iPhone top bar inside events: avoids duplicate "ONE STATE O... / MANAGEMENT DE..." clipping','Auto-registers encryption key on login/Home screen so team members unlock private DMs faster']},
   {v:'2.13.0',d:'15 Dec 2026',s:'End-to-End Encrypted In-App Chat, Birthday calendar fix, Auto-save DP everywhere & UI polish',p:['End-to-End Encrypted In-App Chat (WebCrypto ECDH + AES-GCM): All Team common group, automatic team groups, and 1-to-1 private @ DMs with live unread sync','Fixed Birthday calendar & dashboard missing Developer/Team Leads without a Roles row, plus legacy sheet date parsing','Auto-save DP immediately without pressing Save in Edit profile, Admin Edit user, Artist registration & Artists DB','Fixed false Offline pill when internet is working, Account popup green dot & sync text clutter, OSOA 2 home card stretched logo, equal-height dropdowns, sidebar event title cut & ?v=2 icon cache']},
@@ -1182,8 +1183,9 @@ function shell(o){
   right+=S.me?'<div onclick="openAccount()" style="cursor:pointer">'+avatar(S.me)+'</div>':(S.token?'':'<button class="btn sm" onclick="go(\'#/\')">Login</button>');
   if(o.brand&&o.tap){var lg=logo.replace('class="logo','class="logo dhide').replace('>',' style="cursor:pointer" onclick="'+o.tap+'" title="Home">');
     var mobCls=isOsoaBrand(o.short,o.logoId)?' no-mob-b':'';
+    var subH=o.evName?'<span class="mhide">MANAGEMENT DESK · </span>'+esc(o.evName):esc(o.subtitle);
     return '<div class="top"><div class="wrap topin">'+(o.back?'<button class="ib topback" onclick="'+o.back+'" aria-label="Back">'+ic('back')+'</button>':'')+lg+
-    '<div class="ttl brand dhide'+mobCls+'"><b class="hit" onclick="'+o.tap+'" title="Home">'+esc(o.title)+'</b>'+(o.subtitle?'<small class="hit" '+(o.sw?'onclick="'+o.sw+'" title="Switch event"':'')+'>'+esc(o.subtitle)+(o.sw?' ▾':'')+'</small>':'')+'</div>'+right+'</div></div>';}
+    '<div class="ttl brand dhide'+mobCls+'"><b class="hit" onclick="'+o.tap+'" title="Home">'+esc(o.title)+'</b>'+(o.subtitle?'<small class="hit" '+(o.sw?'onclick="'+o.sw+'" title="Switch event"':'')+'>'+subH+(o.sw?' ▾':'')+'</small>':'')+'</div>'+right+'</div></div>';}
   return '<div class="top"><div class="wrap topin">'+(o.back?'<button class="ib topback" onclick="'+o.back+'" aria-label="Back">'+ic('back')+'</button>':'')+logo+
     '<div class="ttl'+(o.tap?' tap':'')+(o.brand?' brand':'')+'" '+(o.tap?'onclick="'+o.tap+'"':'')+'><b>'+esc(o.title)+'</b>'+(o.subtitle?'<small>'+esc(o.subtitle)+(o.tap?' ▾':'')+'</small>':'')+'</div>'+right+'</div></div>';
 }
@@ -1416,7 +1418,7 @@ function openEvent(id){
   if(ci&&!S.programs.length){S.programs=ci.programs;S.events=ci.events;S.cats=ci.cats;}
   var e=S.events.filter(function(x){return x.eventId===id;})[0], p=e?prog(e.programId):{};
   var brandTap=(S.token&&c)?"goDash()":"go('#/')";
-  $('app').innerHTML=shell({title:String(p.name||'One State One Artist').toUpperCase(),subtitle:'MANAGEMENT DESK'+(e?' · '+e.name:''),brand:1,color:p.color,logoId:p.logoId,short:p.short,tap:brandTap,sw:"eventSwitcher()"})+'<main class="wrap" id="main">'+skel(4)+'</main><div id="tabs"></div>';
+  $('app').innerHTML=shell({title:String(p.name||'One State One Artist').toUpperCase(),subtitle:'MANAGEMENT DESK'+(e?' · '+e.name:''),evName:e?e.name:'',brand:1,color:p.color,logoId:p.logoId,short:p.short,tap:brandTap,sw:"eventSwitcher()"})+'<main class="wrap" id="main">'+skel(4)+'</main><div id="tabs"></div>';
   if(!S.me&&S.token)S.me=cacheGet('me');
   if(c&&S.me){S.data=c;S.pub=cp||S.pub;S.dataAt=c._at||0;drawEvent();}
   else if(!S.token&&cp){S.pub=cp;drawGuestShell();}
