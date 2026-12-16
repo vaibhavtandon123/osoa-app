@@ -1,6 +1,6 @@
 // OSOA Desk offline helper (v2.11): keeps the app itself on the device so it opens without internet.
 // Event data is kept by the app; changes made offline wait on the phone and are sent to the server later.
-const APP = "osoa-app-2.17.1-r1";
+const APP = "osoa-app-2.18.0-r1";
 const IMG = "osoa-img-1";
 const SHELL = ["/", "/manifest.json", "/icons/round-192.png?v=2", "/icons/round-512.png?v=2", "/icons/logo-color.png?v=2", "/icons/logo-white.png?v=2",
   "/fonts/Inter-Light.woff", "/fonts/Inter-Regular.woff", "/fonts/Inter-Medium.woff", "/fonts/Inter-SemiBold.woff", "/fonts/Inter-Bold.woff", "/fonts/Inter-ExtraBold.woff"];
