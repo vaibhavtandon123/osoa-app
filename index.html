@@ -52,7 +52,50 @@
 <link rel="apple-touch-icon" href="/icons/icon-180.png?v=2">
 <link rel="preload" href="/fonts/Inter-Regular.woff" as="font" type="font/woff" crossorigin>
 <script>try{var _t=localStorage.getItem('osoa-theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
-<style>html{background:#fff}html[data-theme=dark]{background:#0E0E10}</style>
+<style>html{background:#fff}html[data-theme=dark]{background:#0E0E10}
+
+/* v2.20.0: nothing peeks out under the floating menu's round corners (the 'blue dot' was a card's coloured top strip showing there) */
+@media(max-width:899px){body:not(.chat-thread)::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(30px + var(--safe-b));z-index:29;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--bg) 70%)}}
+/* ===== v2.20.0 ===== */
+.uidi{display:inline-grid;place-items:center;width:18px;height:18px;min-height:0;min-width:0;padding:0;margin-left:4px;border-radius:50%;border:1.5px solid currentColor;background:transparent;color:var(--sub);font:italic 700 11px/1 Georgia,serif;vertical-align:-3px;cursor:pointer;position:relative}
+.uidi::before{content:'';position:absolute;inset:-13px}
+.uidtip{position:fixed;z-index:4000;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(60,40,10,.22);padding:12px 14px;font-size:13px;line-height:1.45;animation:uidin .16s var(--ease-out,ease-out)}
+[data-theme=dark] .uidtip{background:#2a2a2e}
+.uidtip .uidh{font-weight:700;color:var(--acc);margin-bottom:2px}
+.uidtip .uidid{margin:10px 0 6px;font-weight:700;letter-spacing:.04em}
+.uidtip .uidk{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:baseline}
+.uidtip .uidk b{color:var(--acc);letter-spacing:.04em}
+.uidtip ul{margin:10px 0 0;padding-left:16px;color:var(--sub)}.uidtip li{margin:2px 0}
+@keyframes uidin{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.aawrap{display:flex;gap:8px;align-items:flex-start}.aawrap textarea{flex:1;min-width:0}
+.ig-row .aabtn{align-self:center}
+.stsel{text-overflow:ellipsis}
+.bdg{position:relative}
+.bdgsup{font-size:9.5px;font-weight:800;line-height:1;margin-left:1px;margin-right:-3px;position:relative;top:-5px;opacity:.85;cursor:pointer}
+.bday-card{margin-top:16px}
+.evfoot{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:8px}
+.evfoot .evcd{margin:0;background:none;padding:0;border-radius:0;font-size:13px;font-weight:700;color:var(--acc);white-space:nowrap;font-variant-numeric:tabular-nums}
+.evst{display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:2px;margin-left:auto;font-size:12.5px;font-weight:600;line-height:1.3}
+.evst .a{color:#7e22ce}.evst .v{color:#1d4ed8}
+[data-theme=dark] .evst .a{color:#d8b4fe}[data-theme=dark] .evst .v{color:#93c5fd}
+.ev .cv{overflow:hidden}
+.cvshine{position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(135deg,transparent 42%,rgba(255,255,255,.42) 50%,transparent 58%);background-size:300% 300%;background-position:100% 100%;animation:cvshine 4s ease-in-out infinite}
+@keyframes cvshine{0%{background-position:100% 100%}30%{background-position:0 0}100%{background-position:0 0}}
+.ev .cv .lg,.ev .cv .nm,.ev .cv .fn{z-index:2}
+.evset{position:absolute;top:10px;right:10px;z-index:3;width:40px;height:40px;min-height:0;border-radius:50%;border:0;background:rgba(0,0,0,.22);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.evset svg{width:19px;height:19px}.evset::before{content:'';position:absolute;inset:-4px}
+.dptwrap{position:relative;margin:0 0 6px}
+.dptwrap::after{content:'';position:absolute;top:0;right:0;bottom:0;width:34px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--bg));opacity:0;transition:opacity .2s}
+.dptwrap.more::after{opacity:1}
+.dptgrid.dptrow{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:calc((100% - 30px) / 4);overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0;padding-bottom:2px}
+.dptgrid.dptrow::-webkit-scrollbar{display:none}
+@media(min-width:900px){.dptwrap{max-width:640px}}
+.errshk{animation:errshk .42s cubic-bezier(.36,.07,.19,.97);border-color:var(--bad)!important}
+@keyframes errshk{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+.okchk{display:inline-grid;place-items:center;animation:okpop .32s var(--ease-out,ease-out)}.okchk svg{width:20px;height:20px}
+@keyframes okpop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.cvshine{animation:none;opacity:0}.errshk{animation:none}.okchk,.uidtip{animation:none}}
+</style>
 <script>try{if(document.documentElement.getAttribute('data-theme')==='dark')document.querySelector('meta[name=theme-color]').content='#0E0E10';}catch(e){}</script>
 <style>
 @font-face{font-family:Inter;font-style:normal;font-weight:300;font-display:swap;src:url(/fonts/Inter-Light.woff) format("woff")}
@@ -1060,6 +1103,7 @@ blockquote,.quote{hanging-punctuation:first last}
 <script>
 /* ===================== OSOA Desk — frontend ===================== */
 var VERSIONS=[
+  {v:'2.20.0',d:'18 Dec 2026',s:'User ID explained, state list, live countdown and tidier cards',p:['User ID: tap the (i) next to it to see what each part of the number means (admins only)','State: choose from a list everywhere; old spellings now show the proper name','Address: Aa button fixes ALL CAPS in one tap','Events: live countdown with seconds, status on the right, a shine on the cover and a settings button for admins','Departments: one row of 4 that you can scroll sideways','Tasks: at 100% the app asks if you want to mark the task Done','People cards: extra roles show as a small +1 on the pill','Login: wrong password or code shakes the box; a tick shows when it works','All accounts: filter for Blocked and Being deleted','App settings: Drive copy and slow requests are for the Developer only; the hourly Drive copy starts again by itself','Privacy policy: explains the coded copy kept for blocked and deleted accounts']},
   {v:'2.19.0',d:'18 Dec 2026',s:'Delete and block accounts, Undo for deletes, calmer motion, clearer colours and see-through menu',p:['All accounts: delete an account from Edit (type the username, then hold). You have 7 days to undo. Their name, photo, phone, email and Aadhaar go; expenses, tasks and activity stay as “Deleted user · User ID”','Block an account: logged out everywhere, and their phone number and email can’t make a new account or get codes. Unblock any time','Someone who deletes their own account can join again, and the app still knows if they were an OSOA artist before','Deleting a task or announcement happens at once, with Undo for 5 seconds','Red numbers on More › Tasks and Check-in clear once you open them, and come back only for something new','Going back no longer replays animations; the bottom menu and filters switch at once','Menu transparency at 100% is now fully see-through','“OSOA ID” is now “User ID”; zeros in IDs and codes are slashed so they don’t look like O','Overdue and due-today tasks say so in words','Warmer, consistent greys; dark mode pop-ups sit lighter than cards','Phone numbers, emails and codes are cleaned up as you type them','Shared links show the OSOA logo and title']},
   {v:'2.18.0',d:'16 Dec 2026',s:'Assign tasks to many people with @, task reminders with sound, Admin Settings, photo crop and smoother motion',p:['Tasks: type @ to add people or teams; add as many as you need','Task reminders: everyone assigned gets a reminder with a sound','Require photo proof is now a switch; Roll-Call text is in English','Admin Settings (Admins and Developer): event status tags, menu transparency with live preview, Aadhaar','Profile photo: camera button to change or remove, and move or zoom the photo before saving','App opens straight on your last event without jumping between pages','Needs your attention box removed; waiting items show as red numbers on More','Deleting things now asks you to hold the button, so nothing is deleted by mistake','Cleaner pages: no repeated titles, less empty space, centred logo previews in Resources','Developer has full access in Selection']},
   {v:'2.17.1',d:'15 Dec 2026',s:'Departments: your 4 most-used in one row, plus See all; clearer glass menu',p:['More: one row of your 4 most-used departments, full width; it changes only when another department is used clearly more (at least 3 opens)','See all opens every department in the same boxes','A department with something waiting borrows a box until it is cleared','Phone menu is now as see-through as iOS glass, with labels kept readable']},
@@ -1577,7 +1621,9 @@ function afterAuth(r){
   if(r&&r.otp){return showOtp(r);}
   S.token=r.token;setMe(r.me);localStorage.setItem('osoa-token',r.token);if(r.device)localStorage.setItem('osoa-device',r.device);
   toast('Welcome, '+r.me.fullName.split(' ')[0]);setTimeout(function(){flushQueue();syncUI();},800);var back=sessionStorage.getItem('osoa-back');sessionStorage.removeItem('osoa-back');go(back||'#/');}
-function doLogin(b){$('err').textContent='';busy(b,1);call('api_login',{username:$('f_user').value,password:$('f_pass').value,device:localStorage.getItem('osoa-device')||'',deviceName:deviceName()}).then(afterAuth).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
+function errShake(id){var el=$(id);if(!el)return;el.classList.remove('errshk');void el.offsetWidth;el.classList.add('errshk');try{if(navigator.vibrate)navigator.vibrate(30);}catch(x){}setTimeout(function(){el.classList.remove('errshk');},500);}
+function okThen(b,fn){return function(r){if(b){clearTimeout(b._spT);b._busy=0;b.classList.remove('prog','pending');b.style.minWidth=b.offsetWidth+'px';b.innerHTML='<span class="okchk">'+ic('check')+'</span>';}setTimeout(function(){if(b)b.style.minWidth='';fn(r);},420);};}
+function doLogin(b){$('err').textContent='';busy(b,1);call('api_login',{username:$('f_user').value,password:$('f_pass').value,device:localStorage.getItem('osoa-device')||'',deviceName:deviceName()}).then(okThen(b,afterAuth)).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);errShake('f_pass');});}
 var _otp=null;
 function showOtp(r){_otp=r.challenge;
   $('auth').innerHTML='<div class="authlogo"><div class="logo">'+ic('shield').replace('<svg','<svg style="width:30px;height:30px;color:#fff"')+'</div><h1 style="margin:6px 0 0">2-step verification</h1><p class="sub" style="margin:0;text-align:center">We sent a 6-digit code to <b>'+esc(r.email)+'</b>.</p></div>'+
@@ -1585,7 +1631,7 @@ function showOtp(r){_otp=r.challenge;
   '<label style="font-weight:500;color:var(--txt)"><input type="checkbox" id="f_rem" checked>Remember this device for 30 days</label>'+
   '<div class="err" id="err"></div><button class="btn p full" id="obtn" style="margin-top:14px" onclick="doOtp(this)">Verify</button></div>'+
   '<p style="text-align:center"><a href="javascript:renderLogin()">Back to login</a></p>';setTimeout(function(){var f=$('f_code');if(f)f.focus();},50);}
-function doOtp(b){$('err').textContent='';busy(b,1);call('api_verifyOtp',{challenge:_otp,code:$('f_code').value,remember:$('f_rem').checked,deviceName:deviceName()}).then(afterAuth).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
+function doOtp(b){$('err').textContent='';busy(b,1);call('api_verifyOtp',{challenge:_otp,code:$('f_code').value,remember:$('f_rem').checked,deviceName:deviceName()}).then(okThen(b,afterAuth)).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);errShake('f_code');});}
 var _resetUser='';
 function renderForgot(){_resetUser='';
   authShell('<div class="authlogo"><h1 style="margin:6px 0 0">Reset password</h1><p class="sub" style="margin:0">We will email you a 6-digit code.</p></div><div class="card" style="padding:18px"><label style="margin-top:0">Email</label><input id="f_email" type="email" autocapitalize="none" oninput="if(_resetUser){_resetUser=\'\';$(\'step2\').classList.add(\'hide\');var bb=document.querySelector(\'#auth .btn.p\');if(bb)bb.textContent=\'Send code\';}">'+
@@ -1593,11 +1639,16 @@ function renderForgot(){_resetUser='';
   '<div class="err" id="err"></div><button class="btn p full" style="margin-top:14px" onclick="doForgot(this)">Send code</button></div><p style="text-align:center"><a href="#/">Back to login</a></p>');}
 function doForgot(b){$('err').textContent='';busy(b,1);
   if(!_resetUser)call('api_forgotPassword',{email:$('f_email').value}).then(function(r){_resetUser=r.userId;busy(b,0,'Set new password');$('step2').classList.remove('hide');toast('Code sent to your email');}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});
-  else call('api_resetPassword',{userId:_resetUser,code:$('f_code').value,password:$('f_pass').value,deviceName:deviceName()}).then(function(r){_resetUser='';afterAuth(r);}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
+  else call('api_resetPassword',{userId:_resetUser,code:$('f_code').value,password:$('f_pass').value,deviceName:deviceName()}).then(okThen(b,function(r){_resetUser='';afterAuth(r);})).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);errShake('f_code');});}
 
 /* ============ SIGN UP (Volunteer default / Artist) ============ */
 var STATES=['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'];
 var BLOOD=['A+','A-','B+','B-','AB+','AB-','O+','O-'],TSHIRT=['XS','S','M','L','XL','XXL','XXXL'];
+/* v2.20.0: State is a dropdown everywhere; old spellings and short forms show as the proper name */
+var STATE_ALIAS={'jk':'Jammu and Kashmir','j&k':'Jammu and Kashmir','jammu & kashmir':'Jammu and Kashmir','hp':'Himachal Pradesh','pb':'Punjab','ch':'Chandigarh','uk':'Uttarakhand','uttaranchal':'Uttarakhand','hr':'Haryana','dl':'Delhi','new delhi':'Delhi','nct of delhi':'Delhi','rj':'Rajasthan','up':'Uttar Pradesh','br':'Bihar','sk':'Sikkim','ar':'Arunachal Pradesh','nl':'Nagaland','mn':'Manipur','mz':'Mizoram','tr':'Tripura','ml':'Meghalaya','as':'Assam','wb':'West Bengal','jh':'Jharkhand','od':'Odisha','orissa':'Odisha','cg':'Chhattisgarh','chattisgarh':'Chhattisgarh','chhatisgarh':'Chhattisgarh','mp':'Madhya Pradesh','gj':'Gujarat','daman and diu':'Dadra and Nagar Haveli and Daman and Diu','daman & diu':'Dadra and Nagar Haveli and Daman and Diu','dadra and nagar haveli':'Dadra and Nagar Haveli and Daman and Diu','mh':'Maharashtra','ka':'Karnataka','ga':'Goa','ld':'Lakshadweep','kl':'Kerala','tn':'Tamil Nadu','tamilnadu':'Tamil Nadu','py':'Puducherry','pondicherry':'Puducherry','an':'Andaman and Nicobar Islands','andaman and nicobar':'Andaman and Nicobar Islands','andaman & nicobar':'Andaman and Nicobar Islands','ts':'Telangana','tg':'Telangana','ap':'Andhra Pradesh','la':'Ladakh'};
+function stateNorm(v){v=String(v||'').trim();if(!v)return '';var k=v.toLowerCase().replace(/\s+/g,' ');for(var i=0;i<STATES.length;i++)if(STATES[i].toLowerCase()===k)return STATES[i];return STATE_ALIAS[k]||v;}
+function stateSel(id,val){var v=stateNorm(val),l=STATES.slice().sort(function(a,b){return a.localeCompare(b);}),odd=v&&l.indexOf(v)<0;
+  return '<select id="'+id+'" class="stsel"><option value="">Choose state</option>'+(odd?'<option value="'+esc(v)+'" selected>'+esc(v)+'</option>':'')+l.map(function(x){return '<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>';}
 function statesList(){return '<datalist id="states">'+STATES.map(function(s){return '<option value="'+s+'">';}).join('')+'</datalist>';}
 function opts(list,sel,ph){return (ph?'<option value="">'+ph+'</option>':'')+list.map(function(x){return '<option '+(x===sel?'selected':'')+'>'+esc(x)+'</option>';}).join('');}
 var _suType='volunteer';
@@ -1611,7 +1662,7 @@ function setSuType(t){_suType=t||'member';var vol=_suType==='volunteer';
   '<label class="req">Full name</label><input id="s_name" autocomplete="name">'+
   '<div class="two"><div><label class="req">Username</label><input id="s_user" autocapitalize="none" placeholder="ramesh.kumar"></div><div><label class="req">Password</label><input id="s_pass" type="password" autocomplete="new-password" placeholder="6+ characters"></div></div>'+
   '<div class="two"><div><label class="req">Mobile</label><input id="s_mob" inputmode="tel" placeholder="10 digits"></div><div><label class="req">Email</label><input id="s_email" type="email" autocapitalize="none"></div></div>'+
-  '<div class="two"><div><label class="req">State</label><input id="s_state" list="states"></div><div><label class="req">City</label><input id="s_city"></div></div>'+
+  '<div class="two"><div><label class="req">State</label>'+stateSel('s_state','')+'</div><div><label class="req">City</label><input id="s_city"></div></div>'+
   volExtraFields({})+
   (vol?aadhaarFields(true):'')+parentFields()+statesList()+
   '<label style="font-weight:500;color:var(--txt);margin-top:16px"><input type="checkbox" id="s_terms">I agree that my details are stored and used by the organisers for event management, as described in the <a href="#/privacy" target="_blank">Privacy policy</a> and <a href="#/terms" target="_blank">Terms</a>.</label>'+
@@ -1619,7 +1670,7 @@ function setSuType(t){_suType=t||'member';var vol=_suType==='volunteer';
   if($('s_dob')){$('s_dob').addEventListener('change',minorCheck);$('s_dob').addEventListener('input',minorCheck);}}
 function volExtraFields(m){return '<h3 style="margin-top:20px">Personal details</h3>'+
   '<div class="two"><div><label class="req">Date of birth</label><input id="s_dob" type="date" value="'+esc(dobYmd(m.dob)||m.dob||'')+'"></div><div><label class="req">Blood group</label><select id="s_blood">'+opts(BLOOD,m.bloodGroup,'Choose…')+'</select></div></div>'+
-  '<label class="req">Address</label><textarea id="s_addr" style="min-height:64px">'+esc(m.address||'')+'</textarea>'+
+  '<label class="req">Address</label><div class="aawrap"><textarea id="s_addr" style="min-height:64px">'+esc(m.address||'')+'</textarea>'+aaBtn('s_addr')+'</div>'+
   '<div class="two"><div><label class="req">T-shirt size</label><select id="s_tshirt">'+opts(TSHIRT,m.tshirt,'Choose…')+'</select></div><div><label class="req">Skills & hobbies</label><input id="s_skills" placeholder="Design, painting, anchoring…" value="'+esc(m.skills||'')+'"></div></div>'+
   '<h3 style="margin-top:20px">Emergency contact</h3>'+
   '<div class="three"><div><label class="req">Name</label><input id="s_emn" value="'+esc(m.emName||'')+'"></div><div><label class="req">Relation</label><input id="s_emr" placeholder="Father, Wife…" value="'+esc(m.emRelation||'')+'"></div><div><label class="req">Mobile</label><input id="s_emm" inputmode="tel" value="'+esc(m.emMobile||'')+'"></div></div>';}
@@ -1666,15 +1717,20 @@ function drawHome(){
   if(S.me)h+='<div class="only-phone" style="text-align:center;margin-top:30px">'+versionFoot().replace('btn sm full','btn sm')+'</div>';
   if($('main'))$('main').innerHTML=h;setAccent((S.filter!=='all'?prog(S.filter).color:'')||'#D4A017');
 }
-function evCountdown(e){var d=e&&e.startDate?Math.ceil((new Date(String(e.startDate).slice(0,10)+'T00:00:00')-new Date(new Date().toDateString()))/86400000):NaN;if(isNaN(d))return '';
-  var en=e.endDate?Math.ceil((new Date(String(e.endDate).slice(0,10)+'T00:00:00')-new Date(new Date().toDateString()))/86400000):d;
-  var t=d>1?d+' days to go':d===1?'Starts tomorrow':d===0?'Starts today':en>=0?'Happening now':'';return t?'<div class="evcd">'+t+'</div>':'';}
-function evCard(e){var p=prog(e.programId),my=S.me&&S.me.roles&&S.me.roles[e.eventId],os=isOsoaBrand(p.short,p.logoId);
-  return '<div class="ev" onclick="go(\'#/e/'+e.eventId+'\')"><div class="cv" style="background:'+esc(p.color)+'">'+(e.coverId?'<img loading="lazy" src="'+img(e.coverId)+'"><div class="sh"></div>':'')+
+function evCountdown(e){if(!e||!e.startDate)return '';var st=new Date(String(e.startDate).slice(0,10)+'T00:00:00').getTime(),en=new Date(String(e.endDate||e.startDate).slice(0,10)+'T23:59:59').getTime();if(isNaN(st))return '';
+  if(Date.now()>en)return '';var t=cdText(st,en);return t?'<div class="evcd tnum" data-st="'+st+'" data-en="'+en+'">'+t+'</div>':'';}
+function cdFmt(ms){var s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60,p=function(n){return String(n).padStart(2,'0');};return (d?d+'d ':'')+p(h)+'h '+p(m)+'m '+p(x)+'s';}
+function cdText(st,en){var n=Date.now();if(n<st)return cdFmt(st-n);if(n<=en)return 'Ends in '+cdFmt(en-n);return '';}
+setInterval(function(){var l=document.querySelectorAll('.evcd[data-st]');for(var i=0;i<l.length;i++){var t=cdText(+l[i].getAttribute('data-st'),+l[i].getAttribute('data-en'));if(l[i].textContent!==t)l[i].textContent=t;}},1000);
+function evCard(e){var p=prog(e.programId),my=S.me&&S.me.roles&&S.me.roles[e.eventId],os=isOsoaBrand(p.short,p.logoId),canSet=S.me&&(S.me.isSuper||S.me.isDev||(my&&my.role==='admin'&&my.status==='approved'));
+  return '<div class="ev" onclick="go(\'#/e/'+e.eventId+'\')"><div class="cv" style="background:'+esc(p.color)+'">'+(e.coverId?'<img loading="lazy" src="'+img(e.coverId)+'"><div class="sh"></div>':'')+'<i class="cvshine" aria-hidden="true"></i>'+
+  (canSet?'<button type="button" class="evset" aria-label="Event settings" onclick="event.stopPropagation();evSettings(\''+e.eventId+'\')">'+ic('gear')+'</button>':'')+
   '<div class="lg'+(os?' bmark':'')+'">'+(p.logoId?'<img loading="lazy" decoding="async" src="'+img(p.logoId)+'">':(os?'<img src="/icons/logo-white.png?v=2" alt="OSOA">':'<span>'+esc(String(p.short||'').slice(0,4))+'</span>'))+'</div>'+(os?'':'<div class="nm">'+esc(p.short)+'</div><div class="fn">'+esc(p.name)+'</div>')+'</div><div class="bd">'+
-  '<div class="row" style="align-items:flex-start"><div class="grow"><h3>'+esc(e.name)+'</h3><div class="mut">'+esc(fmtRange(e.startDate,e.endDate))+(e.city?' · '+esc(e.city):'')+'</div><div class="evtags">'+evCountdown(e)+(evTag(e.eventId).vol?'<span class="evtag v">Onboarding volunteers</span>':'')+(evTag(e.eventId).art?'<span class="evtag a">Selecting artists</span>':'')+'</div></div>'+statusBadge(e.status)+'</div>'+
+  '<div class="row" style="align-items:flex-start"><div class="grow"><h3>'+esc(e.name)+'</h3><div class="mut">'+esc(fmtRange(e.startDate,e.endDate))+(e.city?' · '+esc(e.city):'')+'</div></div>'+statusBadge(e.status)+'</div>'+
+  '<div class="evfoot">'+evCountdown(e)+'<div class="evst">'+(evTag(e.eventId).art?'<span class="a">Selecting artists</span>':'')+(evTag(e.eventId).vol?'<span class="v">Onboarding volunteers</span>':'')+'</div></div>'+
   '<div class="btns" style="margin-top:8px">'+(my?'<span class="badge acc">You: '+roleName(my.role)+(my.status!=='approved'?' ('+esc(my.status)+')':'')+'</span>':'')+(e.artistCount?'<span class="badge">'+e.artistCount+' artists</span>':'')+(e.stateCount?'<span class="badge">'+e.stateCount+' states</span>':'')+'</div></div></div>';}
 
+function evSettings(id){var e=(S.events||[]).filter(function(x){return x.eventId===id;})[0];if(e)editEvent(e);}
 /* ============ ACCOUNT ============ */
 function openAccount(){var m=S.me;if(!m)return;
   var accRole=m.isDev?'App Developer':(m.isSuper?'Admin':(m.accountType==='artist'?'Artist account':'Volunteer account'));
@@ -1698,7 +1754,7 @@ function contactDev(){sheet('Contact developer','<p class="sub" style="margin-to
 function sendDev(b){busy(b,1);var f=fileOf('cd_shot');(f?readImg(f,1400):Promise.resolve('')).then(function(sh){return call('api_contactDeveloper',{token:S.token,eventId:S.ev||'',subject:$('cd_sub').value,message:$('cd_msg').value,screenshot:sh||undefined,version:APPV,device:navigator.userAgent});})
   .then(function(){closeSheet();toast('Message sent');}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
 function changePass(){sheet('Change password','<label>Current password</label><input id="c_old" type="password"><label>New password</label><input id="c_new" type="password"><div class="err" id="err"></div><button class="btn p full" style="margin-top:14px" onclick="doChangePass(this)">Change password</button>');}
-function doChangePass(b){busy(b,1);A('api_changePassword',{oldPassword:$('c_old').value,newPassword:$('c_new').value}).then(function(){closeSheet();toast('Password changed');}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
+function doChangePass(b){busy(b,1);A('api_changePassword',{oldPassword:$('c_old').value,newPassword:$('c_new').value}).then(okThen(b,function(){closeSheet();toast('Password changed');})).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);errShake('c_old');});}
 
 var _dpCfg={};
 function dpBox(id,u,opts){
@@ -1800,7 +1856,7 @@ function renderMyProfile(){$('app').innerHTML=shell({title:'Edit profile',subtit
       igRow('Username','<span class="ig-ro">@'+esc(m.username)+'</span>')+
       igRow('Mobile','<input id="s_mob" inputmode="tel" value="'+esc(m.mobile)+'" placeholder="10 digits">',1)+
       igRow('Email','<input id="s_email" type="email" value="'+esc(m.email)+'" placeholder="you@email.com">',1)+
-      igRow('State','<input id="s_state" list="states" value="'+esc(m.state)+'" placeholder="State">',1)+
+      igRow('State',stateSel('s_state',m.state),1)+
       igRow('City','<input id="s_city" value="'+esc(m.city)+'" placeholder="City">',1)+
       igRow('Instagram','<input id="s_ig" autocapitalize="none" placeholder="@yourhandle" value="'+esc(m.instagram)+'">')+
       igRow('Bio','<textarea id="s_bio" placeholder="Short bio">'+esc(m.bio)+'</textarea>',0,'top')+
@@ -1809,7 +1865,7 @@ function renderMyProfile(){$('app').innerHTML=shell({title:'Edit profile',subtit
     '<div class="ig-sec">Personal details</div><div class="ig-list">'+
       igRow('Date of birth','<input id="s_dob" type="date" value="'+esc(dobYmd(m.dob)||m.dob||'')+'">',1)+
       igRow('Blood group','<select id="s_blood">'+opts(BLOOD,m.bloodGroup,'Choose…')+'</select>',1)+
-      igRow('Address','<textarea id="s_addr" placeholder="Full address">'+esc(m.address||'')+'</textarea>',1,'top')+
+      igRow('Address','<textarea id="s_addr" placeholder="Full address">'+esc(m.address||'')+'</textarea>'+aaBtn('s_addr'),1,'top')+
       igRow('T-shirt size','<select id="s_tshirt">'+opts(TSHIRT,m.tshirt,'Choose…')+'</select>',1)+
       igRow('Skills','<input id="s_skills" placeholder="Design, painting, anchoring…" value="'+esc(m.skills||'')+'">',1)+
     '</div>'+
@@ -2040,7 +2096,7 @@ var _keep=[],_new=[];
 function artistForm(){var m=S.me,r=S.data&&S.data.myRole;_keep=r?r.artworks.slice():[];_new=[];
   sheet(r?'Edit registration':'Artist registration','<p class="sub" style="margin-top:0">Registering as <b>'+esc(m.fullName)+'</b> (@'+esc(m.username)+').</p>'+
   '<div class="row" style="gap:12px">'+dpBox('r_photo',m,'me')+'<div class="grow"><div style="font-weight:600">'+esc(m.fullName)+'</div><div class="mut">Tap camera on DP to change photo</div></div></div>'+
-  '<div class="two"><div><label>State</label><input id="r_state" list="states" value="'+esc(m.state)+'"></div><div><label>City</label><input id="r_city" value="'+esc(m.city)+'"></div></div>'+
+  '<div class="two"><div><label>State</label>'+stateSel('r_state',m.state)+'</div><div><label>City</label><input id="r_city" value="'+esc(m.city)+'"></div></div>'+
   '<label class="req">Art category</label><select id="r_cat">'+opts(S.data.categories,r?r.category:m.category,'Choose…')+'</select>'+
   '<label>Artwork title</label><input id="r_title" value="'+esc(r?r.artTitle:'')+'">'+
   '<label class="req">Artwork photos (up to 3)</label><div class="thumbs" id="r_thumbs"></div><input type="file" accept="image/*" multiple class="hide" id="r_files" onchange="addArt(this)">'+
@@ -2210,7 +2266,7 @@ function renderProfileBody(p,uid){
   var h='<div class="row" style="margin-bottom:12px">'+av+'<div class="grow"><b style="font-size:17px">'+esc(p.fullName)+'</b><div class="mut">@'+esc(p.username)+(p.city||p.state?' · '+esc([p.city,p.state].filter(Boolean).join(', ')):'')+'</div>'+(p.teams&&p.teams.length?'<div class="mut" style="margin-top:2px">'+esc(p.teams.join(' · '))+'</div>':'')+'</div></div>'+
   ((p.badges||[]).length||p.canGiveBadge?'<div class="tags" style="margin-bottom:12px">'+(p.badges||[]).map(function(b){return bdgOne(b,p.canGiveBadge?uid:'');}).join('')+(p.canGiveBadge?'<button class="btn sm" style="min-height:26px;padding:2px 10px;border-radius:999px" onclick="giveBadgeForm(\''+jsq(uid)+'\',\''+jsq(p.fullName)+'\')">'+ic('plus')+'Give badge</button>':'')+'</div>':'');
   var kv=[];
-  if(p.osoaCode)kv.push(['User ID','<b class="num0" style="letter-spacing:.04em">'+esc(p.osoaCode)+'</b>']);
+  if(p.osoaCode)kv.push(['User ID','<b class="num0" style="letter-spacing:.04em">'+esc(p.osoaCode)+'</b>'+uidI(p.osoaCode,p.displayRole||(p.accountType==='artist'?'Artist':p.accountType==='member'?'Member':'Volunteer'))]);
   if(p.mobile)kv.push(['Mobile','<a href="tel:'+esc(p.mobile)+'">'+esc(p.mobile)+'</a> · <a target="_blank" rel="noopener" href="'+waLink(p.mobile,'')+'">WhatsApp</a>']);
   if(p.email)kv.push(['Email',esc(p.email)]);
   if(p.instagram)kv.push(['Instagram',esc(p.instagram)]);
@@ -2400,7 +2456,10 @@ function doGrant(uid,b){busy(b,1);var v=durVal();A('api_grantAccess',{eventId:S.
 function bdgOne(b,rm){return '<span class="bdg t-'+esc(b.tone||'gray')+'" title="'+esc(b.note||b.label)+'">'+esc(b.label)+(rm&&b.id?'<button onclick="event.stopPropagation();removeBadge(\''+b.id+'\',\''+rm+'\')" aria-label="Remove badge">×</button>':'')+'</span>';}
 function bdgs(uid,max){var l=(S.data&&S.data.badges&&S.data.badges[uid])||[];if(!l.length)return '';max=max||2;
   var g=l.filter(function(b){return b.given;}),a=l.filter(function(b){return !b.given;}),o=a.concat(g);
-  return '<span class="bdgs">'+o.slice(0,max).map(function(b){return bdgOne(b);}).join('')+(o.length>max?'<span class="bdg t-gray">+'+(o.length-max)+'</span>':'')+'</span>';}
+  var sh=o.slice(0,max).map(function(b){return bdgOne(b);});
+  if(o.length>max){var rest=o.slice(max).map(function(b){return b.label;}).join(', '),last=sh.pop(),k=last.lastIndexOf('</span>');
+    sh.push(last.slice(0,k)+'<sup class="bdgsup" role="button" tabindex="0" title="'+esc(rest)+'" onclick="event.stopPropagation();toast(this.title)">+'+(o.length-max)+'</sup>'+last.slice(k));}
+  return '<span class="bdgs">'+sh.join('')+'</span>';}
 function giveBadgeForm(uid,name){var cat=S.data.badgeCatalog||[];window._bk='';
   sheet('Give a badge',''+'<p class="sub" style="margin-top:0">Choose a badge for <b>'+esc(name)+'</b>. They will get a notification.</p><div class="sug" id="bk">'+cat.map(function(b){return '<div class="chip bdgchip" data-k="'+b.key+'" onclick="[].forEach.call($(\'bk\').children,function(c){c.classList.remove(\'on\')});this.classList.add(\'on\');window._bk=this.dataset.k;$(\'bk_lab\').value=\'\'">'+esc(b.label)+'</div>';}).join('')+'</div>'+
   '<label>Or create your own</label><input id="bk_lab" placeholder="e.g. Best Decorator" maxlength="30" oninput="if(this.value){window._bk=\'\';[].forEach.call($(\'bk\').children,function(c){c.classList.remove(\'on\')})}">'+
@@ -2561,8 +2620,12 @@ function pickStatus(s){_pick=s;$('stsel').classList.toggle('hide',!s);$('pgbox')
   [].forEach.call(document.querySelectorAll('.stbtns [data-s]'),function(b){b.classList.toggle('on',b.dataset.s===s);});
   if(s){$('stlab').innerHTML='New status: '+tsPill(s);$('nlab').textContent=(s==='cant'||s==='blocked')?'Reason (required)':'Note (optional)';$('nlab').className=(s==='cant'||s==='blocked')?'req':'';$('tnote').placeholder={cant:'Why can\'t this be completed?',blocked:'What help do you need?',partial:'What is done and what is left?',progress:'Any note?',todo:'Why reopen?'}[s];$('tnote').focus();$('tpost').textContent='Save status';}
   else{$('nlab').textContent='Add a note or update';$('nlab').className='';$('tpost').textContent='Post update';}}
-function saveTaskProg(id,val){var n=Math.max(0,Math.min(100,Number(val)||0)),tk=((S.data||{}).tasks||[]).filter(function(x){return x.taskId===id;})[0];
+function saveTaskProg(id,val){var n=Math.max(0,Math.min(100,Number(val)||0)),tk=((S.data||{}).tasks||[]).filter(function(x){return x.taskId===id;})[0],was=tk?Number(tk.progress)||0:0;
+  if(n===100&&was<100&&tk&&tk.status!=='done')setTimeout(function(){askDone(tk);},250);
   M('api_updateTask',{taskId:id,progress:n},{label:'Progress '+n+'%: '+(tk?tk.title:'task'),local:function(){if(tk)tk.progress=n;}}).then(function(d){if(tk)tk.progress=n;if(!d||!d.queued)toast('Progress: '+n+'%');if(d&&!d.queued&&d.event){S.data=d;cacheSet('ev:'+S.ev,d);}}).catch(function(e){toast(errMsg(e),1);});}
+function askDone(t){var pf=t.photoProof;
+  sheet('All done?','<p class="sub" style="margin-top:0">'+(pf?'Progress is 100%. This task needs a photo proof. Add a photo in the update box, then tap Mark as Done.':'Progress is 100%. Mark this task as Done?')+'</p>'+
+    '<div class="btns" style="margin-top:14px">'+(pf?'<button class="btn p full" onclick="closeSheet();openTask(\''+t.taskId+'\')">OK</button>':'<button class="btn" style="flex:1" onclick="closeSheet()">Not yet</button><button class="btn p" style="flex:1" id="askdone_b" onclick="quickDone(\''+t.taskId+'\',this)">Mark as done</button>')+'</div>');}
 function addTaskFiles(inp){var fs=[].slice.call(inp.files,0,5-_tfiles.length);
   Promise.all(fs.map(function(f){if(/^image\//.test(f.type))return readImg(f,1600).then(function(d){return {name:f.name.replace(/\.\w+$/,'.jpg'),type:'image/jpeg',data:d};});
     if(f.size>10*1024*1024)return Promise.reject(f.name+' is larger than 10 MB.');
@@ -2770,8 +2833,10 @@ function deptTop4(list){
   list.filter(function(x){return x.badge&&show.indexOf(x.id)<0;}).forEach(function(x){for(var k=show.length-1;k>=0;k--){if(!byId[show[k]].badge){show[k]=x.id;return;}}});
   return show.map(function(id){return byId[id];}).filter(Boolean);}
 function dBox(x){return '<button type="button" class="dbox" title="'+esc(x.name)+'" onclick="closeSheet&&$(\'sheetbg\')&&closeSheet();'+x.js+'">'+ic(x.icon)+'<span class="dnm">'+esc(x.short)+'</span>'+(x.badge?'<span class="dot">'+x.badge+'</span>':'')+'</button>';}
-function deptGrid(list){if(!list.length)return '';_dAll=list;var top=deptTop4(list);
-  return '<div class="msec dsec"><span>Departments</span>'+(list.length>4?'<button type="button" class="dsee" onclick="deptAll()">See all '+ic('chevR')+'</button>':'')+'</div><div class="dptgrid">'+top.map(dBox).join('')+'</div>';}
+function deptGrid(list){if(!list.length)return '';_dAll=list;var top=deptTop4(list),ids={};top.forEach(function(x){ids[x.id]=1;});
+  var rest=list.filter(function(x){return !ids[x.id];}).sort(function(a,b){return String(a.short||a.name).localeCompare(String(b.short||b.name));});
+  return '<div class="msec dsec"><span>Departments</span></div><div class="dptwrap'+(rest.length?' more':'')+'"><div class="dptgrid dptrow" onscroll="dptFade(this)">'+top.concat(rest).map(dBox).join('')+'</div></div>';}
+function dptFade(el){var w=el.parentNode;if(w)w.classList.toggle('more',el.scrollLeft+el.clientWidth<el.scrollWidth-4);}
 var _dAll=[];
 function deptAll(){sheet('All departments','<div class="dptgrid">'+_dAll.map(dBox).join('')+'</div>');setTimeout(fitDeptNames,30);}
 // a word never breaks in the middle: long words make that box's text a little smaller instead
@@ -2809,7 +2874,7 @@ function drawMore(){var d=S.data,sup=S.me.isSuper,admin=d.role==='admin',head=(d
     return '<div class="msec">'+esc(title)+'</div><div class="card menu" style="padding:2px 14px">'+body+'</div>';};
   var h='<h1>More</h1>'+deptGrid(depts)+grp('Operations',ops)+grp('Resources & Updates',res)+grp('Admin & Setup',adm)+grp('Account',acc)+
     '<div class="only-phone" style="margin-top:20px;text-align:center">'+versionFoot().replace('btn sm full','btn sm')+'</div>';
-  $('main').innerHTML=h;fitDeptNames();syncUI();}
+  $('main').innerHTML=h;fitDeptNames();var dr=document.querySelector('.dptrow');if(dr)dptFade(dr);syncUI();}
 function drawAnnPage(){var d=S.data,can=d.sections.tasks,l=d.announcements||[];
   var h='<h1>Announcements</h1>';
   if(can)h+='<div class="card"><label style="margin-top:0">Title</label><input id="n_title"><label>Message</label><textarea id="n_body"></textarea><label>Who should see it</label><select id="n_aud"><option value="all">Everyone (volunteers and artists)</option><option value="volunteer">Volunteers only</option><option value="artist">Artists only</option></select><div class="err" id="err"></div><button class="btn p" style="margin-top:12px" onclick="postAnn(this)">Post</button></div>';
@@ -3019,7 +3084,7 @@ function editEvent(e){e=e||{};var isNew=!e.eventId;
   '<label class="req">Event name</label><input id="e_name" value="'+esc(e.name)+'" placeholder="OSOA 2026 — Raipur">'+
   '<div class="two"><div><label class="req">Start date</label><input id="e_start" type="date" value="'+esc(e.startDate)+'"></div><div><label>End date</label><input id="e_end" type="date" value="'+esc(e.endDate)+'"></div></div>'+
   '<div class="two"><div><label>Time</label><input id="e_time" value="'+esc(e.time)+'" placeholder="10 AM – 6 PM"></div><div><label>Status</label><select id="e_status">'+opts(['Upcoming','Live','Completed'],e.status||'Upcoming')+'</select></div></div>'+
-  '<label>Venue</label><input id="e_venue" value="'+esc(e.venue)+'"><div class="two"><div><label>City</label><input id="e_city" value="'+esc(e.city)+'"></div><div><label>State</label><input id="e_state" list="states" value="'+esc(e.state)+'"></div></div>'+
+  '<label>Venue</label><input id="e_venue" value="'+esc(e.venue)+'"><div class="two"><div><label>City</label><input id="e_city" value="'+esc(e.city)+'"></div><div><label>State</label>'+stateSel('e_state',e.state)+'</div></div>'+
   '<label>Google Maps link</label><input id="e_map" value="'+esc(e.mapUrl)+'" placeholder="https://maps.app.goo.gl/…">'+
   '<div class="two"><div><label>Contact name</label><input id="e_cname" value="'+esc(e.contactName)+'"></div><div><label>Contact phone</label><input id="e_cphone" inputmode="tel" value="'+esc(e.contactPhone)+'"></div></div>'+
   '<label>About the event</label><textarea id="e_about">'+esc(e.about)+'</textarea><label>Cover photo</label><input id="e_cover" type="file" accept="image/*">'+
@@ -3048,10 +3113,34 @@ function saveProg(b,id){busy(b,1);var f=fileOf('g_logo');
   (f?readImg(f,512,'image/png'):Promise.resolve('')).then(function(lg){return A('api_saveProgram',{program:{programId:id||undefined,name:$('g_name').value,short:$('g_short').value,deskName:$('g_desk').value,color:$('g_color').value.trim(),logo:lg||undefined,removeLogo:$('g_rm')&&$('g_rm').checked}});})
   .then(function(l){S.programs=l;var c=cacheGet('init');if(c){c.programs=l;cacheSet('init',c);}closeSheet();toast('Saved');drawPrograms();}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
 function renderPeople(){adminPage('All accounts',skel(4));(S.me?Promise.resolve():loadInit()).then(function(){return A('api_allUsers',{});}).then(drawPeople).catch(function(e){$('main').innerHTML='<div class="empty">'+esc(errMsg(e))+'</div>';});}
-function drawPeople(l){window._people=l;$('main').innerHTML='<h1>All accounts</h1><p class="sub" style="margin:0 0 10px">'+l.length+' accounts · '+l.filter(function(u){return u.accountType==='artist';}).length+' artists · '+l.filter(function(u){return u.accountType!=='artist';}).length+' volunteers</p><div class="sx"><input id="pq" aria-label="Search accounts" placeholder="Search name, username, User ID, mobile, state" oninput="this.classList.toggle(\'has\',!!this.value);drawPeopleList()"></div><div class="card" style="padding:2px 14px;margin-top:10px" id="plist"></div>';drawPeopleList();}
+function drawPeople(l){window._people=l;$('main').innerHTML='<h1>All accounts</h1><p class="sub" style="margin:0 0 10px">'+l.length+' accounts · '+l.filter(function(u){return u.accountType==='artist';}).length+' artists · '+l.filter(function(u){return u.accountType!=='artist';}).length+' volunteers</p><div class="sx"><input id="pq" aria-label="Search accounts" placeholder="Search name, username, User ID, mobile, state" oninput="this.classList.toggle(\'has\',!!this.value);drawPeopleList()"></div><div class="chips" id="pfil" style="margin-top:10px"></div><div class="card" style="padding:2px 14px;margin-top:10px" id="plist"></div>';drawPeopleList();}
+function addrCase(v){return String(v||'').replace(/[A-Za-z][A-Za-z']*/g,function(w){if(w.length<=3&&w===w.toUpperCase()&&!/[AEIOU]/.test(w))return w;return w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();}).replace(/[ \t]{2,}/g,' ').trim();}
+function aaBtn(id){return '<button type="button" class="btn sm aabtn" style="flex:none" onclick="var x=$(\''+id+'\');x.value=addrCase(x.value);x.dispatchEvent(new Event(\'input\'))" title="Fix ALL CAPS to Title Case" aria-label="Fix capitals">Aa</button>';}
 function toTitleCase(s){return String(s||'').trim().toLowerCase().replace(/\b([a-z])/g,function(m,c){return c.toUpperCase();});}
 function fz(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9@]/g,'');}
-function drawPeopleList(){var q=fz($('pq').value),l=window._people.filter(function(u){return !q||fz([u.fullName,u.username,u.osoaCode,u.mobile,u.email,u.state,u.displayRole].join(' ')).indexOf(q)>=0;});
+/* ---- v2.20.0: User ID (i) bubble ---- */
+var UID_STATES={'01':'Jammu and Kashmir','02':'Himachal Pradesh','03':'Punjab','04':'Chandigarh','05':'Uttarakhand','06':'Haryana','07':'Delhi','08':'Rajasthan','09':'Uttar Pradesh','10':'Bihar','11':'Sikkim','12':'Arunachal Pradesh','13':'Nagaland','14':'Manipur','15':'Mizoram','16':'Tripura','17':'Meghalaya','18':'Assam','19':'West Bengal','20':'Jharkhand','21':'Odisha','22':'Chhattisgarh','23':'Madhya Pradesh','24':'Gujarat','25':'Daman and Diu','26':'Dadra and Nagar Haveli and Daman and Diu','27':'Maharashtra','29':'Karnataka','30':'Goa','31':'Lakshadweep','32':'Kerala','33':'Tamil Nadu','34':'Puducherry','35':'Andaman and Nicobar Islands','36':'Telangana','37':'Andhra Pradesh','38':'Ladakh','99':'State not filled in'};
+function uidI(code,now){return ' <button type="button" class="uidi" aria-label="What this User ID means" data-c="'+esc(code)+'" data-n="'+esc(now||'')+'" onclick="event.stopPropagation();uidTip(this)">i</button>';}
+function ordinal(n){var s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
+function uidTip(b){var old=$('uidtip');if(old){var same=old._b===b;old.remove();if(same)return;}
+  var c=String(b.getAttribute('data-c')||''),now=b.getAttribute('data-n')||'';
+  var rows=[];
+  if(/^\d{9}$/.test(c)){var st=c.slice(0,2),yy=c.slice(2,4),t=c.slice(4,5),sq=Number(c.slice(5));
+    var tn={'1':'Artist','2':'Volunteer','0':'Member'}[t]||'Account';
+    rows=[[st,UID_STATES[st]||'State code'],[yy,'Joined in 20'+yy],[t,tn+' when joined'+(now&&now.toLowerCase().indexOf(tn.toLowerCase())<0?' · now '+now:'')],[c.slice(5),ordinal(sq)+' account in OSOA']];}
+  var w=document.createElement('div');w.id='uidtip';w.className='uidtip';w._b=b;w.setAttribute('role','dialog');
+  w.innerHTML='<div class="uidh">Only admins can see this.</div><div>Every person has their own unique ID.</div>'+
+    (rows.length?'<div class="uidid num0">ID '+esc(c)+'</div><div class="uidk">'+rows.map(function(r){return '<b class="num0">'+esc(r[0])+'</b><span>'+esc(r[1])+'</span>';}).join('')+'</div>':'')+
+    '<ul><li>This ID never changes, even if the name, state or role changes.</li><li>It stays even after the account is deleted.</li><li>You can search for a person by this ID.</li></ul>';
+  document.body.appendChild(w);
+  var r=b.getBoundingClientRect(),W=Math.min(300,window.innerWidth-24),x=Math.max(12,Math.min(window.innerWidth-W-12,r.left+r.width/2-W/2));
+  w.style.width=W+'px';w.style.left=x+'px';var h=w.offsetHeight,y=r.bottom+8;if(y+h>window.innerHeight-12)y=Math.max(12,r.top-h-8);w.style.top=y+'px';
+  setTimeout(function(){var off=function(ev){if(w.contains(ev.target))return;close();},sc=function(){close();},close=function(){w.remove();document.removeEventListener('pointerdown',off,true);window.removeEventListener('scroll',sc,true);};
+    document.addEventListener('pointerdown',off,true);window.addEventListener('scroll',sc,true);},0);}
+var _pFil='all';
+function drawPeopleList(){var all=window._people||[],nb=all.filter(function(u){return u.isDisabled&&!u.delPendingAt;}).length,nd=all.filter(function(u){return u.delPendingAt;}).length;
+  if($('pfil'))$('pfil').innerHTML=[['all','All'],['blocked','Blocked'+(nb?' ('+nb+')':'')],['deleting','Being deleted'+(nd?' ('+nd+')':'')]].map(function(x){return '<div class="chip '+(_pFil===x[0]?'on':'')+'" onclick="_pFil=\''+x[0]+'\';drawPeopleList()">'+x[1]+'</div>';}).join('');
+  var q=fz($('pq').value),l=all.filter(function(u){if(_pFil==='blocked'&&!(u.isDisabled&&!u.delPendingAt))return false;if(_pFil==='deleting'&&!u.delPendingAt)return false;return !q||fz([u.fullName,u.username,u.osoaCode,u.mobile,u.email,u.state,u.displayRole].join(' ')).indexOf(q)>=0;});
   $('plist').innerHTML=l.map(function(u){
     var badge=u.isDev?' <span class="badge t-dark">App Developer</span>':(u.isSuper?' <span class="badge acc">Admin</span>':'');
     var roleTxt=u.displayRole||(u.accountType==='artist'?'Artist':'Volunteer');
@@ -3060,8 +3149,8 @@ function drawPeopleList(){var q=fz($('pq').value),l=window._people.filter(functi
     if(u.isDev)acts+='<span class="mut" style="font-size:12px">Protected</span>';
     else if(u.self)acts+='<span class="mut" style="font-size:12px">Your account</span>';
     else acts+='<button class="btn sm" onclick="toggleSuper(\''+u.userId+'\','+(!u.isSuper)+',this)">'+(u.isSuper?'Remove admin':'Make admin')+'</button>'+(u.delPendingAt?'<button class="btn sm" onclick="undoDelUser(\''+u.userId+'\',this)">Undo delete</button>':'<button class="btn sm '+(u.isDisabled?'ok':'bad')+'" onclick="toggleDisabled(\''+u.userId+'\','+(!u.isDisabled)+',this)">'+(u.isDisabled?'Unblock':'Block')+'</button>');
-    return '<div class="li" style="flex-wrap:wrap;gap:10px"><div style="cursor:pointer" onclick="openProfile(\''+u.userId+'\')">'+avatar(u)+'</div><div class="grow" style="cursor:pointer;min-width:190px" onclick="openProfile(\''+u.userId+'\')"><b>'+esc(u.fullName)+badge+(u.delPendingAt?' <span class="badge bad">'+esc(delLeft(u))+'</span>':(u.isDisabled?' <span class="badge bad">Blocked</span>':''))+'</b><span class="mut">@'+esc(u.username)+' · '+esc(roleTxt)+(u.osoaCode?' · User ID <span class="num0">'+esc(u.osoaCode)+'</span>':'')+(u.mobile?' · '+esc(u.mobile):'')+(u.state?' · '+esc(u.state):'')+'</span></div>'+
-      '<div class="btns" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">'+acts+'</div></div>';}).join('')||'<div class="empty">No one found.</div>';}
+    return '<div class="li" style="flex-wrap:wrap;gap:10px"><div style="cursor:pointer" onclick="openProfile(\''+u.userId+'\')">'+avatar(u)+'</div><div class="grow" style="cursor:pointer;min-width:190px" onclick="openProfile(\''+u.userId+'\')"><b>'+esc(u.fullName)+badge+(u.delPendingAt?' <span class="badge bad">'+esc(delLeft(u))+'</span>':(u.isDisabled?' <span class="badge bad">Blocked</span>':''))+'</b><span class="mut">@'+esc(u.username)+' · '+esc(roleTxt)+(u.osoaCode?' · User ID <span class="num0">'+esc(u.osoaCode)+'</span>'+uidI(u.osoaCode,roleTxt):'')+(u.mobile?' · '+esc(u.mobile):'')+(u.state?' · '+esc(stateNorm(u.state)):'')+'</span></div>'+
+      '<div class="btns" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">'+acts+'</div></div>';}).join('')||'<div class="empty">'+(_pFil==='blocked'?'No one is blocked.':_pFil==='deleting'?'No account is being deleted.':'No one found.')+'</div>';}
 function toggleSuper(id,v,b){bigConfirm(v?'Make admin':'Remove admin',v?'This person will get full admin access to all events and all data.':'This person will lose admin access.',v?'Give access':'Remove access',function(){busy(b,1);A('api_setSuper',{userId:id,value:v}).then(function(l){window._people=l;drawPeopleList();toast('Updated');}).catch(function(e){busy(b,0);toast(errMsg(e),1);});});}
 function toggleDisabled(id,v,b){var go2=function(){busy(b,1);A('api_setDisabled',{userId:id,value:v}).then(function(l){window._people=l;drawPeopleList();toast('Updated');}).catch(function(e){busy(b,0);toast(errMsg(e),1);});};
   if(v)bigConfirm('Block account','They are logged out on every device. Their phone number and email can’t be used to make a new account, and no codes are sent to them. You can unblock later.','Block',go2);else bigConfirm('Unblock account','They can log in again and their phone number and email can be used again.','Unblock',go2);}
@@ -3069,7 +3158,7 @@ function toggleDisabled(id,v,b){var go2=function(){busy(b,1);A('api_setDisabled'
 function delUserBlock(uid,p){var u=(window._people||[]).filter(function(x){return x.userId===uid;})[0];if(!u||u.isDev||u.self||!(S.me&&S.me.isSuper))return '';
   if(u.isSuper&&!(S.me&&S.me.username==='vaibhavtandon'))return '<div class="dzone"><b>Delete account</b><p class="mut">Only the Developer can delete an Admin account.</p></div>';
   if(u.delPendingAt)return '<div class="dzone"><b>Being deleted</b><p class="mut">'+esc(delLeft(u))+'. Until then you can bring it back.</p><button class="btn full" onclick="undoDelUser(\''+jsq(uid)+'\',this)">Undo delete</button></div>';
-  return '<div class="dzone"><b>Delete account</b><p class="mut">Removes their name, photo, phone, email, Aadhaar and profile. Expenses, tasks and activity stay, shown as “Deleted user · User ID '+esc(u.osoaCode||'')+'”. You have 7 days to undo.</p>'+
+  return '<div class="dzone"><b>Delete account</b><p class="mut">Removes their name, photo, phone, email, Aadhaar and profile. Expenses, tasks and activity stay, shown as “Deleted user · User ID '+esc(u.osoaCode||'')+'”'+(u.osoaCode?uidI(u.osoaCode,u.displayRole||''):'')+'. You have 7 days to undo.</p>'+
     '<label>Type <b>'+esc(u.username)+'</b> to confirm</label><input id="du_conf" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+esc(u.username)+'" oninput="$(\'du_go\').disabled=this.value.trim().toLowerCase()!==\''+jsq(String(u.username).toLowerCase())+'\'">'+
     '<button type="button" class="btn bad full holdbtn" id="du_go" disabled style="margin-top:10px"><i></i><span>Hold to delete account</span></button></div>';}
 function delLeft(u){var d=Math.max(0,7-Math.floor((Date.now()-new Date(u.delPendingAt).getTime())/864e5));return d>1?'Deleted for good in '+d+' days':d===1?'Deleted for good tomorrow':'Deleted for good today';}
@@ -3090,12 +3179,12 @@ function editUserForm(uid,fromAll){sheet('Edit profile',skel(4));
         igRow('Blood group','<select id="eu_bg">'+opts(['','A+','A-','B+','B-','O+','O-','AB+','AB-'],p.bloodGroup)+'</select>')+
         igRow('Mobile','<input id="eu_mob" inputmode="tel" value="'+esc(p.mobile||'')+'">')+
         igRow('Email','<input id="eu_email" type="email" value="'+esc(p.email||'')+'">')+
-        igRow('State','<input id="eu_state" list="states" value="'+esc(p.state||'')+'">')+
+        igRow('State',stateSel('eu_state',p.state||''))+
         igRow('City','<input id="eu_city" value="'+esc(p.city||'')+'">')+
         igRow('Instagram','<input id="eu_ig" autocapitalize="none" value="'+esc(p.instagram||'')+'">')+
         igRow('T-shirt size','<select id="eu_ts">'+opts(['','XS','S','M','L','XL','XXL','XXXL'],p.tshirt)+'</select>')+
         igRow('Skills & hobbies','<input id="eu_sk" value="'+esc(p.skills||'')+'">')+
-        igRow('Address','<input id="eu_addr" value="'+esc(p.address||'')+'">')+
+        igRow('Address','<input id="eu_addr" value="'+esc(p.address||'')+'">'+aaBtn('eu_addr'))+
         igRow('Bio','<textarea id="eu_bio" placeholder="Short bio">'+esc(p.bio||'')+'</textarea>',0,'top')+
       '</div>'+
       '<div class="ig-list" style="margin-top:12px"><div class="ig-row" style="padding:10px 14px"><div class="grow"><b>Show birthday to team</b></div><label class="switch"><input type="checkbox" id="eu_sb" '+(p.showBirthday!==false?'checked':'')+'><i></i></label></div></div>'+
@@ -3897,14 +3986,14 @@ function r0(){return CAL.data||{colors:['#3b82f6']};}
 function appSettings(){sheet('App settings','<div class="sk" style="height:200px"></div>');A('api_readableInfo',{}).then(drawAppSettings).catch(function(e){closeSheet();toast(errMsg(e),1);});}
 function drawAppSettings(r){S.settings=r.settings||S.settings;var on=aadOn();
   sheet('App settings','<div class="card"><div class="row"><div class="grow"><b>Aadhaar collection</b><div class="mut">'+(on?'ON — volunteers must give Aadhaar number and photo.':'OFF — Aadhaar fields are hidden. Aadhaar already collected is kept safely and hidden.')+'</div></div><label class="switch"><input type="checkbox" '+(on?'checked':'')+' onchange="setAadhaar(this)"><i></i></label></div></div>'+
-  shakeCard()+
-  '<div class="card"><b>Readable copy in Google Drive</b><div class="mut" style="margin-top:4px">All app data as clean Google Sheets in My Drive › My Apps › OSOA Desk › 11. Readable Data. Updated automatically every hour.</div><div style="margin-top:8px">Last updated: <b>'+esc(r.lastUpdated||'not yet')+'</b></div>'+
-  '<div class="btns" style="margin-top:10px"><a class="btn sm" target="_blank" rel="noopener" href="'+esc(r.folderUrl)+'">'+ic('eye')+'Open folder</a><button class="btn sm p" onclick="updateReadable(this)">Update now</button></div></div>'+
+  shakeCard()+(S.me&&S.me.isDev?
+  '<div class="card"><b>Readable copy in Google Drive</b> <span class="badge t-dark" style="font-size:10.5px">Developer only</span><div class="mut" style="margin-top:4px">All app data as clean Google Sheets in My Drive › My Apps › OSOA Desk › 11. Readable Data. Updated automatically every hour.</div><div style="margin-top:8px">Last updated: <b>'+esc(r.lastUpdated||'not yet')+'</b></div>'+
+  '<div class="btns" style="margin-top:10px"><a class="btn sm" target="_blank" rel="noopener" href="'+esc(r.folderUrl)+'">'+ic('eye')+'Open folder</a><button class="btn sm p" onclick="updateReadable(this)">Update now</button></div>'+(r.readableNote?'<div class="mut" style="margin-top:8px;color:var(--bad)">'+esc(r.readableNote)+'</div>':'')+'</div>':'')+
   (S.ev?'<div class="card"><div class="row"><div class="grow"><b>Data health & repair</b><div class="mut">Find duplicate or broken entries in this event and fix them automatically.</div></div><button class="btn sm" onclick="closeSheet();setTab(\'health\')">'+ic('shield')+'Open check</button></div></div>':'')+
-  '<div class="card"><b>Slow requests</b><div class="mut" style="margin-top:4px">Anything that took longer than 3 seconds on the server.</div>'+((r.slow||[]).length?'<div class="kv" style="margin-top:6px">'+r.slow.map(function(x){return '<div>'+esc(x.fn)+' · '+esc(x.at)+'</div><div>'+(Math.round(x.ms/100)/10)+' s</div>';}).join('')+'</div>':'<div style="margin-top:6px">None recently</div>')+'</div>'+retentionCard());}
+  (S.me&&S.me.isDev?'<div class="card"><b>Slow requests</b> <span class="badge t-dark" style="font-size:10.5px">Developer only</span><div class="mut" style="margin-top:4px">Anything that took longer than 3 seconds on the server.</div>'+((r.slow||[]).length?'<div class="kv" style="margin-top:6px">'+r.slow.map(function(x){return '<div>'+esc(x.fn)+' · '+esc(x.at)+'</div><div>'+(Math.round(x.ms/100)/10)+' s</div>';}).join('')+'</div>':'<div style="margin-top:6px">None recently</div>')+'</div>':'')+retentionCard());}
 function shakeCfg(){var d={on:true,secs:15,cards:'urgent_high_overdue',style:'shake'},s=(S.settings&&S.settings.shake)||{};Object.keys(d).forEach(function(k){if(s[k]!==undefined)d[k]=s[k];});return d;}
 function shakeCard(){var s=shakeCfg();return '<div class="card"><div class="row"><div class="grow"><b>Task shake</b><div class="mut">Gently moves important task cards on the Dashboard / Home when nobody has touched the screen for a while.</div></div><label class="switch"><input type="checkbox" id="sk_on" '+(s.on?'checked':'')+'><i></i></label></div>'+
-  '<div class="two"><div><label>Wait time (seconds, 5–3600)</label><input id="sk_secs" type="number" min="5" max="3600" step="1" value="'+s.secs+'"></div><div><label>Style</label><select id="sk_style"><option value="shake" '+(s.style==='shake'?'selected':'')+'>Gentle shake (default)</option><option value="bounce" '+(s.style==='bounce'?'selected':'')+'>Bounce</option></select></div></div>'+
+  '<div class="two"><div><label>Wait time (seconds, 5–3600)</label><input id="sk_secs" type="number" min="5" max="3600" step="1" value="'+s.secs+'"></div><div><label>Style</label><select id="sk_style"><option value="shake" '+(s.style==='shake'?'selected':'')+'>Gentle (default)</option><option value="bounce" '+(s.style==='bounce'?'selected':'')+'>Bounce</option></select></div></div>'+
   '<label>Which cards</label><select id="sk_cards">'+[['urgent','Urgent only'],['urgent_high','Urgent + High'],['urgent_high_overdue','Urgent + High + overdue']].map(function(x){return '<option value="'+x[0]+'" '+(s.cards===x[0]?'selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>'+
   '<div class="err" id="sk_err"></div><div class="btns" style="margin-top:10px"><button class="btn sm" onclick="previewShake()">Preview</button><button class="btn sm p" onclick="saveShake(this)">Save</button></div></div>';}
 function previewShake(){var st=$('sk_style').value,box=document.createElement('div');box.className='tc pr-urgent shk';box.style.cssText='margin-top:10px;padding:12px;border-radius:12px;background:#d9443f;color:#fff';box.textContent='Preview: urgent task';$('sk_err').innerHTML='';$('sk_err').appendChild(box);setTimeout(function(){box.classList.add(st==='bounce'?'bouncing':'shaking');},50);setTimeout(function(){box.remove();},1800);}
@@ -3998,7 +4087,7 @@ var PRIVACY=[
 ['Why we use it','To run events: registering and selecting artists, organising volunteers and teams, travel and stay, food and safety, certificates, finance and communication. Health details are used only to keep you safe and fed at the event. Public artist pages show artists’ work to visitors.'],
 ['Who can see it','Only the organisers who need it for their role: super admins, event admins, Project Leads for their team, and the selection committee for artists. Aadhaar is visible only to admins and every view is recorded. Public artist pages show only your name, city, art forms, bio, links, portfolio and OSOA journey — never your phone, email, address, health details or Aadhaar. Artists under 18 have no public page unless their parent allows it.'],
 ['Services we use','Google (Apps Script, Sheets, Drive, Gmail) stores the data and sends emails; Cloudflare hosts the website; fonts are self-hosted inside the app (no third-party font servers). We do not sell your data and we do not use advertising or tracking.'],
-['How long we keep it','Aadhaar and health details (allergies, accessibility needs, blood group) are deleted automatically [90] days after your last event ends. Other account data is kept while your account is active. Daily backups are kept for 14 days. Money records are kept as required for accounts, without your name once you delete your account.'],
+['How long we keep it','Aadhaar and health details (allergies, accessibility needs, blood group) are deleted automatically [90] days after your last event ends. Other account data is kept while your account is active. Daily backups are kept for 14 days. If an account is deleted, its personal details can be restored for 7 days and are then removed for good. When an account is deleted or blocked, we keep only a one-way coded copy (a hash) of its mobile number and email, never the number or email itself, so that a blocked person cannot sign up again and a returning artist can be recognised. Money records are kept as required for accounts, without your name once you delete your account.'],
 ['Your rights','You can see and edit your details in My profile, download a copy of your data (Download my data), withdraw consent, and delete your account (Delete my account). You can also contact us at [email]. If you are not satisfied, you can complain to the Data Protection Board of India.'],
 ['Children','Anyone under 18 needs consent from a parent or guardian when signing up. We email the parent to confirm. Children’s public artist pages stay off unless the parent allows them.'],
 ['Security','Passwords are stored in a scrambled (hashed) form, admins need a login code on new devices, and access is limited by role. If a data breach affects you, we will tell you and the Data Protection Board as required by law.'],
@@ -4074,7 +4163,7 @@ function dbProfile(i){var a=window._adb.artists[i],can=window._adb.canEdit;
 function dbEdit(i){var a=window._adb.artists[i];
   sheet('Edit artist','<div class="row" style="gap:12px">'+dpBox('db_ph',a,{mode:'db',uid:a.userId})+'<div class="grow"><b>'+esc(a.fullName)+'</b><div class="mut">Tap camera on DP to change photo (auto-saves)</div></div></div>'+
   '<label class="req">Full name</label><input id="db_n" value="'+esc(a.fullName)+'"><div class="two"><div><label>Mobile</label><input id="db_m" inputmode="tel" value="'+esc(a.mobile)+'"></div><div><label>Email</label><input id="db_e" type="email" value="'+esc(a.email)+'"></div></div>'+
-  '<div class="two"><div><label>State</label><input id="db_s" list="states" value="'+esc(a.state)+'"></div><div><label>City</label><input id="db_c" value="'+esc(a.city)+'"></div></div>'+
+  '<div class="two"><div><label>State</label>'+stateSel('db_s',a.state)+'</div><div><label>City</label><input id="db_c" value="'+esc(a.city)+'"></div></div>'+
   '<div class="two"><div><label>Category</label><input id="db_cat" value="'+esc(a.category)+'"></div><div><label>Instagram</label><input id="db_ig" value="'+esc(a.instagram)+'"></div></div><label>Bio</label><textarea id="db_b">'+esc(a.bio)+'</textarea>'+statesList()+
   '<div class="err" id="err"></div><button class="btn p full" style="margin-top:14px" onclick="dbSave('+i+',this)">Save</button>');}
 function dbSave(i,b){var a=window._adb.artists[i];busy(b,1);var f=fileOf('db_ph');
@@ -4539,7 +4628,7 @@ function drawAdminSet(){if(!S.me||!S.me.isSuper){$('main').innerHTML='<div class
   '<div class="glprev"><div class="glbg"><span style="background:#e9b949"></span><span style="background:#d9534f"></span><span style="background:#4f86f7"></span></div><div class="glbar">'+['Dashboard','Selection','Finance','Teams','More'].map(function(x,i){return '<span'+(i===0?' class="on"':'')+'>'+x+'</span>';}).join('')+'</div></div>'+
   '<input type="range" id="as_g" min="0" max="100" step="1" value="'+g+'" oninput="glassLive(this.value)" onchange="saveGlass(this)" aria-label="Menu transparency"><div class="row mut" style="font-size:12px"><span class="grow">Solid</span><span>See-through</span></div></div>'+
   '<div class="msec">Privacy</div><div class="card"><div class="tglrow"><div class="grow"><b>Aadhaar collection</b><div class="mut">'+(on?'ON. Volunteers must give their Aadhaar number and photo.':'OFF. Aadhaar fields are hidden; anything already collected stays safe and hidden.')+'</div></div>'+tgl('as_aad',on,'setAadhaar(this)')+'</div></div>'+
-  '<div class="msec">More</div><div class="card menu" style="padding:2px 14px"><div class="mli" onclick="appSettings()">'+ic('gear')+'<div class="grow">Task shake, Drive copy and data clean-up</div>'+ic('chevR').replace('<svg','<svg class="chev"')+'</div><div class="mli" onclick="setTab(\'health\')">'+ic('shield')+'<div class="grow">Data health check</div>'+ic('chevR').replace('<svg','<svg class="chev"')+'</div></div>';
+  '<div class="msec">More</div><div class="card menu" style="padding:2px 14px"><div class="mli" onclick="appSettings()">'+ic('gear')+'<div class="grow">'+(S.me&&S.me.isDev?'Task shake, Drive copy and data clean-up':'Task shake and data clean-up')+'</div>'+ic('chevR').replace('<svg','<svg class="chev"')+'</div><div class="mli" onclick="setTab(\'health\')">'+ic('shield')+'<div class="grow">Data health check</div>'+ic('chevR').replace('<svg','<svg class="chev"')+'</div></div>';
   glassLive(g);}
 function glassLive(v){v=Number(v);if($('as_gv'))$('as_gv').textContent=v+'%';applyGlass(v);var a=(.92*(1-v/100)).toFixed(3);var b=document.querySelector('.glbar');if(b)b.style.background='rgba(255,255,255,'+a+')';}
 function saveGlass(el){var v=Number(el.value);A('api_setAppSetting',{key:'glass',value:v}).then(function(r){S.settings=r.settings;try{localStorage.setItem('osoa-settings',JSON.stringify(S.settings));}catch(x){}applyGlass();toast('Menu transparency saved');}).catch(function(e){applyGlass();toast(errMsg(e),1);});}

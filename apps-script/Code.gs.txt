@@ -9,7 +9,7 @@
  *   (first time after this update Google asks for permission once — Allow)
  *************************************************************/
 
-var APP_VERSION = '2.19.0';
+var APP_VERSION = '2.20.0';
 var APP_NAME    = 'OSOA Management Desk';
 
 /* ---- Super admin (no password stored here; set it via "Forgot password") ---- */
@@ -35,7 +35,7 @@ var DOC_TYPES=IMG_TYPES.concat(['application/pdf','video/mp4','video/quicktime',
 var RES_TYPES=DOC_TYPES.concat(['application/zip','application/x-zip-compressed','application/postscript','font/ttf','font/woff','font/woff2','text/plain']);
 var SS_NAME='OSOA Desk — Database';
 var TOKEN_DAYS=30, DEVICE_DAYS=30, BACKUP_KEEP=14;
-var SCHEMA_VERSION='24';
+var SCHEMA_VERSION='25';
 
 var DEFAULT_PROGRAMS=[
   {programId:'p-osoa', name:'One State One Artist', short:'OSOA', deskName:'OSOA Desk', color:'#D4A017'},
@@ -2512,12 +2512,14 @@ function calendarReminders(){
 }
 
 /* ---- Readable copy of all data in Drive (v2.8): My Apps / OSOA Desk / 11. Readable Data, updated hourly ---- */
+// v2.20.0: the hourly timer is checked for real every time (not just once), so a lost timer is put back by itself
 function ensureReadableTrigger_(){
-  try{ var props=PropertiesService.getScriptProperties(); if(props.getProperty('READABLE_TRIGGER')) return;
-    if(!ScriptApp.getProjectTriggers().some(function(t){return t.getHandlerFunction()==='hourlyReadableCopy';})) ScriptApp.newTrigger('hourlyReadableCopy').timeBased().everyHours(1).create();
-    props.setProperty('READABLE_TRIGGER','1'); }catch(e){}
+  try{ if(!ScriptApp.getProjectTriggers().some(function(t){return t.getHandlerFunction()==='hourlyReadableCopy';})){ ScriptApp.newTrigger('hourlyReadableCopy').timeBased().everyHours(1).create(); PropertiesService.getScriptProperties().setProperty('READABLE_TRIGGER','1'); } }catch(e){}
 }
-function hourlyReadableCopy(){ var l=LockService.getScriptLock(); if(!l.tryLock(1000)) return; try{ buildReadable_(); }finally{ l.releaseLock(); } }
+// v2.20.0: waits up to 30 s for other jobs (reminders run every 5 min), remembers each try and any error
+function hourlyReadableCopy(){ var pr=PropertiesService.getScriptProperties(), l=LockService.getScriptLock(); pr.setProperty('READABLE_TRY',new Date().toISOString());
+  if(!l.tryLock(30000)){ pr.setProperty('READABLE_ERR','Skipped: another job was running.'); return; }
+  try{ buildReadable_(); pr.deleteProperty('READABLE_ERR'); }catch(e){ pr.setProperty('READABLE_ERR',String(e&&e.message||e).slice(0,200)); }finally{ l.releaseLock(); } }
 function rdTime_(s){ if(!s) return ''; var d=new Date(s); if(isNaN(d)) return String(s); return Utilities.formatDate(d,'Asia/Kolkata',String(s).length<=10?'dd MMM yyyy':'dd MMM yyyy, h:mm a'); }
 function rdName_(id){ var u=id?user_(id):null; return u?u.fullName:''; }
 function rdLink_(id){ return id?'https://drive.google.com/file/d/'+id+'/view':''; }
@@ -2617,9 +2619,12 @@ function buildReadable_(){
   return {at:now,seconds:Math.round((Date.now()-t0)/1000)};
 }
 function api_readableInfo(p){ var me=userByToken_(p.token); needSuper_(me);
-  var at=PropertiesService.getScriptProperties().getProperty('READABLE_AT'), sl=[]; try{ sl=JSON.parse(PropertiesService.getScriptProperties().getProperty('SPEED_LOG')||'[]'); }catch(x){}
-  return {lastUpdated:at?rdTime_(at):'',folderUrl:subFolder_(SUB_READABLE).getUrl(),settings:appSettings_(),slow:sl.slice(-10).reverse().map(function(x){return {at:rdTime_(x[0]),fn:String(x[1]).replace(/^api_/,''),ms:x[2]};})}; }
-function api_updateReadableNow(p){ var me=userByToken_(p.token); needSuper_(me); var r=buildReadable_(); log_('',me,'Readable copy updated',r.seconds+' s');
+  if(!isDev_(me)) return {settings:appSettings_()};   // v2.20.0: Drive copy and slow requests are for the Developer only
+  ensureReadableTrigger_();
+  var pr=PropertiesService.getScriptProperties(), at=pr.getProperty('READABLE_AT'), tr=pr.getProperty('READABLE_TRY'), er=pr.getProperty('READABLE_ERR'), sl=[]; try{ sl=JSON.parse(pr.getProperty('SPEED_LOG')||'[]'); }catch(x){}
+  var note=er?'Last automatic update failed: '+er:(tr&&at&&new Date(tr)-new Date(at)>15*60000?'The last automatic update ('+rdTime_(tr)+') did not finish. Tap Update now.':(at&&Date.now()-new Date(at)>3*3600000?'Not updated for a while. The hourly timer has been switched back on.':''));
+  return {lastUpdated:at?rdTime_(at):'',readableNote:note,folderUrl:subFolder_(SUB_READABLE).getUrl(),settings:appSettings_(),slow:sl.slice(-10).reverse().map(function(x){return {at:rdTime_(x[0]),fn:String(x[1]).replace(/^api_/,''),ms:x[2]};})}; }
+function api_updateReadableNow(p){ var me=userByToken_(p.token); needSuper_(me); if(!isDev_(me)) throw 'Only the Developer can do this.'; ensureReadableTrigger_(); var r=buildReadable_(); PropertiesService.getScriptProperties().deleteProperty('READABLE_ERR'); log_('',me,'Readable copy updated',r.seconds+' s');
   return {lastUpdated:r.at,folderUrl:subFolder_(SUB_READABLE).getUrl(),settings:appSettings_()}; }
 
 /* ---- Privacy (v2.10): reports, data export, account deletion, retention ---- */
