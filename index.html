@@ -8,6 +8,15 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="OSOA Desk">
+<meta name="description" content="One State One Artist · Management Desk. Teams, tasks, artist selection, finance and chat for the OSOA event.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OSOA Desk">
+<meta property="og:title" content="OSOA Desk · One State One Artist">
+<meta property="og:description" content="Management desk for the One State One Artist team: tasks, teams, artist selection, finance and chat.">
+<meta property="og:image" content="https://osoa-app.pages.dev/icons/og-image.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://osoa-app.pages.dev/">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/1320x2868.png?v=3">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/1206x2622.png?v=3">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/1290x2796.png?v=3">
@@ -52,10 +61,10 @@
 @font-face{font-family:Inter;font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/Inter-SemiBold.woff) format("woff")}
 @font-face{font-family:Inter;font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/Inter-Bold.woff) format("woff")}
 @font-face{font-family:Inter;font-style:normal;font-weight:800;font-display:swap;src:url(/fonts/Inter-ExtraBold.woff) format("woff")}
-:root{--acc:#D4A017;--acc-ink:#1a1405;--bg:#ffffff;--card:#ffffff;--card2:#f4f4f5;--txt:#17171c;--sub:#5d5d66;--mut:#8b8b94;--line:#e8e8ec;--sh:0 1px 2px rgba(16,24,40,.03);
+:root{--acc:#D4A017;--acc-ink:#1a1405;--bg:#ffffff;--card:#ffffff;--card2:#f5f3f0;--txt:#1c1917;--sub:#5f5a54;--mut:#8c867e;--line:#ebe7e1;--sh:0 1px 2px rgba(16,24,40,.03);
   --ok:#1f9d55;--okbg:rgba(31,157,85,.12);--warn:#b7791f;--warnbg:rgba(214,158,46,.16);--bad:#d64545;--badbg:rgba(214,69,69,.12);--info:#2f6fe4;--infobg:rgba(47,111,228,.12);--r:14px;
   --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
-[data-theme=dark]{--sh:none;--bg:#0e0e10;--card:#17171a;--card2:#222226;--txt:#f3f3f5;--sub:#a8a8b2;--mut:#77777f;--line:rgba(255,255,255,.08);
+[data-theme=dark]{--sh:none;--bg:#0f0e0d;--card:#1a1816;--card2:#25221f;--txt:#f5f2ee;--sub:#aea79e;--mut:#7f7870;--line:rgba(255,255,255,.08);
   --okbg:rgba(31,157,85,.2);--warnbg:rgba(214,158,46,.2);--badbg:rgba(214,69,69,.2);--infobg:rgba(47,111,228,.22)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:0}
@@ -975,7 +984,7 @@ input[type=range]{accent-color:var(--acc);width:100%}
 /* skeleton handoff */
 .handoff>*{animation:fadeUp .22s ease both}@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}}
 /* tap pill glide for filter chips */
-.chips{position:relative}.chips .chip{position:relative;z-index:1}.chip-glide{position:absolute;z-index:0;border-radius:999px;background:var(--txt);transition:transform .28s cubic-bezier(.22,1,.36,1),width .28s cubic-bezier(.22,1,.36,1);pointer-events:none}
+.chips{position:relative}.chips .chip{position:relative;z-index:1}.chip-glide{position:absolute;z-index:0;border-radius:999px;background:var(--txt);pointer-events:none}
 .chips.glide .chip.on{background:transparent!important;border-color:transparent!important}
 /* search expand */
 .sx{display:flex;justify-content:flex-end;margin:0 0 12px}.sx input{width:44px;padding-left:40px;transition:width .26s cubic-bezier(.22,1,.36,1);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 13px center;cursor:pointer}
@@ -989,6 +998,48 @@ input[type=range]{accent-color:var(--acc);width:100%}
 
 .sx input:not(:focus):not(.has)::placeholder{color:transparent}
 main .stickybtn{position:sticky;bottom:calc(var(--safe-b) + 10px);z-index:3;box-shadow:0 8px 22px rgba(0,0,0,.12)}
+
+/* ===== v2.19.0 motion & UX (charles-ux-animation) ===== */
+:root{--ease-out:cubic-bezier(.32,.72,0,1);--ease-io:cubic-bezier(.77,0,.175,1);--t-press:150ms;--t-pop:200ms;--t-sheet:260ms}
+/* tabs are tapped all day: the highlight jumps at once; only a finger drag moves it */
+.tab-pill.glide{transition:none!important;animation:none!important}
+/* presses answer on the same frame */
+.btn,.ib,.chip,.qk span,.dbox,.tab{transition:transform var(--t-press) var(--ease-out),background-color 150ms ease,color 150ms ease,border-color 150ms ease}
+.btn:active,.ib:active,.chip:active{transform:scale(.97)}
+.card:active,.li:active{transform:none}
+/* small icons get a 44px tap area */
+.ib.sm,.asg-chip button,.dpcam,.x,.sheet .xbtn{position:relative}
+.ib.sm:before,.asg-chip button:before,.dpcam:before{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+/* popups: enter 200-260ms on ease-out */
+.sheet{animation-duration:var(--t-sheet)!important;animation-timing-function:var(--ease-out)!important}
+.asg-sug,.dpmenu{animation-duration:var(--t-pop)!important;animation-timing-function:var(--ease-out)!important}
+/* undo toast */
+.toast.undo{display:flex;align-items:center;gap:14px;padding-right:8px;width:max-content;max-width:calc(100vw - 32px);white-space:nowrap}.toast.undo span{overflow:hidden;text-overflow:ellipsis}.toast.undo button{border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-weight:700;padding:6px 12px;border-radius:999px;cursor:pointer}
+/* danger zone at the bottom of Edit */
+.dzone{margin-top:22px;padding:14px;border:1px solid color-mix(in srgb,var(--bad,#d14343) 35%,transparent);border-radius:14px;background:color-mix(in srgb,var(--bad,#d14343) 5%,transparent)}.dzone b{color:var(--bad,#d14343)}.dzone p{margin:4px 0 10px;font-size:13px}
+.holdbtn:disabled{opacity:.45}
+/* reduce motion: fades stay, movement goes */
+@media (prefers-reduced-motion:reduce){.stg>*,.handoff>*,.sheet,.asg-sug,.dpmenu,.asg-chip{animation-name:fadeOnly!important;animation-duration:.15s!important}.btn:active,.ib:active,.chip:active{transform:none}}
+@keyframes fadeOnly{from{opacity:0}}
+
+/* ===== v2.19.0 polish ===== */
+h1,h2,h3{text-wrap:balance}p,.sub,.mut,.desc,.infobox{text-wrap:pretty}
+.btn{white-space:nowrap}
+.num0,input[autocomplete=one-time-code],.pnr{font-variant-numeric:slashed-zero tabular-nums;font-feature-settings:"zero" 1,"tnum" 1}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
+.red{font-weight:600}
+blockquote,.quote{hanging-punctuation:first last}
+[data-theme=dark] .sheet{background:#2a2724}[data-theme=dark] .sheet input,[data-theme=dark] .sheet select,[data-theme=dark] .sheet textarea{background:#322e2a}
+[data-theme=dark] .asg-sug,[data-theme=dark] .dpmenu{background:#2f2b27}
+/* coloured task cards cast a shadow in their own colour */
+.tc.p-high,.tc.p-urgent,.tc[style*="background"]{box-shadow:0 6px 16px -8px color-mix(in srgb,currentColor 35%,transparent)}
+/* phone menu: transparency also clears the blur, so 100% is fully see-through */
+@media(max-width:899px){
+  .tabs{backdrop-filter:blur(var(--gl-blur,9px)) saturate(var(--gl-sat,1.7));-webkit-backdrop-filter:blur(var(--gl-blur,9px)) saturate(var(--gl-sat,1.7));border-color:rgba(255,255,255,var(--gl-bd,.6))!important;box-shadow:0 8px 26px rgba(17,17,22,var(--gl-sh,.13)),inset 0 1px 0 rgba(255,255,255,var(--gl-bd,.6))!important}
+  [data-theme=dark] .tabs{border-color:rgba(255,255,255,calc(var(--gl-bd,.6)*.27))!important;box-shadow:0 10px 30px rgba(0,0,0,calc(var(--gl-sh,.13)*3.8))!important}
+}
+.glbar{backdrop-filter:blur(var(--gl-blur,9px)) saturate(var(--gl-sat,1.7));-webkit-backdrop-filter:blur(var(--gl-blur,9px)) saturate(var(--gl-sat,1.7));border-color:rgba(255,255,255,var(--gl-bd,.6));box-shadow:0 8px 20px rgba(0,0,0,var(--gl-sh,.12))}
 </style>
 </head>
 <body>
@@ -1009,6 +1060,7 @@ main .stickybtn{position:sticky;bottom:calc(var(--safe-b) + 10px);z-index:3;box-
 <script>
 /* ===================== OSOA Desk — frontend ===================== */
 var VERSIONS=[
+  {v:'2.19.0',d:'18 Dec 2026',s:'Delete and block accounts, Undo for deletes, calmer motion, clearer colours and see-through menu',p:['All accounts: delete an account from Edit (type the username, then hold). You have 7 days to undo. Their name, photo, phone, email and Aadhaar go; expenses, tasks and activity stay as “Deleted user · User ID”','Block an account: logged out everywhere, and their phone number and email can’t make a new account or get codes. Unblock any time','Someone who deletes their own account can join again, and the app still knows if they were an OSOA artist before','Deleting a task or announcement happens at once, with Undo for 5 seconds','Red numbers on More › Tasks and Check-in clear once you open them, and come back only for something new','Going back no longer replays animations; the bottom menu and filters switch at once','Menu transparency at 100% is now fully see-through','“OSOA ID” is now “User ID”; zeros in IDs and codes are slashed so they don’t look like O','Overdue and due-today tasks say so in words','Warmer, consistent greys; dark mode pop-ups sit lighter than cards','Phone numbers, emails and codes are cleaned up as you type them','Shared links show the OSOA logo and title']},
   {v:'2.18.0',d:'16 Dec 2026',s:'Assign tasks to many people with @, task reminders with sound, Admin Settings, photo crop and smoother motion',p:['Tasks: type @ to add people or teams; add as many as you need','Task reminders: everyone assigned gets a reminder with a sound','Require photo proof is now a switch; Roll-Call text is in English','Admin Settings (Admins and Developer): event status tags, menu transparency with live preview, Aadhaar','Profile photo: camera button to change or remove, and move or zoom the photo before saving','App opens straight on your last event without jumping between pages','Needs your attention box removed; waiting items show as red numbers on More','Deleting things now asks you to hold the button, so nothing is deleted by mistake','Cleaner pages: no repeated titles, less empty space, centred logo previews in Resources','Developer has full access in Selection']},
   {v:'2.17.1',d:'15 Dec 2026',s:'Departments: your 4 most-used in one row, plus See all; clearer glass menu',p:['More: one row of your 4 most-used departments, full width; it changes only when another department is used clearly more (at least 3 opens)','See all opens every department in the same boxes','A department with something waiting borrows a box until it is cleared','Phone menu is now as see-through as iOS glass, with labels kept readable']},
   {v:'2.17.0',d:'15 Dec 2026',s:'Departments as boxes on More, clearer glass menu you can drag, cleaner Resources',p:['More: every department is a box (like Swiggy), up to 4 per row, rows balance themselves as departments are added','Teams can have a short name for their box (Edit team, Short name)','Phone menu: more see-through glass; hold and drag to glide between tabs, the highlight follows your finger and settles where you let go','Resources: removed the oversized search icon']},
@@ -1069,7 +1121,13 @@ function A(fn,arg){arg=arg||{};arg.token=S.token;if(CID_FNS[fn]&&!arg.cid)arg.ci
 function img(id){return '/img?id='+encodeURIComponent(id);}
 function toast(t,bad,quiet){if(!quiet&&typeof fb==='function')fb(bad?'err':'tap');var d=document.createElement('div');d.className='toast'+(bad?' bad':'');d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove();},2800);}
 function errMsg(e){return String(e&&e.message?e.message:e);}
-function busy(btn,on,txt){if(!btn)return;if(on){if(btn._busy)return;btn._busy=1;btn._t=btn.innerHTML;btn.disabled=true;btn.innerHTML='<span class="spin"></span>';btn.classList.add('prog');}else{btn._busy=0;btn.disabled=false;btn.classList.remove('prog');btn.innerHTML=txt||btn._t||'';}}
+// v2.19.0: the button locks at once (no double taps); the spinner only shows if the wait passes 300 ms, and then stays at least 500 ms so it never flickers
+function busy(btn,on,txt){if(!btn)return;
+  if(on){if(btn._busy)return;btn._busy=1;btn._t=btn.innerHTML;btn.disabled=true;btn.classList.add('pending');clearTimeout(btn._spT);
+    btn._spT=setTimeout(function(){if(!btn._busy)return;btn.style.minWidth=btn.offsetWidth+'px';btn.innerHTML='<span class="spin"></span>';btn.classList.add('prog');btn._spAt=Date.now();},300);}
+  else{clearTimeout(btn._spT);var wait=btn._spAt?Math.max(0,500-(Date.now()-btn._spAt)):0;btn._spAt=0;
+    var done=function(){btn._busy=0;btn.disabled=false;btn.classList.remove('prog','pending');btn.style.minWidth='';btn.innerHTML=txt||btn._t||'';};
+    if(wait)setTimeout(done,wait);else done();}}
 function safeUrl(u){u=String(u||'').trim();return /^https?:\/\//i.test(u)?u:'';}
 function initials(n){return String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(function(w){return w[0];}).join('').toUpperCase();}
 // v2.15.2: a photo that already loaded once is drawn at once (no lazy / async decode), so it no longer blinks on every tap
@@ -1920,7 +1978,7 @@ function syncTabPill(){
   pl.style.width=w+'px';pl.style.transform='translate3d('+x+'px,0,0)';
   window._tabPill={x:x,w:w};
 }
-function setTab(t){try{deptOpened(deptIdForTab(t));}catch(e){}if(S.data&&S.data.role){
+function setTab(t){try{deptOpened(deptIdForTab(t));if(t==='tasks')markSeen('task',taskBadgeKeys());if(t==='artists')markSeen('art',artBadgeKeys());}catch(e){}if(S.data&&S.data.role){
     if(isMainTab(S.data,t)){S._nav=[];}
     else if(S.tab&&S.tab!==t){S._nav=S._nav||[];S._nav.push({tab:S.tab,sub:Object.assign({},S.sub),dept:S._dept,scroll:window.scrollY||0});if(S._nav.length>25)S._nav.shift();try{history.pushState({tab:t},'');}catch(x){}}
   }
@@ -2152,7 +2210,7 @@ function renderProfileBody(p,uid){
   var h='<div class="row" style="margin-bottom:12px">'+av+'<div class="grow"><b style="font-size:17px">'+esc(p.fullName)+'</b><div class="mut">@'+esc(p.username)+(p.city||p.state?' · '+esc([p.city,p.state].filter(Boolean).join(', ')):'')+'</div>'+(p.teams&&p.teams.length?'<div class="mut" style="margin-top:2px">'+esc(p.teams.join(' · '))+'</div>':'')+'</div></div>'+
   ((p.badges||[]).length||p.canGiveBadge?'<div class="tags" style="margin-bottom:12px">'+(p.badges||[]).map(function(b){return bdgOne(b,p.canGiveBadge?uid:'');}).join('')+(p.canGiveBadge?'<button class="btn sm" style="min-height:26px;padding:2px 10px;border-radius:999px" onclick="giveBadgeForm(\''+jsq(uid)+'\',\''+jsq(p.fullName)+'\')">'+ic('plus')+'Give badge</button>':'')+'</div>':'');
   var kv=[];
-  if(p.osoaCode)kv.push(['OSOA ID','<b style="font-variant-numeric:tabular-nums;letter-spacing:.04em">'+esc(p.osoaCode)+'</b>']);
+  if(p.osoaCode)kv.push(['User ID','<b class="num0" style="letter-spacing:.04em">'+esc(p.osoaCode)+'</b>']);
   if(p.mobile)kv.push(['Mobile','<a href="tel:'+esc(p.mobile)+'">'+esc(p.mobile)+'</a> · <a target="_blank" rel="noopener" href="'+waLink(p.mobile,'')+'">WhatsApp</a>']);
   if(p.email)kv.push(['Email',esc(p.email)]);
   if(p.instagram)kv.push(['Instagram',esc(p.instagram)]);
@@ -2377,8 +2435,10 @@ function isMine(t){var me=S.me.userId;if(asgMulti(t))return asgHasMe(t);if(t.ass
 function canEditTask(t){var d=S.data;return d.sections.tasks||(t.teamId&&(d.myTaskTeams||d.myHeadTeams||[]).indexOf(t.teamId)>=0);}
 function canUpdTask(t){return canEditTask(t)||isMine(t);}
 function overdue(t){if(!t.due||t.status==='done'||t.status==='cant')return false;return new Date(t.due+'T'+(t.dueTime||'23:59'))<new Date();}
+// long file names are shortened in the middle, so the end (version, .png) still shows
+function midCut(n,max){n=String(n||'');if(n.length<=max)return n;var m=n.match(/(\.[a-z0-9]{1,5})$/i),ext=m?m[1]:'',base=ext?n.slice(0,-ext.length):n,keep=max-ext.length-1,a=Math.ceil(keep*0.6),b=keep-a;return base.slice(0,a)+'…'+base.slice(base.length-b)+ext;}
 function dueTxt(t){if(!t.due)return '';var d=new Date(t.due+'T00:00:00'),n=new Date();n.setHours(0,0,0,0);var diff=Math.round((d-n)/864e5);
-  var s=diff===0?'Today':diff===1?'Tomorrow':diff===-1?'Yesterday':fmtDate(t.due).replace(/ \d{4}$/,'');return s+(t.dueTime?', '+t.dueTime:'');}
+  var s=diff===0?'Due today':diff===1?'Due tomorrow':diff===-1?'Yesterday':fmtDate(t.due).replace(/ \d{4}$/,'');s=s+(t.dueTime?', '+t.dueTime:'');return overdue(t)?'Overdue · '+s.replace(/^Due /,''):s;}
 function taskCard(t,hot){var cl=t.checklist||[],cd=cl.filter(function(x){return x.done;}).length,a=t.assignee,acks=t.acks||[];
   var tpBadge=t.taskType==='rollcall'?'<span class="bdg t-purple">Roll-Call · '+acks.length+' ✓</span>':(t.taskType==='checklist'?'<span class="bdg t-blue">List · '+cd+'/'+cl.length+'</span>':'');
   return '<div class="tc pr-'+(t.priority||'medium')+(t.status==='done'?' isdone':'')+'" '+(canUpdTask(t)?'draggable="true" ondragstart="event.dataTransfer.setData(\'text\',\''+t.taskId+'\')"':'')+' onclick="openTask(\''+t.taskId+'\')">'+
@@ -2495,7 +2555,7 @@ function openTask(id,preStatus){_tfiles=[];sheet('Task','<div class="sk" style="
   }).catch(function(e){$('sbody').innerHTML='<div class="err">'+esc(errMsg(e))+'</div>';});}
 function fileThumb(f){var id=esc(f.id);if(/^image\//.test(f.type))return '<img data-tf="'+id+'" alt="" onclick="openFile(\''+id+'\')">';
   if(/^video\//.test(f.type))return '<video data-tf="'+id+'" controls preload="metadata" style="width:180px;height:110px;border-radius:10px;background:#000"></video>';
-  return '<button type="button" class="filechip" onclick="openFile(\''+id+'\',\''+jsq(f.name)+'\',this)">'+ic('doc')+esc(f.name)+'</button>';}
+  return '<button type="button" class="filechip" title="'+esc(f.name)+'" onclick="openFile(\''+id+'\',\''+jsq(f.name)+'\',this)">'+ic('doc')+esc(midCut(f.name,28))+'</button>';}
 var _pick='';
 function pickStatus(s){_pick=s;$('stsel').classList.toggle('hide',!s);$('pgbox').classList.toggle('hide',s!=='partial'&&s!=='progress');
   [].forEach.call(document.querySelectorAll('.stbtns [data-s]'),function(b){b.classList.toggle('on',b.dataset.s===s);});
@@ -2576,7 +2636,8 @@ function saveTask(b,id){var L=_asg.list.slice(),teamId='',to='',pr=document.quer
   if(L.length===1&&L[0]==='all')L=[];
   var t0=id?(S.data.tasks||[]).filter(function(x){return x.taskId===id;})[0]:null;
   A('api_saveTask',{eventId:S.ev,base:t0?baseOf(t0,['title','detail','assignedTo','teamId','due','dueTime','priority','taskType','photoProof']):undefined,task:{taskId:id||undefined,title:$('t_title').value,detail:$('t_detail').value,assignedTo:to,teamId:teamId,due:$('t_due').value,dueTime:$('t_time').value,priority:pr?pr.dataset.p:'medium',taskType:_tType,photoProof:$('t_proof')?$('t_proof').checked:false,checklist:_cl,assign:L,remindAt:$('t_rem')?$('t_rem').value:''}}).then(function(d){closeSheet();toast(id?'Task saved':'Task created');useData(d);}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
-function delTask(id){holdAsk('Delete this task?','Delete',function(){A('api_deleteTask',{taskId:id}).then(function(d){closeSheet();toast('Task deleted');useData(d);}).catch(function(e){toast(errMsg(e),1);});});}
+function delTask(id){var L=S.data.tasks||[],t=L.filter(function(x){return x.taskId===id;})[0];if(!t)return;var i=L.indexOf(t);if($('sheetbg'))closeSheet();L.splice(i,1);drawEvent();
+  undoLater('Task deleted',function(){A('api_deleteTask',{taskId:id}).then(useData).catch(function(e){L.splice(Math.min(i,L.length),0,t);drawEvent();toast(errMsg(e),1);});},function(){L.splice(Math.min(i,L.length),0,t);drawEvent();});}
 
 /* ---- DASHBOARD pieces ---- */
 function greet(){var h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening';}
@@ -2684,6 +2745,10 @@ function deptShort(n){n=String(n||'').replace(/\(.*?\)/g,' ').replace(/[-–—&
 function dKey(k){return 'osoa-'+k+':'+(S.ev||'')+':'+((S.me&&S.me.userId)||'');}
 function dGet(k,def){try{var v=JSON.parse(localStorage.getItem(dKey(k))||'null');return v==null?def:v;}catch(e){return def;}}
 function dSet(k,v){try{localStorage.setItem(dKey(k),JSON.stringify(v));}catch(e){}}
+function taskBadgeKeys(){return ((S.data&&S.data.tasks)||[]).filter(function(t){return isMine(t)&&t.status!=='done'&&t.status!=='cant'&&(overdue(t)||t.status==='todo');}).map(function(t){return t.taskId+(overdue(t)?':o':':n');});}
+function artBadgeKeys(){return ((S.data&&S.data.artists)||[]).filter(function(x){return x.status==='pending';}).map(function(x){return x.roleId||x.userId;});}
+function unseenCount(k,keys){var seen=dGet('seen-'+k,[]);return keys.filter(function(x){return seen.indexOf(x)<0;}).length;}
+function markSeen(k,keys){var seen=dGet('seen-'+k,[]);keys.forEach(function(x){if(seen.indexOf(x)<0)seen.push(x);});dSet('seen-'+k,seen.slice(-500));}
 function deptOpened(id){if(!id)return;var c=dGet('dcnt',{});c[id]=(c[id]||0)+1;dSet('dcnt',c);}
 function deptIdForTab(t){var tm=(S.data&&S.data.teams)||[];if(!t)return '';if(t.indexOf('dept:')===0)return t.slice(5);
   var k={selection:'selection',finance:'finance',materials:'materials'}[t];if(!k)return '';var hit=tm.filter(function(x){return deptKind(x)===k;})[0];return hit?hit.teamId:'';}
@@ -2718,7 +2783,7 @@ window.addEventListener('resize',function(){if(S.tab==='more')fitDeptNames();});
 function drawMore(){var d=S.data,sup=S.me.isSuper,admin=d.role==='admin',head=(d.myHeadTeams||[]).length,canTasks=d.sections&&d.sections.tasks;
   var ops=[],depts=[],res=[],adm=[],acc=[];
   if(d.role==='volunteer'&&d.selection)ops.push(['star','Artist Selection',"setTab('selection')",0,'phone']);
-  var pendA=admin?(d.artists||[]).filter(function(x){return x.status==='pending';}).length:0,odT=(d.tasks||[]).filter(function(t){return overdue(t)&&isMine(t);}).length;
+  var pendA=admin?unseenCount('art',artBadgeKeys()):0,odT=unseenCount('task',taskBadgeKeys());
   ops.push(['check','Check-in & Artists',"setTab('artists')",pendA,'phone'],['list','Tasks',"setTab('tasks')",odT,'phone']);
   if(d.role==='volunteer')ops.push(['wallet','Finance',"setTab('finance')",finBadge(d),'phone']);
   ops.push(['chat','Team Chat',"setTab('chat')",d.chatUnread||0,'phone'],['inbox','Requests',"setTab('requests')",badgeCount(d),'phone']);
@@ -2752,7 +2817,8 @@ function drawAnnPage(){var d=S.data,can=d.sections.tasks,l=d.announcements||[];
   h+=l.length?l.map(function(a){return annHtml(a,can);}).join(''):'<div class="mut">No announcements yet.</div>';
   $('main').innerHTML=h;}
 function postAnn(b){busy(b,1);A('api_saveAnnouncement',{eventId:S.ev,ann:{title:$('n_title').value,body:$('n_body').value,audience:$('n_aud').value}}).then(function(d){toast('Posted');useData(d);}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
-function delAnn(id){holdAsk('Delete this announcement?','Delete',function(){A('api_deleteAnnouncement',{annId:id}).then(useData).catch(function(e){toast(errMsg(e),1);});});}
+function delAnn(id){var L=S.data.announcements||[],a=L.filter(function(x){return x.annId===id;})[0];if(!a)return;var i=L.indexOf(a);L.splice(i,1);drawEvent();
+  undoLater('Announcement deleted',function(){A('api_deleteAnnouncement',{annId:id}).then(useData).catch(function(e){L.splice(Math.min(i,L.length),0,a);drawEvent();toast(errMsg(e),1);});},function(){L.splice(Math.min(i,L.length),0,a);drawEvent();});}
 function schedPage(){var e=S.data.event;
   sheet('Schedule','<div class="card"><div class="two"><div><label style="margin-top:0">Day</label><input id="s_day" type="date" value="'+esc(e.startDate)+'"></div><div><label style="margin-top:0">Time</label><input id="s_time" placeholder="10:00 AM"></div></div><label>Title</label><input id="s_title" placeholder="Opening ceremony"><label>Details (optional)</label><input id="s_detail"><div class="err" id="err"></div><button class="btn p full" style="margin-top:12px" onclick="addSchedule(this)">Add to schedule</button></div>'+scheduleHtml(S.data.schedule,true));}
 function addSchedule(b){busy(b,1);A('api_saveScheduleItem',{eventId:S.ev,item:{day:$('s_day').value,time:$('s_time').value,title:$('s_title').value,detail:$('s_detail').value}}).then(function(d){S.data=d;toast('Added');schedPage();}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
@@ -2982,7 +3048,7 @@ function saveProg(b,id){busy(b,1);var f=fileOf('g_logo');
   (f?readImg(f,512,'image/png'):Promise.resolve('')).then(function(lg){return A('api_saveProgram',{program:{programId:id||undefined,name:$('g_name').value,short:$('g_short').value,deskName:$('g_desk').value,color:$('g_color').value.trim(),logo:lg||undefined,removeLogo:$('g_rm')&&$('g_rm').checked}});})
   .then(function(l){S.programs=l;var c=cacheGet('init');if(c){c.programs=l;cacheSet('init',c);}closeSheet();toast('Saved');drawPrograms();}).catch(function(e){busy(b,0);$('err').textContent=errMsg(e);});}
 function renderPeople(){adminPage('All accounts',skel(4));(S.me?Promise.resolve():loadInit()).then(function(){return A('api_allUsers',{});}).then(drawPeople).catch(function(e){$('main').innerHTML='<div class="empty">'+esc(errMsg(e))+'</div>';});}
-function drawPeople(l){window._people=l;$('main').innerHTML='<h1>All accounts</h1><p class="sub" style="margin:0 0 10px">'+l.length+' accounts · '+l.filter(function(u){return u.accountType==='artist';}).length+' artists · '+l.filter(function(u){return u.accountType!=='artist';}).length+' volunteers</p><div class="sx"><input id="pq" aria-label="Search accounts" placeholder="Search name, username, OSOA ID, mobile, state" oninput="this.classList.toggle(\'has\',!!this.value);drawPeopleList()"></div><div class="card" style="padding:2px 14px;margin-top:10px" id="plist"></div>';drawPeopleList();}
+function drawPeople(l){window._people=l;$('main').innerHTML='<h1>All accounts</h1><p class="sub" style="margin:0 0 10px">'+l.length+' accounts · '+l.filter(function(u){return u.accountType==='artist';}).length+' artists · '+l.filter(function(u){return u.accountType!=='artist';}).length+' volunteers</p><div class="sx"><input id="pq" aria-label="Search accounts" placeholder="Search name, username, User ID, mobile, state" oninput="this.classList.toggle(\'has\',!!this.value);drawPeopleList()"></div><div class="card" style="padding:2px 14px;margin-top:10px" id="plist"></div>';drawPeopleList();}
 function toTitleCase(s){return String(s||'').trim().toLowerCase().replace(/\b([a-z])/g,function(m,c){return c.toUpperCase();});}
 function fz(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9@]/g,'');}
 function drawPeopleList(){var q=fz($('pq').value),l=window._people.filter(function(u){return !q||fz([u.fullName,u.username,u.osoaCode,u.mobile,u.email,u.state,u.displayRole].join(' ')).indexOf(q)>=0;});
@@ -2993,15 +3059,28 @@ function drawPeopleList(){var q=fz($('pq').value),l=window._people.filter(functi
     if(!u.isDev||u.self)acts+='<button class="btn sm" onclick="editUserForm(\''+u.userId+'\',true)">'+ic('edit')+'Edit</button>';
     if(u.isDev)acts+='<span class="mut" style="font-size:12px">Protected</span>';
     else if(u.self)acts+='<span class="mut" style="font-size:12px">Your account</span>';
-    else acts+='<button class="btn sm" onclick="toggleSuper(\''+u.userId+'\','+(!u.isSuper)+',this)">'+(u.isSuper?'Remove admin':'Make admin')+'</button><button class="btn sm '+(u.isDisabled?'ok':'bad')+'" onclick="toggleDisabled(\''+u.userId+'\','+(!u.isDisabled)+',this)">'+(u.isDisabled?'Enable':'Disable')+'</button>';
-    return '<div class="li" style="flex-wrap:wrap;gap:10px"><div style="cursor:pointer" onclick="openProfile(\''+u.userId+'\')">'+avatar(u)+'</div><div class="grow" style="cursor:pointer;min-width:190px" onclick="openProfile(\''+u.userId+'\')"><b>'+esc(u.fullName)+badge+(u.isDisabled?' <span class="badge bad">Disabled</span>':'')+'</b><span class="mut">@'+esc(u.username)+' · '+esc(roleTxt)+(u.osoaCode?' · ID '+esc(u.osoaCode):'')+(u.mobile?' · '+esc(u.mobile):'')+(u.state?' · '+esc(u.state):'')+'</span></div>'+
+    else acts+='<button class="btn sm" onclick="toggleSuper(\''+u.userId+'\','+(!u.isSuper)+',this)">'+(u.isSuper?'Remove admin':'Make admin')+'</button>'+(u.delPendingAt?'<button class="btn sm" onclick="undoDelUser(\''+u.userId+'\',this)">Undo delete</button>':'<button class="btn sm '+(u.isDisabled?'ok':'bad')+'" onclick="toggleDisabled(\''+u.userId+'\','+(!u.isDisabled)+',this)">'+(u.isDisabled?'Unblock':'Block')+'</button>');
+    return '<div class="li" style="flex-wrap:wrap;gap:10px"><div style="cursor:pointer" onclick="openProfile(\''+u.userId+'\')">'+avatar(u)+'</div><div class="grow" style="cursor:pointer;min-width:190px" onclick="openProfile(\''+u.userId+'\')"><b>'+esc(u.fullName)+badge+(u.delPendingAt?' <span class="badge bad">'+esc(delLeft(u))+'</span>':(u.isDisabled?' <span class="badge bad">Blocked</span>':''))+'</b><span class="mut">@'+esc(u.username)+' · '+esc(roleTxt)+(u.osoaCode?' · User ID <span class="num0">'+esc(u.osoaCode)+'</span>':'')+(u.mobile?' · '+esc(u.mobile):'')+(u.state?' · '+esc(u.state):'')+'</span></div>'+
       '<div class="btns" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">'+acts+'</div></div>';}).join('')||'<div class="empty">No one found.</div>';}
 function toggleSuper(id,v,b){bigConfirm(v?'Make admin':'Remove admin',v?'This person will get full admin access to all events and all data.':'This person will lose admin access.',v?'Give access':'Remove access',function(){busy(b,1);A('api_setSuper',{userId:id,value:v}).then(function(l){window._people=l;drawPeopleList();toast('Updated');}).catch(function(e){busy(b,0);toast(errMsg(e),1);});});}
 function toggleDisabled(id,v,b){var go2=function(){busy(b,1);A('api_setDisabled',{userId:id,value:v}).then(function(l){window._people=l;drawPeopleList();toast('Updated');}).catch(function(e){busy(b,0);toast(errMsg(e),1);});};
-  if(v)bigConfirm('Disable account','This account will be disabled and logged out on every device.','Disable',go2);else if(confirmBox('Enable this account?'))go2();}
+  if(v)bigConfirm('Block account','They are logged out on every device. Their phone number and email can’t be used to make a new account, and no codes are sent to them. You can unblock later.','Block',go2);else bigConfirm('Unblock account','They can log in again and their phone number and email can be used again.','Unblock',go2);}
+// v2.19.0: delete an account (7 days to undo) — kept apart from Save, at the bottom
+function delUserBlock(uid,p){var u=(window._people||[]).filter(function(x){return x.userId===uid;})[0];if(!u||u.isDev||u.self||!(S.me&&S.me.isSuper))return '';
+  if(u.isSuper&&!(S.me&&S.me.username==='vaibhavtandon'))return '<div class="dzone"><b>Delete account</b><p class="mut">Only the Developer can delete an Admin account.</p></div>';
+  if(u.delPendingAt)return '<div class="dzone"><b>Being deleted</b><p class="mut">'+esc(delLeft(u))+'. Until then you can bring it back.</p><button class="btn full" onclick="undoDelUser(\''+jsq(uid)+'\',this)">Undo delete</button></div>';
+  return '<div class="dzone"><b>Delete account</b><p class="mut">Removes their name, photo, phone, email, Aadhaar and profile. Expenses, tasks and activity stay, shown as “Deleted user · User ID '+esc(u.osoaCode||'')+'”. You have 7 days to undo.</p>'+
+    '<label>Type <b>'+esc(u.username)+'</b> to confirm</label><input id="du_conf" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+esc(u.username)+'" oninput="$(\'du_go\').disabled=this.value.trim().toLowerCase()!==\''+jsq(String(u.username).toLowerCase())+'\'">'+
+    '<button type="button" class="btn bad full holdbtn" id="du_go" disabled style="margin-top:10px"><i></i><span>Hold to delete account</span></button></div>';}
+function delLeft(u){var d=Math.max(0,7-Math.floor((Date.now()-new Date(u.delPendingAt).getTime())/864e5));return d>1?'Deleted for good in '+d+' days':d===1?'Deleted for good tomorrow':'Deleted for good today';}
+function bindDelUser(uid){var b=$('du_go');if(!b||b._bound)return;b._bound=1;var tm=null;
+  var go=function(){clearTimeout(tm);b.classList.add('done');A('api_adminDeleteUser',{userId:uid,confirm:$('du_conf').value}).then(function(l){window._people=l;closeSheet();if($('plist'))drawPeopleList();toastUndo('Account will be deleted in 7 days',function(){undoDelUser(uid);});}).catch(function(e){b.classList.remove('hold','done');toast(errMsg(e),1);});};
+  b.addEventListener('pointerdown',function(e){if(b.disabled)return;e.preventDefault();b.classList.add('hold');tm=setTimeout(go,1100);});
+  ['pointerup','pointerleave','pointercancel'].forEach(function(k){b.addEventListener(k,function(){if(!b.classList.contains('done')){clearTimeout(tm);b.classList.remove('hold');}});});}
+function undoDelUser(uid,b){[].forEach.call(document.querySelectorAll('.toast.undo'),function(x){x.remove();});if(b)busy(b,1);A('api_undoDeleteUser',{userId:uid}).then(function(l){window._people=l;if($('sheetbg'))closeSheet();if($('plist'))drawPeopleList();toast('Account restored');}).catch(function(e){if(b)busy(b,0);toast(errMsg(e),1);});}
 function editUserForm(uid,fromAll){sheet('Edit profile',skel(4));
   var p0=(window._prof&&window._prof.uid===uid&&window._prof.p)?Promise.resolve(window._prof.p):A('api_profile',{userId:uid,eventId:S.ev||''});
-  p0.then(function(p){window._eu={uid:uid,fromAll:!!fromAll};
+  p0.then(function(p){window._eu={uid:uid,fromAll:!!fromAll};setTimeout(function(){bindDelUser(uid);},0);
     sheet('Edit · '+p.fullName,
       dpBox('eu_photo',p,{mode:'admin',uid:uid,ig:1})+
       '<div class="ig-list">'+
@@ -3030,7 +3109,7 @@ function editUserForm(uid,fromAll){sheet('Edit profile',skel(4));
         igRow('Dietary notes','<input id="eu_diet" value="'+esc(p.dietaryNotes||'')+'">')+
         igRow('First-aid alert','<input id="eu_faid" value="'+esc(p.firstAidAlert||'')+'">')+
       '</div>'+statesList()+
-      '<div class="err" id="eu_err"></div><button class="btn p full" style="margin-top:12px" onclick="saveAdminUser(\''+jsq(uid)+'\',this)">Save changes</button>');
+      '<div class="err" id="eu_err"></div><button class="btn p full" style="margin-top:12px" onclick="saveAdminUser(\''+jsq(uid)+'\',this)">Save changes</button>'+delUserBlock(uid,p));
   }).catch(function(e){closeSheet();toast(errMsg(e),1);});}
 function saveAdminUser(uid,b){busy(b,1);$('eu_err').textContent='';
   var fields={fullName:$('eu_name').value,dob:$('eu_dob').value,bloodGroup:$('eu_bg').value,mobile:$('eu_mob').value,email:$('eu_email').value,state:$('eu_state').value,city:$('eu_city').value,instagram:$('eu_ig').value,tshirt:$('eu_ts').value,skills:$('eu_sk').value,address:$('eu_addr').value,emName:$('eu_emn').value,emRelation:$('eu_emr').value,emMobile:$('eu_emm').value,foodPref:$('eu_food').value,allergies:$('eu_allg').value,medications:$('eu_meds').value,dietaryNotes:$('eu_diet').value,firstAidAlert:$('eu_faid').value,bio:$('eu_bio').value,showBirthday:$('eu_sb').checked};
@@ -4447,7 +4526,8 @@ function delResFolder(fid){holdAsk('Delete this folder and all its files?','Dele
 
 /* ---- v2.18.0: Admin Settings (Admin and Developer only) ---- */
 function glassVal(){var v=S.settings&&S.settings.glass;return typeof v==='number'?v:92;}
-function applyGlass(v){if(v==null)v=glassVal();var a=Math.max(0,Math.min(.92,.92*(1-v/100))),ad=Math.max(0,Math.min(.92,.92*(1-v/100)+.03));
+function applyGlass(v){if(v==null)v=glassVal();var k=Math.max(0,Math.min(1,1-v/100)),r=document.documentElement.style,a=.92*k,ad=v>=100?0:Math.min(.92,.92*k+.03);
+  r.setProperty('--gl-blur',(v>=100?0:Math.max(2,9*Math.min(1,k*3+.15))).toFixed(1)+'px');r.setProperty('--gl-sat',(1+.7*Math.min(1,k*3)).toFixed(2));r.setProperty('--gl-bd',(.6*Math.min(1,k*4)).toFixed(3));r.setProperty('--gl-sh',(.13*Math.min(1,k*4)).toFixed(3));
   document.documentElement.style.setProperty('--gl-a',a.toFixed(3));document.documentElement.style.setProperty('--gl-ad',ad.toFixed(3));}
 function evTag(id){return (S.settings&&S.settings.evTags&&S.settings.evTags[id])||{};}
 function drawAdminSet(){if(!S.me||!S.me.isSuper){$('main').innerHTML='<div class="empty">'+ic('lock')+'<p>Only Admins can open this page.</p></div>';return;}
@@ -4465,7 +4545,20 @@ function glassLive(v){v=Number(v);if($('as_gv'))$('as_gv').textContent=v+'%';app
 function saveGlass(el){var v=Number(el.value);A('api_setAppSetting',{key:'glass',value:v}).then(function(r){S.settings=r.settings;try{localStorage.setItem('osoa-settings',JSON.stringify(S.settings));}catch(x){}applyGlass();toast('Menu transparency saved');}).catch(function(e){applyGlass();toast(errMsg(e),1);});}
 function saveEvTag(k,el){var v={eventId:S.ev};v[k]=el.checked;el.disabled=true;A('api_setAppSetting',{key:'evTag',value:v}).then(function(r){el.disabled=false;S.settings=r.settings;try{localStorage.setItem('osoa-settings',JSON.stringify(S.settings));}catch(x){}toast('Saved');}).catch(function(e){el.disabled=false;el.checked=!el.checked;toast(errMsg(e),1);});}
 
-/* ---- v2.18.0: hold to confirm (deleting things) ---- */
+document.addEventListener('blur',function(e){var el=e.target;if(!el||el.tagName!=='INPUT')return;var id=el.id||'',ty=el.type;
+  if(ty==='tel'||/mobile|phone|emMob/i.test(id)){var dg=el.value.replace(/\D/g,'');if(dg.length>10&&/^(91|0)/.test(dg))dg=dg.slice(-10);if(dg.length===10&&dg!==el.value)el.value=dg;}
+  else if(ty==='email'||/email/i.test(id)){var v=el.value.trim().toLowerCase();if(v!==el.value)el.value=v;}
+  else if(el.autocomplete==='one-time-code'||/otp|code/i.test(id)){var c=el.value.replace(/\s|-/g,'');if(c!==el.value)el.value=c;}},true);
+/* ---- v2.19.0: delete at once, Undo for 5 seconds; the server is told when the 5 seconds end or the app is hidden ---- */
+var _undo=null;
+function undoFlush(){if(_undo){var u=_undo;_undo=null;clearTimeout(u.tm);var el=$('undotoast');if(el)el.remove();u.commit();}}
+function undoLater(msg,commit,undo){undoFlush();var el=document.createElement('div');el.className='toast undo';el.id='undotoast';el.innerHTML='<span>'+esc(msg)+'</span><button type="button">Undo</button>';document.body.appendChild(el);
+  _undo={commit:commit,tm:setTimeout(undoFlush,5000)};
+  el.querySelector('button').onclick=function(){if(!_undo)return;clearTimeout(_undo.tm);_undo=null;el.remove();undo();toast('Restored',0,1);};}
+function toastUndo(msg,undo){var el=document.createElement('div');el.className='toast undo';el.innerHTML='<span>'+esc(msg)+'</span><button type="button">Undo</button>';document.body.appendChild(el);var tm=setTimeout(function(){el.remove();},6000);el.querySelector('button').onclick=function(){clearTimeout(tm);el.remove();undo();};}
+document.addEventListener('visibilitychange',function(){if(document.hidden)undoFlush();});
+window.addEventListener('pagehide',undoFlush);
+/* ---- v2.18.0: hold to confirm (deleting things that can't be undone) ---- */
 function holdAsk(msg,label,fn){sheet(label,'<p class="sub" style="margin-top:0">'+esc(msg)+'</p><button type="button" class="btn bad full holdbtn" id="hold_b"><i></i><span>Hold to '+esc(label.toLowerCase())+'</span></button><button class="btn full" style="margin-top:8px" onclick="closeSheet()">Cancel</button>');
   var b=$('hold_b'),tm=null,go=function(){clearTimeout(tm);b.classList.add('done');fb('ok');setTimeout(function(){closeSheet();fn();},120);};
   var down=function(e){e.preventDefault();b.classList.add('hold');tm=setTimeout(go,1100);},up=function(){if(b.classList.contains('done'))return;clearTimeout(tm);b.classList.remove('hold');};
@@ -4474,11 +4567,13 @@ function holdAsk(msg,label,fn){sheet(label,'<p class="sub" style="margin-top:0">
 
 
 /* ---- v2.18.0 motion: origin-aware pop-ups, skeleton hand-off, staggered rows on a new page, gliding filter pill ---- */
-var _lastPt=null,_glide={},_stgTab='';
+var _lastPt=null,_glide={},_stgTab='',_stgSeen={},_navBack=0;
+window.addEventListener('popstate',function(){_navBack=1;},true);
 document.addEventListener('pointerdown',function(e){_lastPt={x:e.clientX,y:e.clientY};},true);
 function motionAfter(){var m=$('main');if(!m)return;
   var key=(location.hash||'')+'|'+(S.tab||'');
-  if(key!==_stgTab){_stgTab=key;[].forEach.call(m.querySelectorAll('.card.menu,.tgrid,.dptgrid,#plist'),function(x){x.classList.remove('stg');void x.offsetWidth;x.classList.add('stg');});}
+  if(key!==_stgTab){var first=!_stgSeen[key]&&_stgTab!=='';_stgTab=key;_stgSeen[key]=1;if(first&&!_navBack)[].forEach.call(m.querySelectorAll('.card.menu,.tgrid,.dptgrid,#plist'),function(x){x.classList.remove('stg');void x.offsetWidth;x.classList.add('stg');});}
+  _navBack=0;
   [].forEach.call(m.querySelectorAll('.chips'),function(c,i){var on=c.querySelector('.chip.on');if(!on)return;var g=c.querySelector('.chip-glide');if(!g){g=document.createElement('i');g.className='chip-glide';c.insertBefore(g,c.firstChild);}
     c.classList.add('glide');var k=key+'#'+i,to={x:on.offsetLeft,y:on.offsetTop,w:on.offsetWidth,h:on.offsetHeight},fr=_glide[k];
     g.style.height=to.h+'px';g.style.top=to.y+'px';g.style.left='0px';

@@ -9,7 +9,7 @@
  *   (first time after this update Google asks for permission once — Allow)
  *************************************************************/
 
-var APP_VERSION = '2.18.0';
+var APP_VERSION = '2.19.0';
 var APP_NAME    = 'OSOA Management Desk';
 
 /* ---- Super admin (no password stored here; set it via "Forgot password") ---- */
@@ -35,7 +35,7 @@ var DOC_TYPES=IMG_TYPES.concat(['application/pdf','video/mp4','video/quicktime',
 var RES_TYPES=DOC_TYPES.concat(['application/zip','application/x-zip-compressed','application/postscript','font/ttf','font/woff','font/woff2','text/plain']);
 var SS_NAME='OSOA Desk — Database';
 var TOKEN_DAYS=30, DEVICE_DAYS=30, BACKUP_KEEP=14;
-var SCHEMA_VERSION='23';
+var SCHEMA_VERSION='24';
 
 var DEFAULT_PROGRAMS=[
   {programId:'p-osoa', name:'One State One Artist', short:'OSOA', deskName:'OSOA Desk', color:'#D4A017'},
@@ -109,7 +109,7 @@ function subFolder_(name){ return childFolder_(appFolder_(),name); }
 
 var SCHEMA={
   Users:['userId','fullName','username','passHash','salt','email','mobile','photoId','state','city','category','bio','instagram','isSuper','tokenHash','tokenExp','createdAt','lastLogin',
-         'accountType','dob','address','bloodGroup','tshirt','skills','emName','emRelation','emMobile','aadhaarNumber','aadhaarFileId','consentAt','isDisabled','devicesJSON',
+         'accountType','dob','address','bloodGroup','tshirt','skills','emName','emRelation','emMobile','aadhaarNumber','aadhaarFileId','consentAt','isDisabled','devicesJSON','delPendingAt','delBy',
          'artForms','techniques','languages','yearsPractice','awards','exhibitions','training','workshops','linksJSON','coverArtId','verified','verifiedBy','verifiedAt','inviteFlag','inviteReason','inviteBy',
          'foodPref','allergies','medications','dietaryNotes','firstAidAlert','accessNeeds','mediaConsent','mediaConsentAt','workshopCan','workshopTopics','workshopFee','workshopGroup','tagsJSON','feedback','feedbackBy','feedbackAt',
          'isMinor','parentName','parentPhone','parentEmail','parentConsentAt','publicOk','publicHidden','deletedAt','showBirthday','osoaCode','chatPubKey','chatKeyWrap'],
@@ -158,6 +158,7 @@ var SCHEMA={
   ChatMsgs:['msgId','eventId','roomId','senderId','cipherJSON','replyTo','at'],
   ChatReads:['id','eventId','userId','roomId','lastReadAt'],
   Ops:['id','cid','fn','userId','at'],
+  Blocklist:['id','kind','hash','userId','userCode','note','osoaJSON','at','by'],
   ResFolders:['folderId','eventId','scope','title','category','desc','locked','createdBy','createdAt','updatedAt'],
   ResFiles:['resId','folderId','eventId','scope','title','fileName','mimeType','sizeBytes','fileId','linkUrl','kind','createdBy','createdAt']
 };
@@ -421,6 +422,7 @@ function api_signup(p){
   try{
     var users=readAll_('Users').filter(function(x){return !T_(x.deletedAt);});
     if(users.some(function(x){return String(x.username).toLowerCase()===u;})) throw 'That username is already taken.';
+    if(blockHit_(p.mobile,p.email,'blocked')) throw 'This mobile number or email cannot be used to create an account. Please contact the organisers.';
     if(users.some(function(x){return x.mobile && digits_(x.mobile)===digits_(p.mobile);})) throw 'That mobile number is already registered. Try logging in.';
     if(users.some(function(x){return String(x.email).toLowerCase()===String(p.email).trim().toLowerCase();})) throw 'That email is already registered.';
     var salt=Utilities.getUuid(), id=uid_('u'), row={userId:id,fullName:String(p.fullName).trim(),username:u,passHash:pwHash_(p.password,salt),salt:salt,
@@ -574,7 +576,8 @@ function api_forgotPassword(p){
   limit_('forgot',5,3600,'Too many reset requests. Please try again in an hour.');
   var email=String((p&&p.email)||'').trim().toLowerCase();
   var user=readAll_('Users').filter(function(x){return x.email && String(x.email).toLowerCase()===email;})[0];
-  if(!user) throw 'No account with that email.';
+  if(!user||T_(user.deletedAt)) throw 'No account with that email.';
+  if(T_(user.isDisabled)) throw 'This account is blocked. Please contact the organisers.';
   var code=''+Math.floor(100000+Math.random()*900000);
   cacheSvc_().put('reset-'+user.userId,code,900);
   mail_(user.email,APP_NAME+' — password reset code','Hello '+user.fullName+',\n\nYour '+APP_NAME+' reset code is: '+code+'\nIt is valid for 15 minutes.\n\nYour username: '+user.username);
@@ -2144,7 +2147,9 @@ function prevOsoaOf_(u,ev){ if(!u||!u.userId) return ''; var k='posoa'; if(!_mem
     _memo[k]=m; }
   var m=_memo[k], mo=String(u.mobile||'').replace(/\D/g,'').slice(-10), em=String(u.email||'').trim().toLowerCase();
   var all=(m.ids[u.userId]||[]).concat(mo.length===10?m.mob[mo]||[]:[]).concat(em?m.em[em]||[]:[]).filter(function(v){return v.ev!==ev;});
-  return all.length?all[0].name:''; }
+  if(all.length) return all[0].name;
+  var hit=blockHit_(u.mobile,u.email,'left'); if(hit){ var pe=jp_(hit.osoaJSON); if(pe.length) return pe[0]; }
+  return ''; }
 // interview slots
 function slotOut_(x){ return {slotId:x.slotId,start:x.start,mins:num_(x.mins)||15,roleId:x.roleId||'',booked:!!x.roleId}; }
 function api_addSlots(p){
@@ -2657,7 +2662,18 @@ function api_exportMyData(p){
   return out;
 }
 function trash_(id){ if(!id) return; try{ DriveApp.getFileById(id).setTrashed(true); }catch(e){} }
+// v2.19.0: phone numbers and emails are kept only as one-way hashes (nobody can read them back), to block or recognise an account
+function idHashes_(mobile,email){ var out=[], mo=digits_(mobile).slice(-10), em=String(email||'').trim().toLowerCase();
+  if(mo.length===10) out.push('m:'+hash_('m:'+mo,pepper_())); if(em) out.push('e:'+hash_('e:'+em,pepper_())); return out; }
+function blockHit_(mobile,email,kind){ var hs=idHashes_(mobile,email); if(!hs.length) return null;
+  return readAll_('Blocklist').filter(function(b){ return (!kind||b.kind===kind)&&hs.indexOf(b.hash)>=0; })[0]||null; }
+function blockAdd_(u,kind,me,note){ var hs=idHashes_(u.mobile,u.email), have={}; readAll_('Blocklist').forEach(function(b){ if(b.kind===kind) have[b.hash]=1; });
+  var osoa=[]; try{ readAll_('Roles').forEach(function(r){ if(r.userId!==u.userId||r.role!=='artist') return; var st=stageOf_(r); if(st!=='level2'&&st!=='level3') return; var e=find_('Events','eventId',r.eventId); if(e&&isOsoaEvent_(e)) osoa.push(e.name); }); }catch(e){}
+  var rows=hs.filter(function(h){return !have[h];}).map(function(h){ return {id:uid_('bl'),kind:kind,hash:h,userId:u.userId,userCode:u.osoaCode||'',note:note||'',osoaJSON:JSON.stringify(osoa),at:now_(),by:me?me.userId:''}; });
+  if(rows.length) appendRows_('Blocklist',rows); }
+function blockRemove_(u,kind){ var hs=idHashes_(u.mobile,u.email); deleteRowsWhere_('Blocklist',function(b){ return b.kind===kind&&(b.userId===u.userId||hs.indexOf(b.hash)>=0); }); }
 function eraseUser_(u,me,why){
+  try{ blockAdd_(u,'left',me,why||''); }catch(e){}
   var uid=u.userId, files=[u.photoId,u.aadhaarFileId,u.coverArtId];
   readAll_('Roles').filter(function(r){return r.userId===uid;}).forEach(function(r){ files=files.concat(jp_(r.artworkJSON),jp_(r.workPhotosJSON)); var tv=jo_(r.travelJSON); files.push(tv.ticketId); deleteWhere_('Roles','roleId',r.roleId); });
   readAll_('Portfolio').filter(function(x){return x.userId===uid;}).forEach(function(x){ files.push(x.fileId); readAll_('Likes').filter(function(l){return l.portfolioId===x.id;}).forEach(function(l){ deleteWhere_('Likes','id',l.id); }); deleteWhere_('Portfolio','id',x.id); });
@@ -2671,7 +2687,7 @@ function eraseUser_(u,me,why){
   readAll_('Teams').filter(function(t){return t.headId===uid;}).forEach(function(t){ updateWhere_('Teams','teamId',t.teamId,{headId:''}); });
   files.forEach(trash_);
   var blank={}; SCHEMA.Users.forEach(function(k){ if(k!=='userId'&&k!=='createdAt') blank[k]=''; });
-  blank.fullName='Deleted user'; blank.username='deleted-'+uid.slice(-8).toLowerCase(); blank.isDisabled='TRUE'; blank.deletedAt=now_(); blank.accountType=u.accountType||'';
+  blank.fullName='Deleted user'+(u.osoaCode?' · User ID '+u.osoaCode:''); blank.username='deleted-'+uid.slice(-8).toLowerCase(); blank.isDisabled='TRUE'; blank.deletedAt=now_(); blank.accountType=u.accountType||''; blank.osoaCode=u.osoaCode||'';
   updateWhere_('Users','userId',uid,blank);
   log_('',me||{userId:uid,fullName:'Deleted user'},'Account deleted',why||'',uid);
 }
@@ -3069,7 +3085,7 @@ function api_allUsers(p){
   return readAll_('Users').filter(function(u){return !T_(u.deletedAt);}).map(function(u){
     var o=pubUser_(u), dev=isDev_(u), sup=isSuper_(u);
     o.mobile=u.mobile; o.email=u.email; o.osoaCode=u.osoaCode||''; o.isSuper=sup&&!dev; o.isDev=dev; o.self=u.userId===me.userId;
-    o.isDisabled=T_(u.isDisabled); o.lastLogin=u.lastLogin; o.createdAt=u.createdAt;
+    o.isDisabled=T_(u.isDisabled); o.lastLogin=u.lastLogin; o.createdAt=u.createdAt; o.delPendingAt=u.delPendingAt||''; o.blocked=T_(u.isDisabled)&&!u.delPendingAt;
     o.displayRole=dev?'App Developer':sup?'Admin':evAdm[u.userId]?'Event Admin':headU[u.userId]?'Project Lead':(u.accountType==='artist'||hasArt[u.userId])?'Artist':'Volunteer';
     return o;
   }).sort(function(a,b){return String(a.fullName).localeCompare(String(b.fullName));});
@@ -3085,6 +3101,31 @@ function api_setSuper(p){
   log_('',me,p.value?'Made admin':'Removed admin',u.fullName,u.userId);
   return api_allUsers({token:p.token});
 }
+function api_adminDeleteUser(p){
+  var me=userByToken_(p.token); needSuper_(me);
+  var u=user_(p.userId); if(!u||T_(u.deletedAt)) throw 'Not found.';
+  if(isDev_(u)) throw 'The Developer account is protected.';
+  if(u.userId===me.userId) throw 'You cannot delete your own account here. Use Settings, Delete my account.';
+  if(isSuper_(u)&&!isDev_(me)) throw 'Only the Developer can delete an Admin.';
+  if(isSuper_(u)&&activeNonDevAdmins_().length<=1) throw 'At least 1 Admin must remain.';
+  if(String(p.confirm||'').trim().toLowerCase()!==String(u.username).toLowerCase()) throw 'Type the username exactly to confirm.';
+  updateWhere_('Users','userId',u.userId,{delPendingAt:now_(),delBy:me.userId,isDisabled:'TRUE'});
+  readAll_('Sessions').filter(function(s){return s.userId===u.userId;}).forEach(function(s){ deleteWhere_('Sessions','id',s.id); });
+  log_('',me,'Account deletion started',u.fullName+' (deleted for good in 7 days unless undone)',u.userId);
+  return api_allUsers({token:p.token});
+}
+function api_undoDeleteUser(p){
+  var me=userByToken_(p.token); needSuper_(me);
+  var u=user_(p.userId); if(!u||T_(u.deletedAt)) throw 'This account is already deleted for good.';
+  if(!u.delPendingAt) throw 'This account is not being deleted.';
+  var blocked=readAll_('Blocklist').some(function(b){return b.kind==='blocked'&&b.userId===u.userId;});
+  updateWhere_('Users','userId',u.userId,{delPendingAt:'',delBy:'',isDisabled:blocked?'TRUE':'FALSE'});
+  log_('',me,'Account deletion undone',u.fullName,u.userId);
+  return api_allUsers({token:p.token});
+}
+function purgeDeleted_(){ var cut=Date.now()-7*864e5;
+  readAll_('Users').forEach(function(u){ if(!u.delPendingAt||T_(u.deletedAt)) return; var t=new Date(u.delPendingAt).getTime(); if(isNaN(t)||t>cut) return;
+    try{ var by=user_(u.delBy)||null; eraseUser_(u,by,'by an Admin'); }catch(e){ console.error('purge '+e); } }); }
 function api_setDisabled(p){
   var me=userByToken_(p.token); needSuper_(me);
   var u=user_(p.userId); if(!u||T_(u.deletedAt)) throw 'Not found.';
@@ -3092,8 +3133,9 @@ function api_setDisabled(p){
   if(u.userId===me.userId) throw 'You cannot disable yourself.';
   if(p.value && isSuper_(u) && activeNonDevAdmins_().length<=1) throw 'At least 1 Admin must remain.';
   updateWhere_('Users','userId',u.userId,{isDisabled:p.value?'TRUE':'FALSE'});
+  if(p.value) blockAdd_(u,'blocked',me,'Blocked by '+me.fullName); else blockRemove_(u,'blocked');
   if(p.value) readAll_('Sessions').filter(function(s){return s.userId===u.userId;}).forEach(function(s){ deleteWhere_('Sessions','id',s.id); });
-  log_('',me,p.value?'Account disabled':'Account enabled',u.fullName,u.userId);
+  log_('',me,p.value?'Account blocked':'Account unblocked',u.fullName,u.userId);
   return api_allUsers({token:p.token});
 }
 function api_adminUpdateUser(p){
@@ -3168,6 +3210,7 @@ function dailyBackup(){
   var l=LockService.getScriptLock(); if(!l.tryLock(10000)) return;
   try{
   try{ retentionCleanup_(); }catch(e){ console.error('cleanup '+e); }
+  try{ purgeDeleted_(); }catch(e){ console.error('purge '+e); }
   var ss=db_(), folder=subFolder_(SUB_BACKUPS);
   DriveApp.getFileById(ss.getId()).makeCopy('Backup '+Utilities.formatDate(new Date(),'Asia/Kolkata','yyyy-MM-dd'),folder);
   var files=[], it=folder.getFiles(); while(it.hasNext()) files.push(it.next());
