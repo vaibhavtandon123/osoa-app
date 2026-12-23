@@ -9,7 +9,7 @@
  *   (first time after this update Google asks for permission once — Allow)
  *************************************************************/
 
-var APP_VERSION = '2.20.0';
+var APP_VERSION = '2.21.0';
 var APP_NAME    = 'OSOA Management Desk';
 
 /* ---- Super admin (no password stored here; set it via "Forgot password") ---- */
@@ -35,7 +35,7 @@ var DOC_TYPES=IMG_TYPES.concat(['application/pdf','video/mp4','video/quicktime',
 var RES_TYPES=DOC_TYPES.concat(['application/zip','application/x-zip-compressed','application/postscript','font/ttf','font/woff','font/woff2','text/plain']);
 var SS_NAME='OSOA Desk — Database';
 var TOKEN_DAYS=30, DEVICE_DAYS=30, BACKUP_KEEP=14;
-var SCHEMA_VERSION='25';
+var SCHEMA_VERSION='26';
 
 var DEFAULT_PROGRAMS=[
   {programId:'p-osoa', name:'One State One Artist', short:'OSOA', deskName:'OSOA Desk', color:'#D4A017'},
@@ -133,6 +133,7 @@ var SCHEMA={
   CalSent:['id','entryId','userId','occ','at'],
   Reports:['id','userId','reason','detail','contact','status','at','handledBy'],
   Ratings:['id','eventId','roleId','userId','stars','at'],
+  SuperRecs:['id','eventId','roleId','userId','at'],
   Badges:['id','eventId','userId','badgeKey','label','icon','tone','note','givenBy','at'],
   Notifications:['id','eventId','userId','text','taskId','isRead','at','kind','link','ref','fromId','done'],
   Teams:['teamId','eventId','name','headId','sort','createdBy','createdAt','requireVerify','shortName'],
@@ -219,7 +220,7 @@ function ensureSheets_(ss){
 var _cache={}, _vers=null, _idx={};
 function cacheSvc_(){ return CacheService.getScriptCache(); }
 function vers_(){ if(!_vers) _vers=PropertiesService.getScriptProperties().getProperties(); return _vers; }
-function bump_(name){ var v=String(Date.now())+Math.floor(Math.random()*1000); PropertiesService.getScriptProperties().setProperty('V_'+name,v); vers_()['V_'+name]=v; delete _cache[name]; _idx={}; _memo={}; _ratings=null; }
+function bump_(name){ var v=String(Date.now())+Math.floor(Math.random()*1000); PropertiesService.getScriptProperties().setProperty('V_'+name,v); vers_()['V_'+name]=v; delete _cache[name]; _idx={}; _memo={}; _ratings=null; _supers=null; }
 function sheet_(name){ return db_().getSheetByName(name); }
 function now_(){ return new Date().toISOString(); }
 function uid_(p){ return p+'-'+Utilities.getUuid().slice(0,8); }
@@ -749,7 +750,9 @@ function shake_(){ var o=jo_(PropertiesService.getScriptProperties().getProperty
 function retentionDays_(){ var v=Number(PropertiesService.getScriptProperties().getProperty('RETENTION_DAYS')); return v>0?v:90; }
 function glass_(){ var v=Number(PropertiesService.getScriptProperties().getProperty('GLASS')); return v>=0&&v<=100?Math.round(v):92; }
 function evTags_(){ try{ return JSON.parse(PropertiesService.getScriptProperties().getProperty('EVTAGS_JSON')||'{}')||{}; }catch(e){ return {}; } }
-function appSettings_(){ return {aadhaarOn:aadhaarOn_(),shake:shake_(),retentionDays:retentionDays_(),glass:glass_(),evTags:evTags_()}; }
+function selShowAvg_(){ return PropertiesService.getScriptProperties().getProperty('SEL_SHOW_AVG')!=='0'; }   // v2.21.0: default ON
+function selSuperLimit_(){ var v=Number(PropertiesService.getScriptProperties().getProperty('SEL_SUPER_LIMIT')); return v>=1&&v<=50?Math.round(v):3; }
+function appSettings_(){ return {aadhaarOn:aadhaarOn_(),shake:shake_(),retentionDays:retentionDays_(),glass:glass_(),evTags:evTags_(),selShowAvg:selShowAvg_(),selSuperLimit:selSuperLimit_()}; }
 function api_setAppSetting(p){
   var me=userByToken_(p.token); needSuper_(me);
   if(p.key==='aadhaarOn'){ PropertiesService.getScriptProperties().setProperty('AADHAAR_ON',p.value?'1':'0'); log_('',me,p.value?'Aadhaar turned ON':'Aadhaar turned OFF',''); }
@@ -759,6 +762,9 @@ function api_setAppSetting(p){
     PropertiesService.getScriptProperties().setProperty('SHAKE_JSON',JSON.stringify(s)); log_('',me,'Task shake settings saved',(s.on?'On':'Off')+' · '+s.secs+' s · '+s.cards+' · '+s.style); }
   else if(p.key==='retentionDays'){ var dd=Math.round(Number(p.value)); if(!(dd>=7&&dd<=3650)) throw 'Days must be between 7 and 3650.';
     PropertiesService.getScriptProperties().setProperty('RETENTION_DAYS',String(dd)); log_('',me,'Data clean-up period set',dd+' days after the event'); }
+  else if(p.key==='selShowAvg'){ PropertiesService.getScriptProperties().setProperty('SEL_SHOW_AVG',p.value?'1':'0'); log_('',me,p.value?'Average marks shown to everyone':'Average marks hidden from view-only people',''); }
+  else if(p.key==='selSuperLimit'){ var sl=Math.round(Number(p.value)); if(!(sl>=1&&sl<=50)) throw 'Super Recommend limit must be between 1 and 50.';
+    PropertiesService.getScriptProperties().setProperty('SEL_SUPER_LIMIT',String(sl)); log_('',me,'Super Recommend limit set',sl+' per committee member'); }
   else if(p.key==='glass'){ var g=Math.round(Number(p.value)); if(!(g>=0&&g<=100)) throw 'Transparency must be between 0 and 100.';
     PropertiesService.getScriptProperties().setProperty('GLASS',String(g)); log_('',me,'Menu transparency set',g+'%'); }
   else if(p.key==='evTag'){ var v2=p.value||{}, eid=String(v2.eventId||''); if(!find_('Events','eventId',eid)) throw 'Event not found.';
@@ -842,6 +848,11 @@ function api_eventData(p){
       groups:selGroups_(e),ivQuestions:ivQuestions_(e),committee:seeSel?cMembers:[],committeeCount:cMembers.length,me:me.userId,canReplace:selHead_(me,ev),criteria:cm.criteria,seatTarget:cm.seatTarget,slotNote:cm.slotNote,isOsoa:isOsoaEvent_(e),
       slots:seeSel?readAll_('Slots').filter(function(x){return x.eventId===ev;}).sort(function(a,b){return String(a.start).localeCompare(String(b.start));}).map(function(x){ var o=slotOut_(x); if(x.roleId){ var rr=find_('Roles','roleId',x.roleId), uu=rr?user_(rr.userId)||{}:{}; o.name=uu.fullName||''; o.mobile=uu.mobile||''; o.category=(rr&&rr.category)||uu.category||''; } return o; }):[],
       stages:STAGES,stageNames:STAGE_NAME,pendingEmails:cs?roles.filter(function(r){var s2=stageOf_(r);return r.role==='artist'&&s2!=='registered'&&s2!=='withdrawn'&&!r.stagePending&&r.emailedStage!==s2;}).length:0}; }
+  if(!(sec.artists||seeSel) && role==='volunteer'){ var sa=selShowAvg_();
+    out.selection={viewOnly:true,canMove:false,canVerify:false,canEmail:false,canSettings:false,canReplace:false,readOnlyDev:false,showAvg:sa,groups:selGroups_(e),committee:[],committeeCount:committee_(ev).length,me:me.userId,
+      criteria:[],seatTarget:0,slots:[],stages:STAGES,stageNames:STAGE_NAME,pendingEmails:0};
+    out.selView=roles.filter(function(r){return r.role==='artist'&&stageOf_(r)!=='withdrawn';}).map(function(r){return selViewOut_(r,sa);}); }
+  if(out.selection&&!out.selection.viewOnly){ out.selection.superLimit=selSuperLimit_(); out.selection.showAvg=selShowAvg_(); }
   if(role==='admin'||role==='volunteer'){
     var tasks=readAll_('Tasks').filter(function(t){return t.eventId===ev;}), myT=myTeamIds_(me,ev);
     out.tasks=(sec.tasks?tasks:tasks.filter(function(t){return (t.assignJSON&&t.assignJSON!=='[]')?taskHasMe_(me,t):(t.assignedTo===me.userId||(t.teamId&&myT.indexOf(t.teamId)>=0)||(!t.assignedTo&&!t.teamId));})).map(taskOut_);
@@ -903,7 +914,7 @@ function roleOut_(r,full,sel){
     name:u.fullName,username:u.username,photoId:u.photoId,state:u.state,city:u.city,instagram:u.instagram};
   if(r.role==='artist'){ o.stage=stageOf_(r); o.stagePending=r.stagePending||''; var pb=r.stagePendingBy?user_(r.stagePendingBy):null; o.stagePendingName=pb?pb.fullName:'';
     o.source=r.source||'app'; o.emailed=r.emailedStage===o.stage;
-    if(sel){ o.interviewScore=num_(r.interviewScore); var rt=ratingsOf_(r.roleId); o.ratingAvg=rt.avg; o.ratingCount=rt.list.length;
+    if(sel){ o.interviewScore=num_(r.interviewScore); var rt=ratingsOf_(r.roleId); o.ratingAvg=rt.avg; o.ratingCount=rt.list.length; o.superBy=supersOf_(r.roleId);
       o.specialistId=r.specialistId||''; var sp=r.specialistId?user_(r.specialistId):null; o.specialistName=sp?sp.fullName:'';
       o.rankOrder=r.rankOrder===''||r.rankOrder==null?null:num_(r.rankOrder); o.screenLink=r.screenLink||''; o.photosRequested=T_(r.photosRequested);
       o.age=ageOf_(u.dob); o.workPhotos=jp_(r.workPhotosJSON); o.verified=T_(u.verified); o.tags=jp_(u.tagsJSON); o.minor=T_(u.isMinor);
@@ -1665,6 +1676,22 @@ function api_setTeamVerify(p){
 /* ---- Selection v2.5: committee ratings, screening, specialist, groups, ranking, interview checklist, backups ---- */
 var DEFAULT_IV_QUESTIONS=['How many years have you been practising this art form?','Walk us through your work process, from idea to finished piece.','Where have you exhibited, performed or taught?','Which materials and techniques do you use most?','Why do you want to be part of this event?'];
 function ageOf_(dob){ if(!dob) return null; var d=new Date(dob); if(isNaN(d)) return null; var n=new Date(), a=n.getFullYear()-d.getFullYear(); if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate())) a--; return (a>0&&a<120)?a:null; }
+var _supers=null;
+function supersOf_(roleId){ if(!_supers){ _supers={}; readAll_('SuperRecs').forEach(function(x){ (_supers[x.roleId]=_supers[x.roleId]||[]).push(x); }); }
+  return (_supers[roleId]||[]).map(function(x){ var u=user_(x.userId)||{}; return {userId:x.userId,name:u.fullName||''}; }); }
+// v2.21.0: a committee member can Super Recommend up to N artists per event (N set by Admins)
+function api_superRecommend(p){
+  var me=userByToken_(p.token), r=selRole_(me,p.roleId), all=readAll_('SuperRecs'), ex=all.filter(function(x){return x.roleId===r.roleId&&x.userId===me.userId;})[0], u=user_(r.userId)||{};
+  if(p.on){ if(!ex){ var lim=selSuperLimit_(), mine=all.filter(function(x){return x.eventId===r.eventId&&x.userId===me.userId;}).length;
+      if(mine>=lim) throw 'You can Super Recommend only '+lim+' artist'+(lim===1?'':'s')+'. Remove one first.';
+      appendRow_('SuperRecs',{id:uid_('sr'),eventId:r.eventId,roleId:r.roleId,userId:me.userId,at:now_()}); log_(r.eventId,me,'Artist super recommended',u.fullName||'',r.userId); } }
+  else if(ex){ deleteWhere_('SuperRecs','id',ex.id); log_(r.eventId,me,'Super recommend removed',u.fullName||'',r.userId); }
+  _supers=null; return api_eventData({token:p.token,eventId:r.eventId});
+}
+// v2.21.0: what view-only people see about an artist: no phone, email, address, Aadhaar or individual marks
+function selViewOut_(r,showAvg){ var u=user_(r.userId)||{}, o={roleId:r.roleId,name:u.fullName||'',photoId:u.photoId||'',state:u.state||'',city:u.city||'',category:r.category||u.category||'',
+    bio:r.bio||u.bio||'',artTitle:r.artTitle||'',artworks:jp_(r.artworkJSON),workPhotos:jp_(r.workPhotosJSON),stage:stageOf_(r),age:ageOf_(u.dob),instagram:u.instagram||'',createdAt:r.createdAt};
+  if(showAvg){ var rt=ratingsOf_(r.roleId); o.ratingAvg=rt.avg; o.ratingCount=rt.list.length; } return o; }
 var _ratings=null;
 function ratingsOf_(roleId){
   if(!_ratings){ _ratings={}; readAll_('Ratings').forEach(function(x){ (_ratings[x.roleId]=_ratings[x.roleId]||[]).push(x); }); }
