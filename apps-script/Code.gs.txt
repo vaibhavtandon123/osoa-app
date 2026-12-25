@@ -9,7 +9,7 @@
  *   (first time after this update Google asks for permission once — Allow)
  *************************************************************/
 
-var APP_VERSION = '2.21.0';
+var APP_VERSION = '2.22.0';
 var APP_NAME    = 'OSOA Management Desk';
 
 /* ---- Super admin (no password stored here; set it via "Forgot password") ---- */
@@ -88,6 +88,7 @@ function doPost(e){
     }
     var t0=Date.now(); out={ r: globalThis[fn](arg) }; var ms=Date.now()-t0;
     if(cid) opPut_(cid,opUid,fn,arg,out);
+    try{ var sc=CacheService.getScriptCache(), sp=JSON.parse(sc.get('SPD')||'[]'); sp.push(ms); sc.put('SPD',JSON.stringify(sp.slice(-300)),21600); }catch(x){}
     if(ms>3000){ try{ console.warn('SLOW '+fn+' '+ms+'ms'); var sl=JSON.parse(PropertiesService.getScriptProperties().getProperty('SPEED_LOG')||'[]'); sl.push([new Date().toISOString(),fn,ms]); PropertiesService.getScriptProperties().setProperty('SPEED_LOG',JSON.stringify(sl.slice(-50))); }catch(x){} }
   }catch(err){
     if(typeof err==='string') out={ e: err };
@@ -368,7 +369,8 @@ function log_(eventId,me,action,detail,subjectId,x){ x=x||{};
   try{ appendRow_('Activity',{id:uid_('a'),eventId:eventId||'',actorId:me?me.userId:'',actorName:me?me.fullName:'Guest',action:action,detail:detail||'',at:now_(),subjectId:subjectId||'',
     kind:x.kind||actKind_(action),changesJSON:x.ch&&x.ch.length?JSON.stringify(x.ch.map(function(c){return [String(c[0]),String(c[1]==null?'':c[1]).slice(0,200),String(c[2]==null?'':c[2]).slice(0,200)];})):'',device:_sess?(_sess.device||''):'',link:x.link||''}); }catch(e){}
 }
-function mail_(to,subject,body){ try{ if(to) MailApp.sendEmail(to,subject,body); return true; }catch(e){ return false; } }
+function isTestEmail_(e){ return /@example\.(com|org|net)$/i.test(String(e||'').trim()); }
+function mail_(to,subject,body){ try{ if(to&&!isTestEmail_(to)) MailApp.sendEmail(to,subject,body); return true; }catch(e){ return false; } }
 
 /* ============================================================
  *  AUTH  (sessions, 2-step for admins, remembered devices)
@@ -606,7 +608,25 @@ function dataToBlob_(dataUrl,name,allowed){ var m=/^data:([^;,]+)(;[^,]*)?;base6
   var type=String(m[1]).toLowerCase().trim(); allowed=allowed||IMG_TYPES;
   if(allowed.indexOf(type)<0) throw allowed===IMG_TYPES?'Please choose a photo (JPG, PNG or WebP).':'This type of file is not allowed. Use a photo, video, PDF, Word, Excel or PowerPoint file.';
   if(m[3].length>15*1024*1024) throw 'This file is too large (max 10 MB).';
-  return Utilities.newBlob(Utilities.base64Decode(m[3]),type,name); }
+  var by=Utilities.base64Decode(m[3]);
+  if(!bytesMatch_(by,type)) throw 'This file is not what it says it is. Please choose a real photo or document.';
+  return Utilities.newBlob(by,type,cleanName_(name)); }
+// v2.22.0: upload safety — the file's own first bytes must match its type, so a script renamed .jpg is refused
+function bytesMatch_(by,type){ var u=function(i){return (by[i]+256)%256;}, n=by.length, s=function(a,b){ var t=''; for(var i=a;i<Math.min(b,n);i++) t+=String.fromCharCode(u(i)); return t; };
+  if(n<4) return false;
+  if(/^image\//.test(type)) return imgSniff_(by)===type || (type==='image/jpeg'&&imgSniff_(by)==='image/jpeg');
+  if(type==='application/pdf') return s(0,5)==='%PDF-';
+  if(type==='application/postscript') return s(0,5)==='%PDF-'||s(0,2)==='%!'||(u(0)===0xc5&&u(1)===0xd0&&u(2)===0xd3&&u(3)===0xc6);
+  if(/openxmlformats|zip/.test(type)) return u(0)===0x50&&u(1)===0x4b&&(u(2)===3||u(2)===5||u(2)===7);
+  if(/msword|ms-excel|ms-powerpoint/.test(type)) return u(0)===0xd0&&u(1)===0xcf&&u(2)===0x11&&u(3)===0xe0;
+  if(type==='video/webm') return u(0)===0x1a&&u(1)===0x45&&u(2)===0xdf&&u(3)===0xa3;
+  if(/^video\//.test(type)) return s(4,8)==='ftyp';
+  if(type==='font/ttf') return (u(0)===0&&u(1)===1&&u(2)===0&&u(3)===0)||s(0,4)==='OTTO'||s(0,4)==='true';
+  if(type==='font/woff') return s(0,4)==='wOFF';
+  if(type==='font/woff2') return s(0,4)==='wOF2';
+  if(type==='text/plain'){ var t=s(0,4096).toLowerCase(); return !/<\s*(script|html|svg|iframe|object|embed)|<\?php|javascript:/.test(t) && !/[\x00]/.test(t); }
+  return false; }
+function cleanName_(n){ n=String(n||'file').replace(/[\\/:*?"<>|\x00-\x1f]+/g,'_').replace(/\s+/g,' ').trim(); if(n.length>80){ var ext=(n.match(/\.[a-z0-9]{1,5}$/i)||[''])[0]; n=n.slice(0,80-ext.length)+ext; } return n||'file'; }
 function saveFile_(sub,dataUrl,name){ var allowed=sub===SUB_RES?RES_TYPES:(sub===SUB_TASKS?DOC_TYPES:(sub===SUB_BILLS?IMG_TYPES.concat(['application/pdf']):IMG_TYPES));
   return subFolder_(sub).createFile(dataToBlob_(dataUrl,name,allowed)).getId(); }
 function fileData_(id){ var b=DriveApp.getFileById(id).getBlob(); return 'data:'+b.getContentType()+';base64,'+Utilities.base64Encode(b.getBytes()); }
@@ -907,6 +927,7 @@ function api_eventData(p){
   out.chatUnread=chatUnreadTotal_(ev,me);
   return out;
 }
+function isTestUser_(u){ return !!u&&isTestEmail_(u.email)&&/\(test\)\s*$/i.test(String(u.fullName||'')); }
 function roleOut_(r,full,sel){
   var u=user_(r.userId)||{};
   var o={roleId:r.roleId,userId:r.userId,role:r.role,status:r.status,category:r.category||u.category,bio:r.bio||u.bio,artTitle:r.artTitle,
@@ -914,7 +935,7 @@ function roleOut_(r,full,sel){
     name:u.fullName,username:u.username,photoId:u.photoId,state:u.state,city:u.city,instagram:u.instagram};
   if(r.role==='artist'){ o.stage=stageOf_(r); o.stagePending=r.stagePending||''; var pb=r.stagePendingBy?user_(r.stagePendingBy):null; o.stagePendingName=pb?pb.fullName:'';
     o.source=r.source||'app'; o.emailed=r.emailedStage===o.stage;
-    if(sel){ o.interviewScore=num_(r.interviewScore); var rt=ratingsOf_(r.roleId); o.ratingAvg=rt.avg; o.ratingCount=rt.list.length; o.superBy=supersOf_(r.roleId);
+    if(sel){ o.interviewScore=num_(r.interviewScore); var rt=ratingsOf_(r.roleId); o.ratingAvg=rt.avg; o.ratingCount=rt.list.length; o.superBy=supersOf_(r.roleId); o.isTest=isTestUser_(user_(r.userId));
       o.specialistId=r.specialistId||''; var sp=r.specialistId?user_(r.specialistId):null; o.specialistName=sp?sp.fullName:'';
       o.rankOrder=r.rankOrder===''||r.rankOrder==null?null:num_(r.rankOrder); o.screenLink=r.screenLink||''; o.photosRequested=T_(r.photosRequested);
       o.age=ageOf_(u.dob); o.workPhotos=jp_(r.workPhotosJSON); o.verified=T_(u.verified); o.tags=jp_(u.tagsJSON); o.minor=T_(u.isMinor);
@@ -1688,9 +1709,48 @@ function api_superRecommend(p){
   else if(ex){ deleteWhere_('SuperRecs','id',ex.id); log_(r.eventId,me,'Super recommend removed',u.fullName||'',r.userId); }
   _supers=null; return api_eventData({token:p.token,eventId:r.eventId});
 }
+// v2.22.0: Developer-only test artists (marked "(Test)" + @example.com; never emailed)
+var TEST_ARTISTS_=[["Andhra Pradesh","Visakhapatnam","Kalamkari"],["Andhra Pradesh","Tirupati","Etikoppaka toy art"],["Arunachal Pradesh","Itanagar","Bamboo craft"],["Assam","Guwahati","Assamese manuscript painting"],["Assam","Majuli","Mask making"],["Bihar","Madhubani","Madhubani painting"],["Bihar","Patna","Manjusha art"],["Chhattisgarh","Bastar","Dhokra metal craft"],["Chhattisgarh","Raipur","Godna art"],["Goa","Panaji","Azulejo tile painting"],["Gujarat","Ahmedabad","Pithora painting"],["Gujarat","Kutch","Rogan art"],["Haryana","Kurukshetra","Phulkari embroidery"],["Himachal Pradesh","Kangra","Kangra miniature painting"],["Himachal Pradesh","Chamba","Chamba rumal"],["Jharkhand","Hazaribagh","Sohrai painting"],["Jharkhand","Dumka","Jadopatia painting"],["Karnataka","Mysuru","Mysore painting"],["Karnataka","Channapatna","Lacquer toy art"],["Kerala","Thrissur","Kerala mural painting"],["Kerala","Kochi","Coir craft"],["Madhya Pradesh","Dindori","Gond painting"],["Madhya Pradesh","Jhabua","Bhil painting"],["Maharashtra","Dahanu","Warli painting"],["Maharashtra","Pune","Rangoli art"],["Manipur","Imphal","Longpi pottery"],["Meghalaya","Shillong","Khasi bamboo weaving"],["Mizoram","Aizawl","Puan weaving"],["Nagaland","Kohima","Naga wood carving"],["Odisha","Raghurajpur","Pattachitra"],["Odisha","Cuttack","Silver filigree"],["Punjab","Amritsar","Phulkari"],["Rajasthan","Bhilwara","Phad painting"],["Rajasthan","Jaipur","Blue pottery"],["Sikkim","Gangtok","Thangka painting"],["Tamil Nadu","Thanjavur","Thanjavur painting"],["Tamil Nadu","Kanchipuram","Kolam art"],["Telangana","Cheriyal","Cheriyal scroll painting"],["Telangana","Nirmal","Nirmal painting"],["Tripura","Agartala","Cane craft"],["Uttar Pradesh","Varanasi","Banaras glass bead art"],["Uttar Pradesh","Lucknow","Chikankari"],["Uttarakhand","Almora","Aipan art"],["West Bengal","Bankura","Terracotta craft"],["West Bengal","Kalighat","Kalighat painting"],["Delhi","New Delhi","Calligraphy"],["Jammu and Kashmir","Srinagar","Papier-mache"],["Ladakh","Leh","Ladakhi thangka"],["Puducherry","Puducherry","Handmade paper art"],["Andaman and Nicobar Islands","Port Blair","Shell craft"]];
+var TEST_FIRST_=["Aarav","Ishita","Kabir","Meera","Rohan","Ananya","Vikram","Pooja","Arjun","Kavya","Siddharth","Riya","Nikhil","Sneha","Aditya","Tanvi","Harsh","Neha","Manav","Diya","Karan","Aditi","Yash","Shreya","Varun"],
+    TEST_LAST_=["Sharma","Verma","Patel","Iyer","Das","Naidu","Rao","Singh","Mehta","Bose","Nair","Kulkarni","Reddy","Gupta","Joshi","Mishra","Pillai","Sinha","Chauhan","Kapoor"],
+    TEST_TITLES_=["Harvest Festival","Village Morning","River of Stories","Sacred Tree","Wedding Procession","Monsoon Dance","Forest Spirits","Market Day","Peacock Garden","Moonlit Courtyard"];
+function testRoles_(eventId){ return readAll_('Roles').filter(function(r){ return r.role==='artist'&&(!eventId||r.eventId===eventId)&&isTestUser_(user_(r.userId)); }); }
+function api_devTestInfo(p){ var me=userByToken_(p.token); if(!isDev_(me)) throw 'Only the Developer can do this.';
+  var ev=readAll_('Events').map(function(e){ return {eventId:e.eventId,name:e.name,count:testRoles_(e.eventId).length}; });
+  return {events:ev,total:testRoles_('').length,needArt:testRoles_(p.eventId||'').filter(function(r){return !jp_(r.artworkJSON).length;}).map(function(r){var u=user_(r.userId)||{};return {roleId:r.roleId,name:u.fullName,category:r.category||u.category};})}; }
+// Adds the 50 test artists to one event (reuses any that came from the CSV file), all in Registered
+function api_devAddTestArtists(p){ var me=userByToken_(p.token); if(!isDev_(me)) throw 'Only the Developer can do this.';
+  var e=find_('Events','eventId',p.eventId); if(!e) throw 'Event not found.'; var added=0, used={};
+  readAll_('Users').forEach(function(u){ used[String(u.username).toLowerCase()]=1; });
+  TEST_ARTISTS_.forEach(function(t,i){
+    var nm=TEST_FIRST_[(i*7)%TEST_FIRST_.length]+' '+TEST_LAST_[(i*11+3)%TEST_LAST_.length], em='test.artist'+String(i+1).padStart(2,'0')+'@example.com';
+    var u=readAll_('Users').filter(function(k){ return isTestUser_(k)&&String(k.state)===t[0]&&String(k.city)===t[1]; })[0];
+    if(!u){ var un='test.artist'+String(i+1).padStart(2,'0'); while(used[un]) un+='x'; used[un]=1; var salt=Utilities.getUuid();
+      u={userId:uid_('u'),fullName:nm+' (Test)',username:un,passHash:pwHash_(Utilities.getUuid(),salt),salt:salt,email:em,mobile:'',state:t[0],city:t[1],category:t[2],
+        bio:'Test artist for checking the Selection page. Practises '+t[2]+' in '+t[1]+', '+t[0]+'. Not a real person.',accountType:'artist',dob:(1975+(i*3)%30)+'-0'+(1+i%9)+'-1'+(i%9),createdAt:now_()};
+      appendRow_('Users',u); }
+    if(!readAll_('Roles').some(function(r){ return r.eventId===e.eventId&&r.userId===u.userId&&r.role==='artist'; })){
+      appendRow_('Roles',{roleId:uid_('r'),eventId:e.eventId,userId:u.userId,role:'artist',status:'pending',stage:'registered',category:t[2],artTitle:TEST_TITLES_[i%TEST_TITLES_.length],bio:u.bio,createdAt:now_()}); added++; } });
+  log_(e.eventId,me,'Test artists added',added+' test artists');
+  return api_devTestInfo({token:p.token,eventId:e.eventId}); }
+// Saves the 3 pictures the app drew for one test artist
+function api_devTestArtwork(p){ var me=userByToken_(p.token); if(!isDev_(me)) throw 'Only the Developer can do this.';
+  var r=find_('Roles','roleId',p.roleId); if(!r||!isTestUser_(user_(r.userId))) throw 'Not a test artist.';
+  var ids=(p.images||[]).slice(0,3).map(function(d,i){ return saveFile_(SUB_ART,d,'test-art-'+r.roleId+'-'+i+'.webp'); });
+  updateWhere_('Roles','roleId',r.roleId,{artworkJSON:JSON.stringify(ids)}); return {ok:true,count:ids.length}; }
+// Removes every test artist everywhere: roles, marks, super recommends, pictures and the test accounts
+function api_devRemoveTestArtists(p){ var me=userByToken_(p.token); if(!isDev_(me)) throw 'Only the Developer can do this.';
+  var users=readAll_('Users').filter(isTestUser_), uids={}; users.forEach(function(u){ uids[u.userId]=1; });
+  var roles=readAll_('Roles').filter(function(r){ return uids[r.userId]; }), rids={}, evs={};
+  roles.forEach(function(r){ rids[r.roleId]=1; evs[r.eventId]=1; jp_(r.artworkJSON).concat(jp_(r.workPhotosJSON)).forEach(function(f){ try{ DriveApp.getFileById(f).setTrashed(true); }catch(x){} }); });
+  deleteRowsWhere_('Ratings',function(x){ return rids[x.roleId]; }); deleteRowsWhere_('SuperRecs',function(x){ return rids[x.roleId]; });
+  deleteRowsWhere_('Roles',function(x){ return uids[x.userId]; }); deleteRowsWhere_('Sessions',function(x){ return uids[x.userId]; });
+  deleteRowsWhere_('Users',function(x){ return uids[x.userId]; });
+  log_('',me,'Test artists removed',users.length+' test accounts');
+  return {removed:users.length}; }
 // v2.21.0: what view-only people see about an artist: no phone, email, address, Aadhaar or individual marks
 function selViewOut_(r,showAvg){ var u=user_(r.userId)||{}, o={roleId:r.roleId,name:u.fullName||'',photoId:u.photoId||'',state:u.state||'',city:u.city||'',category:r.category||u.category||'',
-    bio:r.bio||u.bio||'',artTitle:r.artTitle||'',artworks:jp_(r.artworkJSON),workPhotos:jp_(r.workPhotosJSON),stage:stageOf_(r),age:ageOf_(u.dob),instagram:u.instagram||'',createdAt:r.createdAt};
+    bio:r.bio||u.bio||'',artTitle:r.artTitle||'',artworks:jp_(r.artworkJSON),workPhotos:jp_(r.workPhotosJSON),stage:stageOf_(r),age:ageOf_(u.dob),instagram:u.instagram||'',createdAt:r.createdAt,isTest:isTestUser_(u)};
   if(showAvg){ var rt=ratingsOf_(r.roleId); o.ratingAvg=rt.avg; o.ratingCount=rt.list.length; } return o; }
 var _ratings=null;
 function ratingsOf_(roleId){
@@ -1780,8 +1840,8 @@ function api_replaceArtist(p){
   applyStage_(r,'withdrawn',me.userId,'','Dropped out: '+reason); updateWhere_('Roles','roleId',r.roleId,{note:'Dropped out: '+reason,emailedStage:'withdrawn'});
   applyStage_(b,st,me.userId,'','Replaced '+u.fullName);
   var mailed=[];
-  try{ if(bu.email){ var m=stageMail_(find_('Roles','roleId',b.roleId),bu,e,prog); if(m){ MailApp.sendEmail(bu.email,m.subject,m.text,{htmlBody:m.html,name:prog.name||APP_NAME}); updateWhere_('Roles','roleId',b.roleId,{emailedStage:st}); mailed.push(bu.fullName); } } }catch(x){}
-  try{ if(u.email){ MailApp.sendEmail(u.email,(prog.name||APP_NAME)+' — We have noted your update','Hello '+u.fullName+',\n\nThank you for letting us know that you will not be able to take part in '+e.name+'. We have updated your registration. We hope to see you at a future edition.\n\n— Team '+(prog.name||APP_NAME),{name:prog.name||APP_NAME}); mailed.push(u.fullName); } }catch(x){}
+  try{ if(bu.email&&!isTestEmail_(bu.email)){ var m=stageMail_(find_('Roles','roleId',b.roleId),bu,e,prog); if(m){ MailApp.sendEmail(bu.email,m.subject,m.text,{htmlBody:m.html,name:prog.name||APP_NAME}); updateWhere_('Roles','roleId',b.roleId,{emailedStage:st}); mailed.push(bu.fullName); } } }catch(x){}
+  try{ if(u.email&&!isTestEmail_(u.email)){ MailApp.sendEmail(u.email,(prog.name||APP_NAME)+' — We have noted your update','Hello '+u.fullName+',\n\nThank you for letting us know that you will not be able to take part in '+e.name+'. We have updated your registration. We hope to see you at a future edition.\n\n— Team '+(prog.name||APP_NAME),{name:prog.name||APP_NAME}); mailed.push(u.fullName); } }catch(x){}
   contactLog_(r.userId,r.eventId,'email','Dropped out ('+reason+') — confirmation email',me); contactLog_(b.userId,r.eventId,'email','Email: '+STAGE_NAME[st]+' (replacement)',me);
   log_(r.eventId,me,'Artist replaced',u.fullName+' → '+bu.fullName+' ('+reason+')',b.userId);
   var out=api_eventData({token:p.token,eventId:r.eventId}); out.replaced={out:u.fullName,in:bu.fullName,mailed:mailed}; return out;
@@ -1811,7 +1871,7 @@ function api_sendStageEmails(p){
   todo.forEach(function(r){
     if(sent>=quota-2) return; var u=user_(r.userId); if(!u||!u.email){ noEmail++; return; }
     var m=stageMail_(r,u,e,prog); if(!m) return;
-    try{ MailApp.sendEmail(u.email,m.subject,m.text,{htmlBody:m.html,name:prog.name||APP_NAME}); updateWhere_('Roles','roleId',r.roleId,{emailedStage:stageOf_(r)}); contactLog_(r.userId,e.eventId,'email','Email: '+STAGE_NAME[stageOf_(r)],me); sent++; }catch(x){ failed++; }
+    try{ if(!isTestEmail_(u.email)) MailApp.sendEmail(u.email,m.subject,m.text,{htmlBody:m.html,name:prog.name||APP_NAME}); updateWhere_('Roles','roleId',r.roleId,{emailedStage:stageOf_(r)}); contactLog_(r.userId,e.eventId,'email','Email: '+STAGE_NAME[stageOf_(r)],me); sent++; }catch(x){ failed++; }
   });
   log_(e.eventId,me,'Selection emails sent',sent+' sent'+(failed?', '+failed+' failed':''));
   return {sent:sent,failed:failed,noEmail:noEmail,left:Math.max(0,todo.length-sent-failed-noEmail),data:api_eventData({token:p.token,eventId:e.eventId})};
@@ -2650,7 +2710,9 @@ function api_readableInfo(p){ var me=userByToken_(p.token); needSuper_(me);
   ensureReadableTrigger_();
   var pr=PropertiesService.getScriptProperties(), at=pr.getProperty('READABLE_AT'), tr=pr.getProperty('READABLE_TRY'), er=pr.getProperty('READABLE_ERR'), sl=[]; try{ sl=JSON.parse(pr.getProperty('SPEED_LOG')||'[]'); }catch(x){}
   var note=er?'Last automatic update failed: '+er:(tr&&at&&new Date(tr)-new Date(at)>15*60000?'The last automatic update ('+rdTime_(tr)+') did not finish. Tap Update now.':(at&&Date.now()-new Date(at)>3*3600000?'Not updated for a while. The hourly timer has been switched back on.':''));
-  return {lastUpdated:at?rdTime_(at):'',readableNote:note,folderUrl:subFolder_(SUB_READABLE).getUrl(),settings:appSettings_(),slow:sl.slice(-10).reverse().map(function(x){return {at:rdTime_(x[0]),fn:String(x[1]).replace(/^api_/,''),ms:x[2]};})}; }
+  var sp=[]; try{ sp=JSON.parse(CacheService.getScriptCache().get('SPD')||'[]').sort(function(a,b){return a-b;}); }catch(x){}
+  var q=function(f){ return sp.length?sp[Math.min(sp.length-1,Math.floor(f*sp.length))]:0; };
+  return {speed:{n:sp.length,p50:q(.5),p95:q(.95),max:sp.length?sp[sp.length-1]:0},lastUpdated:at?rdTime_(at):'',readableNote:note,folderUrl:subFolder_(SUB_READABLE).getUrl(),settings:appSettings_(),slow:sl.slice(-10).reverse().map(function(x){return {at:rdTime_(x[0]),fn:String(x[1]).replace(/^api_/,''),ms:x[2]};})}; }
 function api_updateReadableNow(p){ var me=userByToken_(p.token); needSuper_(me); if(!isDev_(me)) throw 'Only the Developer can do this.'; ensureReadableTrigger_(); var r=buildReadable_(); PropertiesService.getScriptProperties().deleteProperty('READABLE_ERR'); log_('',me,'Readable copy updated',r.seconds+' s');
   return {lastUpdated:r.at,folderUrl:subFolder_(SUB_READABLE).getUrl(),settings:appSettings_()}; }
 
