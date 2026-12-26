@@ -1138,10 +1138,6 @@ blockquote,.quote{hanging-punctuation:first last}
 .adbtags{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
 .mbox{border:1.5px solid #EF9F27;margin-bottom:12px}.mbox>b{display:flex;gap:6px;align-items:center}.mrow{padding:10px 0;border-top:1px solid var(--line)}.mwhy{font-size:12.5px;font-weight:600;color:#BA7517;margin-bottom:6px}
 .mpair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}.mside{display:flex;flex-direction:column;gap:2px;font-size:12.5px;padding:8px;border-radius:12px;background:var(--soft,rgba(127,127,127,.08));min-width:0;word-break:break-word}
-.ptr.osoa{width:120px;height:40px;border-radius:20px;margin-left:0}.ptr.osoa svg{width:100px;height:26px}.ptr.osoa path{fill:none;stroke:#BA7517;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
-.ptr.osoa.go{animation:none}.ptr.osoa.go path{animation:osoaShine 1.1s ease-in-out infinite}
-@keyframes osoaShine{0%,100%{opacity:1}50%{opacity:.45}}
-@media (prefers-reduced-motion:reduce){.ptr.osoa.go path{animation:none}}
 </style>
 </head>
 <body>
@@ -1162,6 +1158,7 @@ blockquote,.quote{hanging-punctuation:first last}
 <script>
 /* ===================== OSOA Desk — frontend ===================== */
 var VERSIONS=[
+  {v:'2.26.0',d:'26 Dec 2026',s:'Birthdays for everyone, round refresh spinner back',p:['Show my birthday is now on for everyone; you can still turn it off in your profile','Artists also see the Birthday today card on their home page','Pull down to refresh uses the round spinner again']},
   {v:'2.25.0',d:'26 Dec 2026',s:'Backend updates itself too',p:['The server now checks GitHub every 5 minutes and installs a new version by itself, on the same link','No more copying code into Apps Script after the one-time setup','Developer: Backend auto update status in App settings']},
   {v:'2.24.0',d:'26 Dec 2026',s:'Updates install by themselves',p:['The app now updates itself in the background, without the Refresh button','It waits until you stop typing, close any popup and your changes are sent','After an update, a short message shows the new version','The app checks for updates every 5 minutes and each time you come back to it']},
   {v:'2.23.0',d:'26 Dec 2026',s:'Interview checks, Stopped artists, artist confirmation and a new Artists Database',p:['Interview: 10-star mark and a comment for each committee member; others’ marks show after you give yours','Interview: basic yes/no questions (set in Admin Settings); a wrong answer stops the artist at that step with the reason','Selection: new Stopped tab shows where and why each artist stopped, with search, filters and Bring back','Round 1: tick everyone with an average of 7 (or any number) or more, besides Top N','Artists: at the Final step they tell us if they are coming; Yes moves them to Confirmed and Check-in','Artists Database: everyone (artists and volunteers) as photo cards; same-name accounts show as Possible matches for Admins to join or keep apart','Pull down to refresh: osoa writes itself in cursive']},
@@ -1379,18 +1376,15 @@ function refreshCurrent(silent){flushQueue();var p=[],pg=parts()[0];
   if(typeof CAL!=='undefined'&&S.ev&&CAL.ev===S.ev){var cf=calFetch(true);if(CAL.showing==='cal')p.push(cf);else cf.catch(function(){});}
   return Promise.all(p).then(function(){S.refreshFail=0;syncUI();if(!silent)toast('Updated');},function(e){S.refreshFail=Date.now();syncUI();if(!silent)toast(e&&e.net?'Offline — showing saved data':errMsg(e),1);});}
 function refreshBtn(b){var i=b&&b.querySelector?b.querySelector('svg'):null;if(i)i.classList.add('spin1');else if(b&&b.tagName==='BUTTON')busy(b,1);checkUpdate(true);refreshCurrent(false).then(function(){if(i)i.classList.remove('spin1');else if(b&&b.tagName==='BUTTON')busy(b,0);});}
-var OSOA_PATH='M-8 63 C4 64 18 62 24 57 C26 55 27 53 27 51 A13 13 0 0 1 53 51 A13 13 0 0 1 27 51 A13 13 0 0 1 40 38 C43 37.6 46 37.8 48.1 38.4 A5.7 5.7 0 0 0 42.4 44.1 A5.7 5.7 0 0 0 48.1 49.8 C54 50 62 49.5 68 46.5 C70.5 45 72.6 42.6 72.4 40.6 C72.2 38.8 70 37.7 67.6 38 C65 38.3 63.4 40.6 63.9 42.8 C64.4 45 66.5 46.4 69.5 47.2 C76 48.8 82 50.5 83.6 54 C84.6 56.5 84.4 58.6 83.5 59.4 C80 58.2 73 58 70 59.6 C67.6 61 68.4 63.8 72 64 C77 64.2 82 63 86 61.6 C90 60 94 56 95 51 A13 13 0 0 1 121 51 A13 13 0 0 1 95 51 A13 13 0 0 1 108 38 C111 37.6 114 37.8 116.1 38.4 A5.7 5.7 0 0 0 110.4 44.1 A5.7 5.7 0 0 0 116.1 49.8 C126 50 140 40 152.2 41.8 A13 13 0 0 0 133.8 60.2 A13 13 0 0 0 156 51 C157 45 157.8 39.5 156.4 38 C155 36.8 153.4 40 153.5 45 L153.7 58 C153.9 63 158 65 166 64 L184 63';
 (function(){var x0=0,y0=0,axis=0,mode='',topA=null,botA=null,dyTop=0,on=false,run=false,ind=null,rstT=0;
-  var OSL=0,ink=null;
-  var el=function(){if(!ind){ind=document.createElement('div');ind.className='ptr osoa';ind.innerHTML='<svg viewBox="-10 30 198 44" aria-hidden="true"><path d="'+OSOA_PATH+'"/></svg>';document.body.appendChild(ind);ink=ind.querySelector('path');OSL=ink.getTotalLength();ink.style.strokeDasharray=OSL;ink.style.strokeDashoffset=OSL;}return ind;};
-  var write=function(f){el();ink.style.strokeDashoffset=OSL*(1-Math.max(0,Math.min(1,f)));};
+  var el=function(){if(!ind){ind=document.createElement('div');ind.className='ptr';ind.innerHTML=ic('refresh');document.body.appendChild(ind);}return ind;};
   var mn=function(){return $('main');};
   var maxSc=function(){return Math.max(0,document.documentElement.scrollHeight-window.innerHeight);};
   var atTop=function(){return window.scrollY<=1;};
   var atBot=function(){return window.scrollY>=maxSc()-2;};
   var dampTop=function(d){return Math.round(96*d/(d+100));};
   var dampBot=function(d){return Math.round(72*d/(d+120));};
-  var hidePtr=function(){var i=el();i.classList.remove('go');i.style.transition='';i.style.opacity=0;i.style.transform='translate(-50%,-30px)';setTimeout(function(){if(!run&&ink)write(0);},220);};
+  var hidePtr=function(){var i=el();i.classList.remove('go');i.style.transition='';i.style.opacity=0;i.style.transform='translate(-50%,-30px)';};
   var reset=function(snap){var m=mn();hidePtr();clearTimeout(rstT);if(m){m.style.transition=snap===false?'none':'transform .44s cubic-bezier(.22,1.28,.36,1)';m.style.transform='';if(snap!==false)rstT=setTimeout(function(){if(!run&&mn())mn().style.transition='';},460);}};
   document.addEventListener('touchstart',function(e){on=false;axis=0;mode='';dyTop=0;topA=null;botA=null;
     if(run||!S.token||$('sheetbg')||$('alertbg')||document.querySelector('.viewer')||document.body.classList.contains('chat-thread')||e.touches.length>1)return;
@@ -1407,7 +1401,7 @@ var OSOA_PATH='M-8 63 C4 64 18 62 24 57 C26 55 27 53 27 51 A13 13 0 0 1 53 51 A1
     var m=mn();
     if(dTop>0&&(mode===''||mode==='top')){
       mode='top';dyTop=dTop;var p=dampTop(dTop),i=el();
-      i.style.transition='none';i.style.opacity=Math.min(1,p/30);i.style.transform='translate(-50%,'+(p/2-19)+'px)';write(dTop/110);
+      i.style.transition='none';i.style.opacity=Math.min(1,p/55);i.style.transform='translate(-50%,'+(p/2-19)+'px) rotate('+(p*3)+'deg)';
       if(m){m.style.transition='none';m.style.transform='translateY('+p+'px)';}
     }else if(dBot>0&&(mode===''||mode==='bot')){
       var tg=e.target;if(mode===''&&tg&&tg.closest&&tg.closest('textarea,select,[data-noscroll]')){on=false;return;}
@@ -1420,7 +1414,7 @@ var OSOA_PATH='M-8 63 C4 64 18 62 24 57 C26 55 27 53 27 51 A13 13 0 0 1 53 51 A1
     }},{passive:true});
   document.addEventListener('touchcancel',function(){if(!on)return;on=false;var had=mode;mode='';dyTop=0;if(had)reset(true);},{passive:true});
   document.addEventListener('touchend',function(){if(!on)return;on=false;var had=mode,d=dyTop;mode='';dyTop=0;
-    if(had==='top'&&d>110){run=true;var i=el(),m=mn();write(1);i.style.transition='';i.classList.add('go');i.style.opacity=1;i.style.transform='translate(-50%,9px)';
+    if(had==='top'&&d>110){run=true;var i=el(),m=mn();i.style.transition='';i.classList.add('go');i.style.opacity=1;i.style.transform='translate(-50%,9px)';
       if(m){m.style.transition='transform .22s cubic-bezier(.22,1.2,.36,1)';m.style.transform='translateY(56px)';}fb('tap');
       var done=false,fin=function(ok){if(done)return;done=true;run=false;reset(true);if(ok)toast('Updated');};
       setTimeout(function(){fin(false);},4500);checkUpdate(true);refreshCurrent(true).then(function(){fin(true);},function(){fin(false);});
@@ -2199,7 +2193,7 @@ function artistAttend(yes,b){var go=function(){busy(b,1);A('api_artistAttend',{e
 function drawAHome(){var r=S.data.myRole||{},e=S.data.event||{},h='';
   var msg={pending:'Your registration is under review. We will inform you by email.',approved:'You are approved for this event. See you there!',rejected:'Your registration was not approved this time.'}[r.status]||'';if(r.stage==='withdrawn')msg='We have noted that you cannot take part this time. We hope to see you at a future edition.';
   h+='<div class="card"><div class="row"><div class="grow"><div class="mut">Registration status</div><div style="margin-top:4px">'+(r.status?statusBadge(r.status):'<span class="badge">Artist</span>')+'</div></div>'+(r.checkedIn?'<span class="badge ok">Checked in</span>':'')+'</div><p class="sub" style="margin:8px 0 0">'+msg+(r.status==='rejected'&&r.stage!=='withdrawn'&&r.note?' Reason: '+esc(r.note):'')+'</p></div>';
-  h+=slotCard();
+  h+=birthdayCard()+slotCard();
   if(r.stage==='level2')h+='<div class="card comecard"><h3>Will you come to '+esc(e.name||'the event')+'?</h3><p class="sub" style="margin:4px 0 12px">You have been selected. Please tell us if you can take part.</p><div class="btns"><button class="btn p" style="flex:1" onclick="artistAttend(true,this)">Yes, I am coming</button><button class="btn" style="flex:1" onclick="artistAttend(false,this)">I cannot come</button></div></div>';
   if(r.stage==='level3'&&r.comingAt)h+='<div class="card"><span class="badge ok">You confirmed you are coming</span></div>';
   if(r.status==='approved'){h+=certCard()+travelCard(r.travel)+materialsCard();}

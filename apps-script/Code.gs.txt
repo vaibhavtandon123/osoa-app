@@ -9,7 +9,7 @@
  *   (first time after this update Google asks for permission once — Allow)
  *************************************************************/
 
-var APP_VERSION = '2.25.0';
+var APP_VERSION = '2.26.0';
 var APP_NAME    = 'OSOA Management Desk';
 
 /* ---- Super admin (no password stored here; set it via "Forgot password") ---- */
@@ -35,7 +35,7 @@ var DOC_TYPES=IMG_TYPES.concat(['application/pdf','video/mp4','video/quicktime',
 var RES_TYPES=DOC_TYPES.concat(['application/zip','application/x-zip-compressed','application/postscript','font/ttf','font/woff','font/woff2','text/plain']);
 var SS_NAME='OSOA Desk — Database';
 var TOKEN_DAYS=30, DEVICE_DAYS=30, BACKUP_KEEP=14;
-var SCHEMA_VERSION='27';
+var SCHEMA_VERSION='28';
 
 var DEFAULT_PROGRAMS=[
   {programId:'p-osoa', name:'One State One Artist', short:'OSOA', deskName:'OSOA Desk', color:'#D4A017'},
@@ -178,7 +178,7 @@ function db_(){
     props.setProperty('SS_ID',ss.getId());
   }
   _ss=ss;
-  if(props.getProperty('SCHEMA_V')!==SCHEMA_VERSION){ ensureSheets_(ss); props.setProperty('SCHEMA_V',SCHEMA_VERSION); }
+  if(props.getProperty('SCHEMA_V')!==SCHEMA_VERSION){ ensureSheets_(ss); bdayOnOnce_(props); props.setProperty('SCHEMA_V',SCHEMA_VERSION); }
   if(props.getProperty('FORMULA_CLEAN')!=='1'){ try{ cleanFormulas_(ss); props.setProperty('FORMULA_CLEAN','1'); }catch(e){} }
   return ss;
 }
@@ -242,6 +242,16 @@ function dobYmd_(v){
 }
 function dobMmdd_(v){ var y=dobYmd_(v); return y?y.slice(5,10):''; }
 function headerIdx_(sh){ var m={}; sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].forEach(function(c,i){ if(c!=='') m[String(c)]=i; }); return m; }
+// v2.26.0: one time, turn "Show my birthday" ON for every existing account (no notification)
+function bdayOnOnce_(props){
+  if(props.getProperty('BDAY_ON_2260')) return;
+  try{ var sh=sheet_('Users'), idx=headerIdx_(sh), last=sh.getLastRow(), ci=idx.showBirthday;
+    if(ci!=null&&last>=2){ var rg=sh.getRange(2,ci+1,last-1,1), v=rg.getValues(), n=0;
+      for(var i=0;i<v.length;i++){ if(String(v[i][0]).toUpperCase()!=='TRUE'){ v[i][0]='TRUE'; n++; } }
+      if(n){ rg.setValues(v); delete _cache.Users; bump_('Users'); } }
+    props.setProperty('BDAY_ON_2260',now_());
+  }catch(e){}
+}
 function readAll_(name){
   if(_cache[name]) return _cache[name];
   var ver=vers_()['V_'+name]||'0', key='S5:'+name+':'+ver, c=cacheSvc_();
@@ -898,7 +908,7 @@ function api_eventData(p){
     });
     out.people=pplList.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});
   }
-  out.birthdays=(role==='admin'||role==='volunteer')?eventBirthdays_(ev,me,role):[];
+  out.birthdays=eventBirthdays_(ev,me,role);
   out.profileAccessRequests=readAll_('ProfileAccess').filter(function(x){return x.eventId===ev&&x.status==='pending'&&(x.ownerId===me.userId||role==='admin'||isSuper_(me));}).map(function(x){
     var rq=user_(x.requesterId)||{}, ow=user_(x.ownerId)||{};
     return {id:x.id,ownerId:x.ownerId,ownerName:ow.fullName||'',requesterId:x.requesterId,requester:pubUser_(rq),createdAt:x.createdAt};
@@ -973,7 +983,7 @@ function eventBirthdays_(ev,me,role){
     var vis=String(u.showBirthday).toUpperCase()!=='FALSE';
     if(!vis && role!=='admin' && (!me||u.userId!==me.userId)) return;
     seen[u.userId]=1;
-    list.push({userId:u.userId,name:u.fullName,username:u.username,photoId:u.photoId||'',mobile:u.mobile||'',mmdd:mm,hidden:!vis});
+    list.push({userId:u.userId,name:u.fullName,username:u.username,photoId:u.photoId||'',mobile:(role==='admin'||role==='volunteer')?(u.mobile||''):'',mmdd:mm,hidden:!vis});
   });
   return list;
 }
