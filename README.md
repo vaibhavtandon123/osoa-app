@@ -8,7 +8,7 @@ Frontend hosted on **Cloudflare Pages**; backend runs on **Google Apps Script** 
 - `functions/api.js` — Pages Function at `/api` that forwards app calls to Apps Script. The Apps Script URL is the `APPS_SCRIPT_URL` environment variable in the Cloudflare Pages project (not in this repo).
 - `qr.js` — QR code generator (MIT, Kazuhiko Arase) loaded on demand for artist QR codes.
 - `functions/img.js` — cached image endpoint `/img?id=…` (only serves images inside the app's Drive folder).
-- `apps-script/Code.gs.txt` — the Apps Script backend (paste into the Apps Script editor).
+- `apps-script/Code.gs.txt` — the Apps Script backend. The live project pulls it from here by itself (see Updating).
 - `sw.js` — offline helper: keeps the app on the device so it opens without internet (newest version whenever online).
 - `version.json` — the current app version. **Change it together with `VERSIONS` in `index.html` on every release**, so open apps update themselves.
 - `fonts/` — the Inter font, served with the app (works offline).
@@ -31,4 +31,5 @@ Always do Cloudflare first, then Apps Script, or the app stops working until bot
 
 ## Updating
 Push to `main` → Cloudflare Pages auto-deploys the frontend. No copy-paste.
-Backend changes (rare) → paste `apps-script/Code.gs.txt` into the Apps Script editor → Deploy → Manage deployments → Edit → New version.
+Backend: push `apps-script/Code.gs.txt` with a higher `APP_VERSION` → within 5 minutes the Apps Script project replaces its own code and moves the live web app deployment to the new version (same link). Code with a syntax error is skipped.
+One-time setup (already needed only once): Apps Script API on at script.google.com/home/usersettings; add the `oauthScopes` list to `appsscript.json`; run `setupAutoUpdate` once and allow. Status: App settings › Backend auto update (Developer).

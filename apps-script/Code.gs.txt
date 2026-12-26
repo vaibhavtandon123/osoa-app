@@ -9,7 +9,7 @@
  *   (first time after this update Google asks for permission once — Allow)
  *************************************************************/
 
-var APP_VERSION = '2.24.0';
+var APP_VERSION = '2.25.0';
 var APP_NAME    = 'OSOA Management Desk';
 
 /* ---- Super admin (no password stored here; set it via "Forgot password") ---- */
@@ -779,7 +779,7 @@ var IV_QS_DEFAULT=[{id:'smoke',q:'Do you smoke?',ok:'no',reason:'Smokes'},{id:'d
   {id:'travel',q:'Are you fine with our travel and stay arrangements?',ok:'yes',reason:'Not fine with travel and stay'},{id:'rules',q:'Will you follow the organisation\'s rules?',ok:'yes',reason:'Will not follow the rules'},
   {id:'days',q:'Can you stay for all the event days?',ok:'yes',reason:'Cannot stay for all the days'}];
 function ivQs_(){ try{ var v=JSON.parse(PropertiesService.getScriptProperties().getProperty('SEL_IV_QS')||'null'); if(v&&v.length) return v; }catch(e){} return IV_QS_DEFAULT; }
-function appSettings_(){ return {aadhaarOn:aadhaarOn_(),shake:shake_(),retentionDays:retentionDays_(),glass:glass_(),evTags:evTags_(),selShowAvg:selShowAvg_(),selSuperLimit:selSuperLimit_(),ivChecks:ivQs_()}; }
+function appSettings_(){ return {aadhaarOn:aadhaarOn_(),shake:shake_(),retentionDays:retentionDays_(),glass:glass_(),evTags:evTags_(),selShowAvg:selShowAvg_(),selSuperLimit:selSuperLimit_(),ivChecks:ivQs_(),autoUpd:autoStatus_()}; }
 function api_setAppSetting(p){
   var me=userByToken_(p.token); needSuper_(me);
   if(p.key==='aadhaarOn'){ PropertiesService.getScriptProperties().setProperty('AADHAAR_ON',p.value?'1':'0'); log_('',me,p.value?'Aadhaar turned ON':'Aadhaar turned OFF',''); }
@@ -3859,3 +3859,50 @@ function api_resFileData(p){
   if(RES_TYPES.indexOf(mime)<0) throw 'This file type is blocked.';
   return {resId:x.resId,name:x.fileName||(x.title||'file'),mimeType:mime,sizeBytes:by.length,data:'data:'+mime+';base64,'+Utilities.base64Encode(by)};
 }
+
+// ================= v2.25.0: backend updates itself from GitHub =================
+// Every 5 minutes: if GitHub has a newer APP_VERSION, this project replaces its own code
+// and moves the live web app deployment (same link) to the new version.
+// One-time setup: Apps Script API ON, scopes in appsscript.json, then run setupAutoUpdate once.
+var AUTO_SRC='https://raw.githubusercontent.com/vaibhavtandon123/osoa-app/main/apps-script/Code.gs.txt';
+function verNum_(v){ return String(v||'0').split('.').reduce(function(a,x){ return a*1000+(parseInt(x,10)||0); },0); }
+function autoNote_(o){ o.at=now_(); try{ PropertiesService.getScriptProperties().setProperty('AUTO_LAST',JSON.stringify(o)); }catch(e){} return o; }
+function autoApi_(method,path,body){
+  var o={method:method,headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},muteHttpExceptions:true};
+  if(body){ o.contentType='application/json'; o.payload=JSON.stringify(body); }
+  var r=UrlFetchApp.fetch('https://script.googleapis.com/v1/projects/'+ScriptApp.getScriptId()+path,o), t=r.getContentText();
+  if(r.getResponseCode()>=300) throw 'Apps Script API '+r.getResponseCode()+': '+t.slice(0,300);
+  return t?JSON.parse(t):{};
+}
+function autoUpdate(){
+  var lock=LockService.getScriptLock(); if(!lock.tryLock(2000)) return;
+  try{
+    var res=UrlFetchApp.fetch(AUTO_SRC+'?t='+Date.now(),{muteHttpExceptions:true});
+    if(res.getResponseCode()!==200) return autoNote_({ok:false,msg:'GitHub not reachable ('+res.getResponseCode()+')',ver:APP_VERSION});
+    var src=res.getContentText(), m=src.match(/var APP_VERSION = '([0-9.]+)'/);
+    if(!m) return autoNote_({ok:false,msg:'Version not found in the GitHub code',ver:APP_VERSION});
+    if(verNum_(m[1])<=verNum_(APP_VERSION)) return autoNote_({ok:true,msg:'Up to date',ver:APP_VERSION});
+    var props=PropertiesService.getScriptProperties();
+    if(props.getProperty('AUTO_BAD')===m[1]) return autoNote_({ok:false,msg:'v'+m[1]+' was skipped because it has an error',ver:APP_VERSION});
+    try{ new Function(src); }catch(e){ if(!/disallow|EvalError/i.test(String(e))){ props.setProperty('AUTO_BAD',m[1]); return autoNote_({ok:false,msg:'v'+m[1]+' skipped: '+String(e).slice(0,200),ver:APP_VERSION}); } }
+    var content=autoApi_('get','/content'), found=false;
+    (content.files||[]).forEach(function(f){ if(!found&&f.type==='SERVER_JS'&&String(f.source).indexOf('var APP_VERSION')>=0){ f.source=src; found=true; } });
+    if(!found) return autoNote_({ok:false,msg:'Main code file not found in the project',ver:APP_VERSION});
+    autoApi_('put','/content',{files:content.files});
+    var desc='v'+m[1]+' (auto from GitHub)', v=autoApi_('post','/versions',{description:desc}).versionNumber, moved=0;
+    (autoApi_('get','/deployments?pageSize=50').deployments||[]).forEach(function(d){
+      var cfg=d.deploymentConfig||{}, web=(d.entryPoints||[]).some(function(x){ return x.entryPointType==='WEB_APP'; });
+      if(!cfg.versionNumber||!web) return; // HEAD (test) deployment or not a web app
+      autoApi_('put','/deployments/'+d.deploymentId,{deploymentConfig:{scriptId:ScriptApp.getScriptId(),versionNumber:v,manifestFileName:'appsscript',description:desc}}); moved++;
+    });
+    return autoNote_({ok:moved>0,msg:moved?('Updated to v'+m[1]+' (version '+v+')'):'Code saved, but no live web app deployment was found',ver:m[1]});
+  }catch(e){ return autoNote_({ok:false,msg:String(e).slice(0,300),ver:APP_VERSION}); }
+  finally{ lock.releaseLock(); }
+}
+// Run this ONCE from the editor (choose it in the function list, press Run, then Allow).
+function setupAutoUpdate(){
+  ScriptApp.getProjectTriggers().forEach(function(t){ if(t.getHandlerFunction()==='autoUpdate') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('autoUpdate').timeBased().everyMinutes(5).create();
+  var r=autoUpdate(); Logger.log('Auto update is on. '+(r?r.msg:'')); return r;
+}
+function autoStatus_(){ try{ var o=JSON.parse(PropertiesService.getScriptProperties().getProperty('AUTO_LAST')||'null'); return o; }catch(e){ return null; } }
