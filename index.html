@@ -1162,6 +1162,7 @@ blockquote,.quote{hanging-punctuation:first last}
 <script>
 /* ===================== OSOA Desk — frontend ===================== */
 var VERSIONS=[
+  {v:'2.24.0',d:'26 Dec 2026',s:'Updates install by themselves',p:['The app now updates itself in the background, without the Refresh button','It waits until you stop typing, close any popup and your changes are sent','After an update, a short message shows the new version','The app checks for updates every 5 minutes and each time you come back to it']},
   {v:'2.23.0',d:'26 Dec 2026',s:'Interview checks, Stopped artists, artist confirmation and a new Artists Database',p:['Interview: 10-star mark and a comment for each committee member; others’ marks show after you give yours','Interview: basic yes/no questions (set in Admin Settings); a wrong answer stops the artist at that step with the reason','Selection: new Stopped tab shows where and why each artist stopped, with search, filters and Bring back','Round 1: tick everyone with an average of 7 (or any number) or more, besides Top N','Artists: at the Final step they tell us if they are coming; Yes moves them to Confirmed and Check-in','Artists Database: everyone (artists and volunteers) as photo cards; same-name accounts show as Possible matches for Admins to join or keep apart','Pull down to refresh: osoa writes itself in cursive']},
   {v:'2.22.0',d:'25 Dec 2026',s:'Test artists, safer uploads and colourful avatars',p:['Developer: add or remove 50 test artists with artwork pictures for practice','Test artists show a TEST label and are never emailed','Uploads: the file itself is checked, so a script renamed as a photo is refused','Avatars: people without a photo get initials in their own colour','Tasks with several people show their faces stacked with +N','Long lists (All accounts, Selection) load 50 at a time with Load more','App settings: typical and p95 server speed']},
   {v:'2.21.0',d:'23 Dec 2026',s:'Selection for everyone, one-by-one review and Super Recommend',p:['Selection: everyone in the event can now see it (view only); phone, email and address stay hidden','Selection team: new one-by-one review with artist details on the left, artwork on the right, 10 stars, Previous and Next','Super Recommend: each committee member can pick their top artists (limit set by Admins, starts at 3)','Your average stays hidden until you give your own mark','Call and WhatsApp buttons on each artist for the Selection team','Admin Settings: show or hide average marks for everyone, and set the Super Recommend limit','Materials: Share on WhatsApp to ask a selected artist for their list']},
@@ -1433,15 +1434,21 @@ var swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').then(function(r){swReg=r;}).catch(function(){});});}
 function reloadFresh(){var runReload=function(){location.reload();};
   if(window.caches&&caches.keys){caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf('osoa-app-')===0;}).map(function(k){return caches.delete(k);}));}).then(runReload,runReload);}else runReload();}
+// v2.24.0: updates install by themselves, but never while you are typing, a popup is open or changes are waiting to be sent
+function updSafe(){var a=document.activeElement,typing=a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable);
+  return !$('sheetbg')&&!$('rvw')&&!qGet('q').length&&!typing&&!document.querySelector('.busy,[data-busy]');}
+var _updT=0;
+function updWhenSafe(key){clearTimeout(_updT);var go=function(){if(updSafe()){sessionStorage.setItem('osoa-upd',key);try{sessionStorage.setItem('osoa-upd-from',APPV);}catch(e){}reloadFresh();}else _updT=setTimeout(go,4000);};go();}
+(function(){try{var f=sessionStorage.getItem('osoa-upd-from');if(f&&f!==APPV){sessionStorage.removeItem('osoa-upd-from');setTimeout(function(){toast('Updated to V'+APPV);},1200);}else if(f)sessionStorage.removeItem('osoa-upd-from');}catch(e){}})();
 function checkUpdate(manual){if(!navigator.onLine)return;fetch('/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
   var key=v&&v.v?(v.v+(v.b?'.'+v.b:'')):'',cur=APPV+(APPB?'.'+APPB:'');
   if(!v||!v.v||key===cur){if(manual&&swReg)swReg.update().catch(function(){});return;}
   if(swReg)swReg.update().catch(function(){});
-  var tried=!manual&&sessionStorage.getItem('osoa-upd')===key,safe=!$('sheetbg')&&!qGet('q').length;
-  if(safe&&!tried){sessionStorage.setItem('osoa-upd',key);reloadFresh();return;}
+  var tried=!manual&&sessionStorage.getItem('osoa-upd')===key;
+  if(!tried){updWhenSafe(key);return;}
   if(!$('updbar')){var d=document.createElement('div');d.id='updbar';d.className='updbar';d.innerHTML='<span>Update ready (V'+esc(v.v)+')</span><button class="btn sm p" onclick="sessionStorage.setItem(\'osoa-upd\',\''+esc(key)+'\');reloadFresh()">Refresh</button>';document.body.appendChild(d);}
 }).catch(function(){});}
-setTimeout(function(){checkUpdate();},1500);setInterval(function(){if(!document.hidden)checkUpdate();},30*60000);
+setTimeout(function(){checkUpdate();},1500);setInterval(function(){if(!document.hidden)checkUpdate();},5*60000);
 
 /* ---- device name, logged-in devices ---- */
 function deviceName(){var u=navigator.userAgent||'',ipad=/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
