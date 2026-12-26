@@ -124,6 +124,21 @@ body.rvopen{overflow:hidden}
 .okchk{display:inline-grid;place-items:center;animation:okpop .32s var(--ease-out,ease-out)}.okchk svg{width:20px;height:20px}
 @keyframes okpop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.cvshine{animation:none;opacity:0}.errshk{animation:none}.okchk,.uidtip{animation:none}}
+@media(max-width:899px){
+  .tabs{transition:right .3s cubic-bezier(.34,1.22,.64,1),box-shadow .3s ease}
+  .tabs.mini{right:calc(100% - 12px - var(--mw,56px));transition:right .26s cubic-bezier(.2,.8,.2,1),box-shadow .26s ease;cursor:pointer}
+  .tabs.mini,.tabs.clip{overflow:hidden}
+  .tabs.mini .in,.tabs.clip .in{width:var(--fw);flex:none}
+  .tabs .in{transition:transform .3s cubic-bezier(.34,1.22,.64,1)}
+  .tabs.mini .in{transform:translate3d(var(--mx,0px),var(--my,0px),0);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+  .tabs .tab{transition:color .22s ease,transform .14s ease,opacity .18s ease .06s}
+  .tabs.mini .tab:not(.on){opacity:0;transition:opacity .14s ease;pointer-events:none}
+  .tabs.mini .tab.on{color:transparent;pointer-events:none}.tabs.mini .tab.on svg{color:var(--acc)}.tabs.mini .tab .dot{opacity:0}
+  .tabs .tab-pill{transition:transform .38s cubic-bezier(.34,1.38,.64,1),width .28s ease,opacity .2s ease}.tabs.mini .tab-pill{opacity:0}
+}
+@media(max-width:899px) and (prefers-reduced-motion:reduce){
+  .tabs,.tabs.mini,.tabs .in,.tabs.mini .in{transition:opacity .12s ease!important}
+}
 </style>
 <script>try{if(document.documentElement.getAttribute('data-theme')==='dark')document.querySelector('meta[name=theme-color]').content='#0E0E10';}catch(e){}</script>
 <style>
@@ -1158,6 +1173,7 @@ blockquote,.quote{hanging-punctuation:first last}
 <script>
 /* ===================== OSOA Desk — frontend ===================== */
 var VERSIONS=[
+  {v:'2.27.0',d:'26 Dec 2026',s:'Menu shrinks while you scroll',p:['On phones, the bottom menu shrinks to a small round button when you scroll down','Scroll up or tap the button to open the full menu again','The menu is always full at the top and the end of a page, and while a popup or the keyboard is open']},
   {v:'2.26.0',d:'26 Dec 2026',s:'Birthdays for everyone, round refresh spinner back',p:['Show my birthday is now on for everyone; you can still turn it off in your profile','Artists also see the Birthday today card on their home page','Pull down to refresh uses the round spinner again']},
   {v:'2.25.0',d:'26 Dec 2026',s:'Backend updates itself too',p:['The server now checks GitHub every 5 minutes and installs a new version by itself, on the same link','No more copying code into Apps Script after the one-time setup','Developer: Backend auto update status in App settings']},
   {v:'2.24.0',d:'26 Dec 2026',s:'Updates install by themselves',p:['The app now updates itself in the background, without the Refresh button','It waits until you stop typing, close any popup and your changes are sent','After an update, a short message shows the new version','The app checks for updates every 5 minutes and each time you come back to it']},
@@ -2065,13 +2081,37 @@ function drawEvent(){if(!$('tabs'))return;var d=S.data,t=tabsFor(d);
     ahome:drawAHome,aprofile:drawAProfile,updates:drawUpdates,schedule:drawScheduleTab,public:drawGuest,announcements:drawAnnPage,activity:drawActivity,resources:drawResources,adminset:drawAdminSet,access:drawRequests,materials:drawMaterials,health:drawDataHealth,chat:drawChat}[S.tab];}
   (f||drawDash)();if(S.tab!=='public'){var bb=backBarHtml(),gb=grantBar();if(gb)$('main').insertAdjacentHTML('afterbegin',gb);if(bb)$('main').insertAdjacentHTML('afterbegin',bb);}syncUI();hydrateFiles();
 }
+// v2.27.0: the phone menu shrinks to a small round button when you scroll down, and opens again when you scroll up or tap it
+(function(){var lastY=window.scrollY||0,down=0,up=0,tick=0;
+  function bar(){var w=$('tabs');return w&&w.querySelector('.tabs');}
+  function canMini(){var b=bar();if(!b||window.innerWidth>=900||!b.querySelector('.tab.on:not(.desk)'))return false;
+    var a=document.activeElement;if($('sheetbg')||$('rvw')||document.body.classList.contains('chat-thread'))return false;
+    if(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))return false;
+    if(a&&b.contains(a))return false;if(b.querySelector('.in.dragging'))return false;return true;}
+  window.tabsFull=function(){var b=bar();if(!b||!b.classList.contains('mini'))return;b.classList.add('clip');b.classList.remove('mini');
+    b.removeAttribute('role');b.removeAttribute('tabindex');b.removeAttribute('aria-label');b.setAttribute('aria-expanded','true');
+    clearTimeout(b._ct);b._ct=setTimeout(function(){b.classList.remove('clip');},340);};
+  function mini(){var b=bar();if(!b||b.classList.contains('mini')||!canMini())return;var inn=b.querySelector('.in'),on=b.querySelector('.tab.on:not(.desk)');
+    var br=b.getBoundingClientRect(),ir=inn.getBoundingClientRect(),ico=on.querySelector('svg')||on,cr=ico.getBoundingClientRect(),H=br.height,mw=Math.max(48,Math.round(H));
+    b.style.setProperty('--mw',mw+'px');b.style.setProperty('--fw',ir.width+'px');
+    b.style.setProperty('--mx',Math.round(mw/2-(cr.left+cr.width/2-br.left))+'px');b.style.setProperty('--my',Math.round(H/2-(cr.top+cr.height/2-br.top))+'px');
+    clearTimeout(b._ct);b.classList.add('clip','mini');b.setAttribute('role','button');b.setAttribute('tabindex','0');b.setAttribute('aria-label','Show menu');b.setAttribute('aria-expanded','false');}
+  function onScroll(){tick=0;var y=window.scrollY||0,dy=y-lastY,max=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);lastY=y;
+    if(y<=10||y>=max-4||max<40){down=up=0;tabsFull();return;}
+    if(dy>0){down+=dy;up=0;if(down>24)mini();}else if(dy<0){up-=dy;down=0;if(up>12)tabsFull();}}
+  window.addEventListener('scroll',function(){if(!tick){tick=1;requestAnimationFrame(onScroll);}},{passive:true});
+  document.addEventListener('click',function(e){var b=bar();if(b&&b.classList.contains('mini')&&b.contains(e.target)){e.preventDefault();e.stopPropagation();tabsFull();}},true);
+  document.addEventListener('keydown',function(e){var b=bar();if(b&&b.classList.contains('mini')&&document.activeElement===b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tabsFull();}});
+  document.addEventListener('focusin',function(e){var b=bar();if(b&&b.contains(e.target))tabsFull();});
+  window.addEventListener('resize',function(){tabsFull();});
+})();
 // v2.15.3: hold-and-drag on the phone menu — the glass pill follows the finger and settles on the nearest tab (no jumps)
 (function(){var D=null,SUP=0;
   function tabsOf(inn){return [].filter.call(inn.querySelectorAll('.tab'),function(t){return t.offsetWidth>0&&getComputedStyle(t).display!=='none';});}
   function nearest(cx,tabs){var best=null,bd=1e9;(tabs||D.tabs).forEach(function(t){var b=t.getBoundingClientRect(),c=b.left+b.width/2,dd=Math.abs(c-cx);if(dd<bd){bd=dd;best=t;}});return best;}
   function place(cx){var w=D.w,x=cx-D.r.left-w/2;x=Math.max(0,Math.min(D.inn.clientWidth-w,x));D.pl.style.transform='translate3d('+x+'px,0,0) scale(1.12,1.08)';
     var t=nearest(cx);D.tabs.forEach(function(q){q.classList.toggle('hov',q===t);});}
-  function start(cx){if(!D||D.on)return;D.on=1;D.inn.classList.add('dragging');D.pl.classList.remove('settle','glide');D.pl.classList.add('drag');
+  function start(cx){if(!D||D.on)return;var bb=D.inn.closest('.tabs');if(bb&&bb.classList.contains('mini')){D=null;return;}D.on=1;D.inn.classList.add('dragging');D.pl.classList.remove('settle','glide');D.pl.classList.add('drag');
     try{D.inn.setPointerCapture(D.id);}catch(e){}place(cx);}
   function end(cx,cancel){if(!D)return;clearTimeout(D.tm);var d=D;D=null;if(!d.on)return;
     d.inn.classList.remove('dragging');d.tabs.forEach(function(q){q.classList.remove('hov');});
@@ -2104,7 +2144,7 @@ function syncTabPill(){
   pl.style.width=w+'px';pl.style.transform='translate3d('+x+'px,0,0)';
   window._tabPill={x:x,w:w};
 }
-function setTab(t){try{deptOpened(deptIdForTab(t));if(t==='tasks')markSeen('task',taskBadgeKeys());if(t==='artists')markSeen('art',artBadgeKeys());}catch(e){}if(S.data&&S.data.role){
+function setTab(t){try{if(window.tabsFull)tabsFull();}catch(e){}try{deptOpened(deptIdForTab(t));if(t==='tasks')markSeen('task',taskBadgeKeys());if(t==='artists')markSeen('art',artBadgeKeys());}catch(e){}if(S.data&&S.data.role){
     if(isMainTab(S.data,t)){S._nav=[];}
     else if(S.tab&&S.tab!==t){S._nav=S._nav||[];S._nav.push({tab:S.tab,sub:Object.assign({},S.sub),dept:S._dept,scroll:window.scrollY||0});if(S._nav.length>25)S._nav.shift();try{history.pushState({tab:t},'');}catch(x){}}
   }
